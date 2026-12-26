@@ -1,0 +1,182 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { FileText, ListChecks, MessageSquareText, Search, Upload } from 'lucide-react';
+import { useApp } from '../App.jsx';
+import { api, upload } from '../lib/api.js';
+import { Async, Badge, Modal, useLoad, useUi } from '../components/ui.jsx';
+
+const size = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
+
+export default function Documents() {
+  const { project, readOnly } = useApp();
+  const { toast, confirm } = useUi();
+  const navigate = useNavigate();
+  const base = `/projects/${project.id}/documents`;
+  const docs = useLoad(base);
+  const [busy, setBusy] = useState(false);
+  const [viewing, setViewing] = useState(null);
+  const [extracting, setExtracting] = useState(null);
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState(null);
+
+  const send = async (files) => {
+    setBusy(true);
+    for (const file of files) {
+      try {
+        const doc = await upload(base, file);
+        toast(doc.status === 'READY' ? `${doc.name}: ${doc.chunkCount} chunks ready` : `${doc.name}: ${doc.error}`, doc.status === 'READY' ? 'success' : 'error');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+    setBusy(false); docs.reload();
+  };
+  const search = async (e) => {
+    e.preventDefault();
+    try { setFound(await api(`${base}/search?q=${encodeURIComponent(query)}`)); } catch (err) { toast(err.message, 'error'); }
+  };
+  const remove = async (d) => {
+    if (!(await confirm(`Delete "${d.name}" and its search index?`))) return;
+    try { await api(`${base}/${d.id}`, { method: 'DELETE' }); docs.reload(); } catch (err) { toast(err.message, 'error'); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto text-xl font-bold">Documents</h1>
+        <button className="btn" onClick={() => navigate('/ai-assistant', { state: { mode: 'documents' } })}><MessageSquareText size={16} />Ask your documents</button>
+      </div>
+      <p className="text-sm text-slate-500">Upload requirement specs, user stories or test plans. TestPilot reads them, splits them into searchable chunks, and the AI assistant answers questions with citations, extracts requirements, or uses them to generate test cases.</p>
+
+      {!readOnly && (
+        <label className={`card flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed py-8 text-center text-sm ${busy ? 'opacity-60' : 'hover:border-indigo-400'}`}
+          onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); send([...e.dataTransfer.files]); }}>
+          <Upload size={28} />
+          <span className="font-medium">{busy ? 'Reading documents…' : 'Drop files here or click to upload'}</span>
+          <span className="text-slate-500">PDF, Word (.docx), text (.txt) or Markdown (.md) · up to 10 MB each</span>
+          <input type="file" multiple className="sr-only" disabled={busy} aria-label="Upload documents" accept=".pdf,.docx,.txt,.md,.markdown"
+            onChange={(e) => { send([...e.target.files]); e.target.value = ''; }} />
+        </label>
+      )}
+
+      <Async state={docs}>{({ documents, embeddings }) => (
+        <>
+          <p className="text-xs text-slate-500" data-testid="search-mode">
+            Search: {embeddings.provider ? `hybrid (keywords + ${embeddings.model} embeddings)` : 'keyword ranking (BM25). Set EMBEDDINGS_PROVIDER for semantic search.'}
+          </p>
+          {documents.length === 0 ? <div className="card text-center text-sm text-slate-500">No documents yet.</div> : (
+            <div className="card overflow-x-auto !p-0">
+              <table className="w-full">
+                <thead><tr>{['Document', 'Status', 'Pages', 'Chunks', 'Size', 'Uploaded', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+                <tbody>{documents.map((d) => (
+                  <tr key={d.id}>
+                    <td className="td"><span className="flex items-center gap-2"><FileText size={16} />{d.name}</span>
+                      {d.error && <span className="block text-xs text-red-600">{d.error}</span>}
+                      {d.embeddingError && <span className="block text-xs text-amber-700">{d.embeddingError}</span>}</td>
+                    <td className="td"><Badge value={d.status === 'READY' ? 'PASSED' : 'FAILED'} /></td>
+                    <td className="td">{d.pages || '—'}</td>
+                    <td className="td">{d.chunkCount}</td>
+                    <td className="td whitespace-nowrap">{size(d.size)}</td>
+                    <td className="td whitespace-nowrap text-xs">{d.uploadedBy.name}<br />{new Date(d.createdAt).toLocaleDateString()}</td>
+                    <td className="td"><div className="flex flex-wrap gap-1">
+                      {d.status === 'READY' && <button className="btn" onClick={() => setViewing(d)}>View</button>}
+                      {d.status === 'READY' && <button className="btn" onClick={() => navigate('/ai-assistant', { state: { mode: 'documents', documentIds: [d.id] } })}>Ask</button>}
+                      {d.status === 'READY' && !readOnly && <button className="btn" onClick={() => setExtracting(d)}><ListChecks size={14} />Requirements</button>}
+                      <a className="btn" href={`/api${base}/${d.id}/download`} download>Download</a>
+                      {!readOnly && <button className="btn-danger" onClick={() => remove(d)}>Delete</button>}
+                    </div></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}</Async>
+
+      <section className="card space-y-2">
+        <h2 className="font-semibold">Search inside documents</h2>
+        <p className="text-xs text-slate-500">See exactly which passages the assistant would use for a question — handy for testing retrieval quality.</p>
+        <form onSubmit={search} className="flex gap-2">
+          <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. account lockout after failed attempts" aria-label="Search documents" required />
+          <button className="btn-primary"><Search size={16} />Search</button>
+        </form>
+        {found && (found.results.length === 0 ? <p className="text-sm text-slate-500">No passage matches. Searched {found.searched} chunks.</p> : (
+          <ol className="space-y-2 text-sm" data-testid="search-results">{found.results.map((r, i) => (
+            <li key={r.id} className="rounded-lg border border-slate-200 p-2 dark:border-slate-800">
+              <p className="text-xs text-slate-500">[{i + 1}] <b>{r.documentName}</b>{r.page ? ` · page ${r.page}` : ''}{r.heading ? ` · ${r.heading}` : ''} · score {r.score} ({r.method})</p>
+              <p className="whitespace-pre-wrap">{r.text.length > 500 ? `${r.text.slice(0, 500)}…` : r.text}</p>
+            </li>
+          ))}</ol>
+        ))}
+      </section>
+
+      {viewing && <ViewChunks base={base} doc={viewing} onClose={() => setViewing(null)} />}
+      {extracting && <ExtractRequirements base={base} projectId={project.id} doc={extracting} onClose={() => setExtracting(null)} />}
+    </div>
+  );
+}
+
+function ViewChunks({ base, doc, onClose }) {
+  const state = useLoad(`${base}/${doc.id}`);
+  return (
+    <Modal title={doc.name} onClose={onClose}>
+      <Async state={state}>{(d) => (
+        <div className="max-h-[65vh] space-y-2 overflow-y-auto text-sm">
+          <p className="text-xs text-slate-500">{d.chunkCount} chunks · {d.characters.toLocaleString()} characters{d.embeddingModel ? ` · embedded with ${d.embeddingModel}` : ''}</p>
+          {d.chunks.map((c) => (
+            <div key={c.index} className="rounded-lg border border-slate-200 p-2 dark:border-slate-800">
+              <p className="text-xs text-slate-500">Chunk {c.index + 1}{c.page ? ` · page ${c.page}` : ''}{c.heading ? ` · ${c.heading}` : ''}</p>
+              <p className="whitespace-pre-wrap">{c.text}</p>
+            </div>
+          ))}
+        </div>
+      )}</Async>
+    </Modal>
+  );
+}
+
+function ExtractRequirements({ base, projectId, doc, onClose }) {
+  const { toast } = useUi();
+  const navigate = useNavigate();
+  const [state, setState] = useState({ loading: false, data: null });
+  const [chosen, setChosen] = useState(new Set());
+  const run = async () => {
+    setState({ loading: true, data: null });
+    try {
+      const data = await api(`${base}/${doc.id}/extract-requirements`, { method: 'POST' });
+      setState({ loading: false, data }); setChosen(new Set(data.requirements.map((_, i) => i)));
+    } catch (err) { toast(err.message, 'error'); setState({ loading: false, data: null }); }
+  };
+  const save = async () => {
+    try {
+      const items = state.data.requirements.filter((_, i) => chosen.has(i));
+      const { codes } = await api(`/projects/${projectId}/requirements/bulk`, { method: 'POST', body: { items } });
+      toast(`Added ${codes.length} requirements`); onClose(); navigate('/requirements');
+    } catch (err) { toast(err.message, 'error'); }
+  };
+  const toggle = (i) => setChosen((s) => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n; });
+  return (
+    <Modal title={`Extract requirements — ${doc.name}`} onClose={onClose}>
+      {!state.data && (
+        <div className="space-y-3 text-sm">
+          <p>The AI reads the document and proposes testable requirements. You review them before anything is saved.</p>
+          <button className="btn-primary" onClick={run} disabled={state.loading}>{state.loading ? 'Reading the document… (up to a minute)' : 'Extract requirements'}</button>
+        </div>
+      )}
+      {state.data && (
+        <div className="space-y-3 text-sm">
+          {state.data.truncated && <p className="text-amber-700">The document is long, so only its first part was read.</p>}
+          <div className="max-h-[55vh] space-y-2 overflow-y-auto" data-testid="extracted">
+            {state.data.requirements.map((r, i) => (
+              <label key={i} className={`flex gap-2 rounded-lg border border-slate-200 p-2 dark:border-slate-800 ${chosen.has(i) ? '' : 'opacity-50'}`}>
+                <input type="checkbox" checked={chosen.has(i)} onChange={() => toggle(i)} aria-label={`Keep ${r.title}`} />
+                <span><b>{r.title}</b> <Badge value={r.priority} /> <span className="text-xs text-slate-500">{r.module}</span>
+                  {r.acceptanceCriteria && <span className="block whitespace-pre-wrap text-xs text-slate-500">{r.acceptanceCriteria}</span>}</span>
+              </label>
+            ))}
+          </div>
+          <div className="flex justify-between"><span className="text-xs text-slate-500">{state.data.provider} · {state.data.model}</span>
+            <button className="btn-primary" disabled={!chosen.size} onClick={save}>Add {chosen.size} to Requirements</button></div>
+        </div>
+      )}
+    </Modal>
+  );
+}

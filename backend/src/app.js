@@ -1,0 +1,84 @@
+import express from 'express';
+import { fileURLToPath } from 'node:url';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { config } from './config.js';
+import { authenticate, canWrite, projectAccess } from './middleware/auth.js';
+import { HttpError, ok } from './utils/http.js';
+import auth from './routes/auth.js';
+import projects from './routes/projects.js';
+import testcases from './routes/testcases.js';
+import bugs from './routes/bugs.js';
+import apitests from './routes/apitests.js';
+import dashboard from './routes/dashboard.js';
+import ai from './routes/ai.js';
+import requirements from './routes/requirements.js';
+import reports from './routes/reports.js';
+import testdata from './routes/testdata.js';
+import documents from './routes/documents.js';
+import security, { sandboxPublic } from './routes/security.js';
+import automation from './routes/automation.js';
+import performance from './routes/performance.js';
+import notifications from './routes/notifications.js';
+import { openapiSpec } from './openapi.js';
+import { aiStatus } from './ai/providers.js';
+
+export const app = express();
+app.set('trust proxy', config.isProd ? 1 : false);
+app.use(helmet());
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+
+app.get('/api/health', (_req, res) => ok(res, { status: 'up' }));
+app.get('/api/docs/openapi.json', (_req, res) => res.json(openapiSpec()));
+
+// The Demo Shop: a small practice site for the Automation Lab and performance tests.
+// A tiny JSON API on the Demo Shop for performance tests: realistic, slightly varying response times.
+app.get('/demo/api/products', async (_req, res) => {
+  await new Promise((r) => setTimeout(r, 15 + Math.random() * 35));
+  res.json([{ id: 1, name: 'Blue mug', price: 299 }, { id: 2, name: 'Red mug', price: 349 }, { id: 3, name: 'Notebook', price: 120 }]);
+});
+app.get('/demo/api/slow', async (_req, res) => { await new Promise((r) => setTimeout(r, 300 + Math.random() * 200)); res.json({ ok: true }); });
+app.use('/demo', express.static(fileURLToPath(new URL('../public/demo', import.meta.url)), { extensions: ['html'] }));
+
+// CSRF defence: browsers cannot add a custom header cross-site without a CORS preflight, which we never allow.
+app.use('/api', (req, _res, next) => {
+  if (req.method !== 'GET' && req.get('x-requested-with') !== 'testpilot') throw new HttpError(403, 'Missing X-Requested-With header');
+  next();
+});
+
+app.use('/api/sandbox', sandboxPublic); // intentionally vulnerable demo pages, isolated by CSP sandbox
+app.use('/api/auth', auth);
+app.use('/api/dashboard', authenticate, dashboard);
+app.use('/api/notifications', authenticate, notifications);
+app.use('/api/projects', authenticate, canWrite, projects);
+app.use('/api/projects/:projectId/testcases', authenticate, canWrite, projectAccess, testcases);
+app.use('/api/projects/:projectId/bugs', authenticate, canWrite, projectAccess, bugs);
+app.use('/api/projects/:projectId/api-tests', authenticate, canWrite, projectAccess, apitests);
+app.use('/api/projects/:projectId/ai', authenticate, canWrite, projectAccess, ai);
+app.use('/api/projects/:projectId/requirements', authenticate, canWrite, projectAccess, requirements);
+app.use('/api/projects/:projectId/reports', authenticate, canWrite, projectAccess, reports);
+app.use('/api/projects/:projectId/test-data', authenticate, canWrite, projectAccess, testdata);
+app.use('/api/projects/:projectId/documents', authenticate, canWrite, projectAccess, documents);
+app.use('/api/security', authenticate, security);
+app.use('/api/projects/:projectId/automation', authenticate, canWrite, projectAccess, automation);
+app.use('/api/projects/:projectId/performance', authenticate, canWrite, projectAccess, performance);
+app.get('/api/ai/status', authenticate, (_req, res) => ok(res, aiStatus()));
+
+app.use((req) => { throw new HttpError(404, `No route for ${req.method} ${req.path}`); });
+
+app.use((error, _req, res, _next) => {
+  let { status = 500, message, details } = error;
+  if (error.code === 'P2025') [status, message] = [404, 'Record not found'];
+  else if (error.code === 'P2002') [status, message] = [409, 'That value already exists'];
+  else if (error.name === 'PrismaClientInitializationError' || ['P1001', 'P1017'].includes(error.code)) {
+    // Database stopped or unreachable: say so clearly instead of a generic 500.
+    [status, message] = [503, 'Database is not reachable. Is "npm run db" still running?'];
+    console.error(message);
+  } else if (status >= 500 && !(error instanceof HttpError)) {
+    // Unexpected bug: log the details, show the user a generic message.
+    console.error(error);
+    [status, message] = [500, 'Something went wrong on the server'];
+  }
+  res.status(status).json({ success: false, message, ...(details && { errors: details }) });
+});

@@ -1,0 +1,166 @@
+import { Router } from 'express';
+import Papa from 'papaparse';
+import { z } from 'zod';
+import { prisma } from '../db.js';
+import { logActivity } from '../middleware/auth.js';
+import { HttpError, ok, parse } from '../utils/http.js';
+
+const router = Router({ mergeParams: true });
+export const REQ_STATUSES = ['DRAFT', 'REVIEW', 'APPROVED', 'IMPLEMENTED', 'OBSOLETE'];
+const PRIORITIES = ['P0', 'P1', 'P2', 'P3'];
+
+const schema = z.object({
+  title: z.string().trim().min(3).max(200),
+  description: z.string().max(10_000).optional(),
+  acceptanceCriteria: z.string().max(10_000).optional(),
+  module: z.string().max(100).optional(),
+  priority: z.enum(PRIORITIES).optional(),
+  status: z.enum(REQ_STATUSES).optional(),
+});
+
+const caseSelect = { id: true, code: true, title: true, status: true, priority: true };
+
+/**
+ * Coverage of one requirement, from the latest status of its linked test cases.
+ * UNCOVERED: no tests · NOT_RUN: tests exist but none executed · FAILING: any failed · BLOCKED: any blocked
+ * PASSING: every linked test passed · IN_PROGRESS: some passed, others not run yet.
+ */
+export function coverageOf(testCases) {
+  if (!testCases.length) return 'UNCOVERED';
+  const statuses = testCases.map((t) => t.status);
+  if (statuses.includes('FAILED')) return 'FAILING';
+  if (statuses.includes('BLOCKED')) return 'BLOCKED';
+  if (statuses.every((s) => s === 'PASSED')) return 'PASSING';
+  if (statuses.every((s) => s === 'NOT_RUN' || s === 'SKIPPED')) return 'NOT_RUN';
+  return 'IN_PROGRESS';
+}
+
+export function rtmSummary(rows) {
+  const active = rows.filter((r) => r.status !== 'OBSOLETE');
+  const covered = active.filter((r) => r.coverage !== 'UNCOVERED').length;
+  const passing = active.filter((r) => r.coverage === 'PASSING').length;
+  const pct = (n) => (active.length ? Math.round((n / active.length) * 100) : 0);
+  const byCoverage = Object.fromEntries(['UNCOVERED', 'NOT_RUN', 'IN_PROGRESS', 'PASSING', 'FAILING', 'BLOCKED']
+    .map((k) => [k, active.filter((r) => r.coverage === k).length]));
+  return { total: active.length, obsolete: rows.length - active.length, covered, uncovered: active.length - covered,
+    coveragePercent: pct(covered), passingPercent: pct(passing), byCoverage };
+}
+
+export async function loadRtm(projectId) {
+  const reqs = await prisma.requirement.findMany({
+    where: { projectId }, orderBy: { code: 'asc' }, include: { testCases: { select: caseSelect, orderBy: { code: 'asc' } } },
+  });
+  const rows = reqs.map((r) => ({ ...r, coverage: coverageOf(r.testCases) }));
+  return { rows, summary: rtmSummary(rows) };
+}
+
+const find = async (req) => {
+  const requirement = await prisma.requirement.findFirst({
+    where: { id: req.params.id, projectId: req.project.id }, include: { testCases: { select: caseSelect, orderBy: { code: 'asc' } } },
+  });
+  if (!requirement) throw new HttpError(404, 'Requirement not found');
+  return { ...requirement, coverage: coverageOf(requirement.testCases) };
+};
+
+// IDs come from a per-project counter inside a transaction, like test cases and bugs.
+const createRequirements = (req, items) => prisma.$transaction(async (tx) => {
+  const { reqCounter } = await tx.project.update({ where: { id: req.project.id }, data: { reqCounter: { increment: items.length } } });
+  const created = [];
+  for (const [i, item] of items.entries()) {
+    created.push(await tx.requirement.create({ data: {
+      ...item, projectId: req.project.id, createdById: req.user.id,
+      code: `${req.project.key}-REQ-${String(reqCounter - items.length + i + 1).padStart(3, '0')}`,
+    } }));
+  }
+  await logActivity(tx, req, items.length === 1 ? `Added requirement ${created[0].code}` : `Imported ${items.length} requirements`);
+  return created;
+}, { timeout: 30_000 });
+
+router.get('/', async (req, res) => {
+  const { search, status, priority } = req.query;
+  const where = {
+    projectId: req.project.id,
+    ...(REQ_STATUSES.includes(status) && { status }),
+    ...(PRIORITIES.includes(priority) && { priority }),
+    ...(typeof search === 'string' && search && {
+      OR: ['title', 'code', 'module', 'description'].map((f) => ({ [f]: { contains: search, mode: 'insensitive' } })),
+    }),
+  };
+  const items = await prisma.requirement.findMany({ where, orderBy: { code: 'asc' }, include: { testCases: { select: caseSelect, orderBy: { code: 'asc' } } } });
+  ok(res, items.map((r) => ({ ...r, coverage: coverageOf(r.testCases) })));
+});
+
+router.get('/rtm', async (req, res) => ok(res, await loadRtm(req.project.id)));
+
+const safeCell = (v) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+
+router.get('/rtm/export', async (req, res) => {
+  const { rows } = await loadRtm(req.project.id);
+  const data = rows.map((r) => ({
+    requirement: r.code, title: safeCell(r.title), priority: r.priority, status: r.status, coverage: r.coverage,
+    testCases: r.testCases.map((t) => `${t.code} (${t.status})`).join('; '),
+  }));
+  res.type('text/csv').attachment(`${req.project.key}-traceability-matrix.csv`).send(`\uFEFF${Papa.unparse(data)}`);
+});
+
+router.post('/', async (req, res) => {
+  const [created] = await createRequirements(req, [parse(schema, req.body)]);
+  ok(res, created, 'Requirement added', 201);
+});
+
+// Saves several reviewed requirements at once (used by "Extract requirements from a document").
+router.post('/bulk', async (req, res) => {
+  const { items } = parse(z.object({ items: z.array(schema).min(1).max(100) }), req.body);
+  const created = await createRequirements(req, items);
+  ok(res, { created: created.length, codes: created.map((r) => r.code) }, `Added ${created.length} requirements`, 201);
+});
+
+router.post('/import', async (req, res) => {
+  const { csv } = parse(z.object({ csv: z.string().min(1).max(900_000) }), req.body);
+  const parsed = Papa.parse(csv.replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: 'greedy' });
+  if (!parsed.data.length) throw new HttpError(400, 'The CSV has no data rows');
+  if (parsed.data.length > 500) throw new HttpError(400, 'Import at most 500 rows at a time');
+  const cols = ['title', 'description', 'acceptanceCriteria', 'module', 'priority', 'status'];
+  const errors = [];
+  const items = parsed.data.map((row, i) => {
+    const clean = Object.fromEntries(cols.filter((c) => row[c]?.trim()).map((c) => [c, row[c].trim()]));
+    for (const k of ['priority', 'status']) if (clean[k]) clean[k] = clean[k].toUpperCase();
+    const result = schema.safeParse(clean);
+    if (!result.success) errors.push(`Row ${i + 2}: ${result.error.issues.map((e) => `${e.path.join('.')} ${e.message}`).join(', ')}`);
+    return result.data;
+  });
+  if (errors.length) throw new HttpError(400, `Nothing imported. ${errors.slice(0, 5).join(' | ')}`, errors);
+  const created = await createRequirements(req, items);
+  ok(res, { imported: created.length }, `Imported ${created.length} requirements`, 201);
+});
+
+router.get('/:id', async (req, res) => ok(res, await find(req)));
+
+router.patch('/:id', async (req, res) => {
+  const requirement = await find(req);
+  const data = parse(schema.partial(), req.body);
+  await prisma.requirement.update({ where: { id: requirement.id }, data });
+  await logActivity(prisma, req, `Updated requirement ${requirement.code}`);
+  ok(res, await find(req), 'Requirement updated');
+});
+
+router.delete('/:id', async (req, res) => {
+  const requirement = await find(req);
+  await prisma.requirement.delete({ where: { id: requirement.id } });
+  await logActivity(prisma, req, `Deleted requirement ${requirement.code}`);
+  ok(res, null, 'Requirement deleted');
+});
+
+/** Replaces the set of linked test cases. */
+router.put('/:id/test-cases', async (req, res) => {
+  const requirement = await find(req);
+  const { testCaseIds } = parse(z.object({ testCaseIds: z.array(z.string()).max(500) }), req.body);
+  const ids = [...new Set(testCaseIds)];
+  const valid = await prisma.testCase.count({ where: { id: { in: ids }, projectId: req.project.id } });
+  if (valid !== ids.length) throw new HttpError(400, 'Some test cases do not belong to this project');
+  await prisma.requirement.update({ where: { id: requirement.id }, data: { testCases: { set: ids.map((id) => ({ id })) } } });
+  await logActivity(prisma, req, `Linked ${ids.length} test case${ids.length === 1 ? '' : 's'} to ${requirement.code}`);
+  ok(res, await find(req), 'Links updated');
+});
+
+export default router;

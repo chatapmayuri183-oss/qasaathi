@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Register · Demo Shop</title><link rel="stylesheet" href="style.css"></head><body>
+<header><strong>Demo Shop</strong><a href="index.html">Home</a><a href="products.html">Products</a><a href="contact.html">Contact</a><a href="login.html">Log in</a><a href="register.html">Register</a></header>
+<main><h1>Create an account</h1>
+<form id="register-form" novalidate>
+<label for="name">Full name</label><input id="name" name="name">
+<label for="reg-email">Email</label><input id="reg-email" name="email" type="email">
+<label for="reg-password">Password</label><input id="reg-password" name="password" type="password">
+<label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password">
+<label class="check"><input id="terms" type="checkbox"> I accept the terms</label>
+<ul id="register-errors" class="error" role="alert"></ul>
+<p id="register-success" class="success" role="status"></p>
+<button type="submit">Register</button></form></main><script src="app.js"></script></body></html>

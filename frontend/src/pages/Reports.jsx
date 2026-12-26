@@ -1,0 +1,155 @@
+import { useState } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { FileSpreadsheet, Printer } from 'lucide-react';
+import { useApp } from '../App.jsx';
+import { label } from '../lib/api.js';
+import { download, tablesToXlsx } from '../lib/exporters.js';
+import { Async, Badge, useLoad, useUi } from '../components/ui.jsx';
+import { CoverageBadge } from './Requirements.jsx';
+
+const COLORS = { PASSED: '#059669', FAILED: '#dc2626', BLOCKED: '#d97706', SKIPPED: '#64748b', NOT_RUN: '#94a3b8',
+  CRITICAL: '#991b1b', HIGH: '#dc2626', MEDIUM: '#d97706', LOW: '#64748b' };
+const RANGES = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['all', 'All time']];
+
+const Kpi = ({ name, value, hint }) => (
+  <div className="card break-inside-avoid" data-testid={`kpi-${name}`}>
+    <p className="text-xs text-slate-500">{name}</p><p className="text-2xl font-bold">{value}</p>{hint && <p className="text-xs text-slate-500">{hint}</p>}
+  </div>
+);
+const Section = ({ title, children }) => <section className="space-y-3"><h2 className="border-b border-slate-200 pb-1 text-lg font-semibold dark:border-slate-800">{title}</h2>{children}</section>;
+const Table = ({ columns, rows, empty = 'No data in this period.' }) => (
+  rows.length === 0 ? <p className="text-sm text-slate-500">{empty}</p> : (
+    <div className="overflow-x-auto"><table className="w-full">
+      <thead><tr>{columns.map((c) => <th key={c} className="th">{c}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className="td">{v}</td>)}</tr>)}</tbody>
+    </table></div>
+  ));
+
+function Bars({ data, keys, height = 220 }) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={data}>
+        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+        <XAxis dataKey="name" fontSize={11} />
+        <YAxis allowDecimals={false} fontSize={11} width={30} />
+        <Tooltip cursor={{ opacity: 0.1 }} contentStyle={{ color: '#0f172a' }} />
+        {keys ? <>{keys.map((k) => <Bar key={k} dataKey={k} name={label(k)} stackId="a" fill={COLORS[k]} isAnimationActive={false} />)}<Legend /></>
+          : <Bar dataKey="count" isAnimationActive={false}>{data.map((d) => <Cell key={d.key} fill={COLORS[d.key] || '#6366f1'} />)}</Bar>}
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+const toBars = (obj, order) => order.map((k) => ({ key: k, name: label(k), count: obj[k] || 0 }));
+
+export default function Reports() {
+  const { project } = useApp();
+  const { toast } = useUi();
+  const [days, setDays] = useState('30');
+  const base = `/projects/${project.id}/reports`;
+  const report = useLoad(`${base}?days=${days}`);
+  const rangeName = RANGES.find(([v]) => v === days)[1];
+
+  const excel = async (r) => {
+    try {
+      const e = r.execution; const d = r.defects;
+      const blob = await tablesToXlsx([
+        { name: 'Summary', columns: ['Metric', 'Value'], rows: [
+          ['Project', `${r.project.key} — ${r.project.name}`], ['Period', rangeName], ['Generated', new Date(r.range.generatedAt).toLocaleString()],
+          ['Test cases', e.totalCases], ['Executed', `${e.executed} (${e.executionPercent}%)`], ['Pass rate', `${e.passRate}%`], ['Runs in period', e.runsInRange],
+          ['Open bugs', d.open], ['Average open bug age (days)', d.avgOpenAgeDays], ['Requirement coverage', `${r.coverage.coveragePercent}%`],
+          ['API runs', r.api.runs], ['API pass rate', `${r.api.passRate}%`], ['API p95 (ms)', r.api.p95Ms]] },
+        { name: 'Execution trend', columns: ['Date', 'Passed', 'Failed', 'Blocked', 'Skipped'], rows: e.trend.map((t) => [t.date, t.PASSED, t.FAILED, t.BLOCKED, t.SKIPPED]) },
+        { name: 'By module', columns: ['Module', 'Test cases', 'Passed', 'Failed', 'Blocked', 'Not run', 'Bugs'], rows: e.byModule.map((m) => [m.module, m.total, m.PASSED, m.FAILED, m.BLOCKED, m.NOT_RUN, m.bugs]) },
+        { name: 'Top failing tests', columns: ['Test case', 'Title', 'Module', 'Failures', 'Current status'], rows: e.topFailing.map((t) => [t.code, t.title, t.module, t.failures, t.status]) },
+        { name: 'Defect density', columns: ['Module', 'Bugs', 'Test cases', 'Bugs per 10 tests'], rows: d.defectDensity.map((m) => [m.module, m.bugs, m.testCases, m.perTenTests]) },
+        { name: 'Oldest open bugs', columns: ['Bug', 'Title', 'Severity', 'Status', 'Age (days)', 'Assignee'], rows: d.oldestOpen.map((b) => [b.code, b.title, b.severity, b.status, b.ageDays, b.assignee || '']) },
+        { name: 'API endpoints', columns: ['Endpoint', 'Runs', 'Pass rate %', 'Avg ms', 'p95 ms'], rows: r.api.endpoints.map((x) => [x.endpoint, x.runs, x.passRate, x.avgMs, x.p95Ms]) },
+        { name: 'Uncovered requirements', columns: ['Requirement', 'Title', 'Priority'], rows: r.coverage.uncoveredRequirements.map((x) => [x.code, x.title, x.priority]) },
+      ]);
+      download(blob, `${project.key}-report-${days}d-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch (err) { toast(`Export failed: ${err.message}`, 'error'); }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto text-xl font-bold">Reports & Analytics <span className="hidden text-base font-normal print:inline">— {project.key} {project.name}, {rangeName}</span></h1>
+        <select className="input !w-auto print:hidden" aria-label="Report period" value={days} onChange={(e) => setDays(e.target.value)}>
+          {RANGES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
+        <button className="btn print:hidden" onClick={() => window.print()} title="Opens the print dialog. Choose 'Save as PDF' as the printer."><Printer size={16} />Print / Save as PDF</button>
+        <button className="btn print:hidden" disabled={!report.data} onClick={() => excel(report.data)}><FileSpreadsheet size={16} />Excel (all tables)</button>
+        <div className="flex items-center gap-1 text-sm print:hidden">
+          <span className="text-slate-500">CSV:</span>
+          {['executions', 'defects', 'api', 'coverage'].map((t) => <a key={t} className="btn" href={`/api${base}/export?type=${t}&days=${days}`} download>{label(t)}</a>)}
+        </div>
+      </div>
+
+      <Async state={report}>{(r) => {
+        const e = r.execution; const d = r.defects;
+        return (
+          <div className="space-y-8">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+              <Kpi name="Executed" value={`${e.executionPercent}%`} hint={`${e.executed} of ${e.totalCases} test cases`} />
+              <Kpi name="Pass rate" value={`${e.passRate}%`} hint="of executed test cases" />
+              <Kpi name="Runs" value={e.runsInRange} hint={rangeName} />
+              <Kpi name="Open bugs" value={d.open} hint={`avg age ${d.avgOpenAgeDays} days`} />
+              <Kpi name="Coverage" value={`${r.coverage.coveragePercent}%`} hint={`${r.coverage.covered} of ${r.coverage.total} requirements`} />
+              <Kpi name="API pass rate" value={`${r.api.passRate}%`} hint={`${r.api.runs} runs · p95 ${r.api.p95Ms} ms`} />
+            </div>
+
+            <Section title="Test execution">
+              <div className="grid gap-4 lg:grid-cols-3">
+                <div className="card lg:col-span-2"><h3 className="mb-2 text-sm font-semibold">Executions per day ({rangeName.toLowerCase()})</h3>
+                  <Bars data={e.trend.map((t) => ({ ...t, name: t.date.slice(5) }))} keys={['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED']} /></div>
+                <div className="card"><h3 className="mb-2 text-sm font-semibold">Current status of all test cases</h3>
+                  <Bars data={toBars(e.statusNow, ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'])} /></div>
+              </div>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="card"><h3 className="mb-2 text-sm font-semibold">By module</h3>
+                  <Table columns={['Module', 'Cases', 'Passed', 'Failed', 'Blocked', 'Not run', 'Bugs']} rows={e.byModule.map((m) => [m.module, m.total, m.PASSED, m.FAILED, m.BLOCKED, m.NOT_RUN, m.bugs])} /></div>
+                <div className="card"><h3 className="mb-2 text-sm font-semibold">Most frequently failing tests</h3>
+                  <Table columns={['Test case', 'Title', 'Failures', 'Now']} rows={e.topFailing.map((t) => [t.code, t.title, t.failures, <Badge key="s" value={t.status} />])} empty="No failures in this period." /></div>
+              </div>
+              <div className="card"><h3 className="mb-2 text-sm font-semibold">Runs by tester</h3>
+                <Table columns={['Tester', 'Runs']} rows={e.byTester.map((t) => [t.name, t.runs])} /></div>
+            </Section>
+
+            <Section title="Defects">
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="card"><h3 className="mb-2 text-sm font-semibold">Open bugs by severity</h3><Bars data={toBars(d.bySeverityOpen, ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'])} /></div>
+                <div className="card"><h3 className="mb-2 text-sm font-semibold">All bugs by status</h3>
+                  <Bars data={toBars(d.byStatus, ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'FIXED', 'RETEST', 'VERIFIED', 'CLOSED', 'REOPENED'])} /></div>
+              </div>
+              <p className="text-sm text-slate-600 dark:text-slate-400">{d.createdInRange} bugs reported and {d.closedInRange} verified or closed in this period. {d.total} bugs in total.</p>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="card"><h3 className="mb-2 text-sm font-semibold">Oldest open bugs</h3>
+                  <Table columns={['Bug', 'Title', 'Severity', 'Age', 'Assignee']} rows={d.oldestOpen.map((b) => [b.code, b.title, <Badge key="s" value={b.severity} />, `${b.ageDays} d`, b.assignee || '—'])} empty="No open bugs." /></div>
+                <div className="card"><h3 className="mb-2 text-sm font-semibold">Defect density (bugs per 10 test cases)</h3>
+                  <Table columns={['Module', 'Bugs', 'Test cases', 'Per 10 tests']} rows={d.defectDensity.map((m) => [m.module, m.bugs, m.testCases, m.perTenTests])} /></div>
+              </div>
+            </Section>
+
+            <Section title="API testing">
+              <div className="card"><h3 className="mb-2 text-sm font-semibold">Endpoints (slowest first)</h3>
+                <Table columns={['Endpoint', 'Runs', 'Pass rate', 'Avg', 'p95']} rows={r.api.endpoints.map((x) => [x.endpoint, x.runs, `${x.passRate}%`, `${x.avgMs} ms`, `${x.p95Ms} ms`])} empty="No API runs in this period." /></div>
+            </Section>
+
+            <Section title="Requirement coverage">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+                {Object.entries(r.coverage.byCoverage).map(([k, v]) => <div key={k} className="card text-center"><CoverageBadge value={k} /><p className="mt-1 text-xl font-bold">{v}</p></div>)}
+              </div>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="card"><h3 className="mb-2 text-sm font-semibold">Requirements without test cases</h3>
+                  <Table columns={['Requirement', 'Title', 'Priority']} rows={r.coverage.uncoveredRequirements.map((x) => [x.code, x.title, <Badge key="p" value={x.priority} />])} empty="Every requirement has at least one test case." /></div>
+                <div className="card"><h3 className="mb-2 text-sm font-semibold">Requirements with failing tests</h3>
+                  <Table columns={['Requirement', 'Title', 'Priority']} rows={r.coverage.failingRequirements.map((x) => [x.code, x.title, <Badge key="p" value={x.priority} />])} empty="No requirement has a failing test." /></div>
+              </div>
+            </Section>
+            <p className="text-xs text-slate-500">Generated {new Date(r.range.generatedAt).toLocaleString()} by TestPilot AI.</p>
+          </div>
+        );
+      }}</Async>
+    </div>
+  );
+}

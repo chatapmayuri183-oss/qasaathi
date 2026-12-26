@@ -1,0 +1,40 @@
+# Render Blueprint for the backend API (check current Render docs and free-tier limits before deploying).
+services:
+  - type: web
+    name: testpilot-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run migrate -w backend
+    startCommand: npm start -w backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false          # paste the Neon connection string in the Render dashboard
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false          # the Vercel URL, e.g. https://testpilot-ai.vercel.app
+      - key: OWNER_EMAILS
+        value: chatapmayuri183@gmail.com,mayurichatap04@gmail.com
+      - key: AUTOMATION_ENABLED
+        value: "false"       # user scripts need container isolation on a public server
+      - key: API_ALLOWED_PRIVATE_HOSTS
+        value: ""
+      - key: AI_PROVIDER
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
