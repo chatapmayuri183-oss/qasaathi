@@ -3,8 +3,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://REPLACE-WITH-YOUR-RENDER-URL.onrender.com/api/:path*" },
-    { "source": "/demo/:path*", "destination": "https://REPLACE-WITH-YOUR-RENDER-URL.onrender.com/demo/:path*" },
+    { "source": "/api/:path*", "destination": "https://testpilot-api-wzj2.onrender.com/api/:path*" },
+    { "source": "/demo/:path*", "destination": "https://testpilot-api-wzj2.onrender.com/demo/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

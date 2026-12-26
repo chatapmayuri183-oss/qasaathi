@@ -54,8 +54,8 @@ It is a real full-stack application (React, Node.js/Express, PostgreSQL), not a 
 | Item | Location |
 |---|---|
 | Source code (local) | `C:\playwright javascript\testpilot-ai` |
-| GitHub repository | https://github.com/chatapmayuri183-oss/testpilot-ai (public; created 26 Dec 2026, first push pending) |
-| Live website | Not deployed yet. Planned: Vercel (frontend) + Render (API) + Neon (database) — `docs/DEPLOYMENT.md` |
+| GitHub repository | https://github.com/chatapmayuri183-oss/testpilot-ai (public; code pushed 26 Dec 2026) |
+| Live website | **https://testpilot-ai-seven.vercel.app** (frontend live on Vercel since 26 Dec 2026). Backend API: https://testpilot-api-wzj2.onrender.com (Render, free plan: sleeps after ~15 min idle, first request can take ~1 min). Database: Neon project `testpilot` (Singapore) |
 | Local app | http://localhost:5173 (app) · http://localhost:4000 (API) · http://localhost:5173/demo/ (Demo Shop) |
 | In-app API docs | http://localhost:5173/api-docs |
 | Other guides | `README.md` (setup), `DEVELOPMENT_STATUS.md` (short tracker), `docs/HOW_IT_WORKS.md` (code tour), `docs/DEPLOYMENT.md` |
@@ -595,3 +595,4 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 26 Dec 2026 | Security Testing Lab; Playwright Automation Lab with Demo Shop and worker; Performance Lab (k6 + built-in). |
 | 26 Dec 2026 | Password reset, notifications, API Docs (OpenAPI 3.1), CI workflow, deployment files. 61 integration + 22 e2e tests passing. |
 | 26 Dec 2026 | Owner alerts (OWNER_EMAILS), login tracking in User Management; public GitHub repository created. 62 integration tests. |
+| 26 Dec 2026 | Code pushed to GitHub; frontend deployed to Vercel: https://testpilot-ai-seven.vercel.app |
