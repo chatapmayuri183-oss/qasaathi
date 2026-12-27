@@ -4,19 +4,19 @@ import { FileSpreadsheet, Printer } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { label } from '../lib/api.js';
 import { download, tablesToXlsx } from '../lib/exporters.js';
-import { Async, Badge, useLoad, useUi } from '../components/ui.jsx';
+import { Async, Badge, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 import { CoverageBadge } from './Requirements.jsx';
+import { chartTheme } from '../lib/theme.js';
 
-const COLORS = { PASSED: '#059669', FAILED: '#dc2626', BLOCKED: '#d97706', SKIPPED: '#64748b', NOT_RUN: '#94a3b8',
-  CRITICAL: '#991b1b', HIGH: '#dc2626', MEDIUM: '#d97706', LOW: '#64748b' };
+const COLORS = chartTheme.status;
 const RANGES = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['all', 'All time']];
 
 const Kpi = ({ name, value, hint }) => (
   <div className="card break-inside-avoid" data-testid={`kpi-${name}`}>
-    <p className="text-xs text-slate-500">{name}</p><p className="text-2xl font-bold">{value}</p>{hint && <p className="text-xs text-slate-500">{hint}</p>}
+    <p className="label-text">{name}</p><p className="kpi mt-1">{value}</p>{hint && <p className="text-xs text-slate-500">{hint}</p>}
   </div>
 );
-const Section = ({ title, children }) => <section className="space-y-3"><h2 className="border-b border-slate-200 pb-1 text-lg font-semibold dark:border-slate-800">{title}</h2>{children}</section>;
+const Section = ({ title, children }) => <section className="space-y-3"><h2 className="border-b border-theme pb-1.5 text-[19px] font-semibold tracking-tight">{title}</h2>{children}</section>;
 const Table = ({ columns, rows, empty = 'No data in this period.' }) => (
   rows.length === 0 ? <p className="text-sm text-slate-500">{empty}</p> : (
     <div className="overflow-x-auto"><table className="w-full">
@@ -29,12 +29,12 @@ function Bars({ data, keys, height = 220 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-        <XAxis dataKey="name" fontSize={11} />
-        <YAxis allowDecimals={false} fontSize={11} width={30} />
-        <Tooltip cursor={{ opacity: 0.1 }} contentStyle={{ color: '#0f172a' }} />
-        {keys ? <>{keys.map((k) => <Bar key={k} dataKey={k} name={label(k)} stackId="a" fill={COLORS[k]} isAnimationActive={false} />)}<Legend /></>
-          : <Bar dataKey="count" isAnimationActive={false}>{data.map((d) => <Cell key={d.key} fill={COLORS[d.key] || '#6366f1'} />)}</Bar>}
+        <CartesianGrid vertical={false} stroke={chartTheme.grid} />
+        <XAxis dataKey="name" tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} />
+        <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} width={36} />
+        <Tooltip cursor={{ fill: 'var(--surface-2)' }} contentStyle={chartTheme.tooltip} labelStyle={{ color: 'var(--text)', fontWeight: 600 }} />
+        {keys ? <>{keys.map((k) => <Bar key={k} dataKey={k} name={label(k)} stackId="a" fill={COLORS[k]} isAnimationActive={false} />)}<Legend wrapperStyle={{ fontSize: 12, color: 'var(--text-2)' }} iconType="circle" iconSize={8} /></>
+          : <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false}>{data.map((d) => <Cell key={d.key} fill={COLORS[d.key] || 'var(--chart-1)'} />)}</Bar>}
       </BarChart>
     </ResponsiveContainer>
   );
@@ -73,13 +73,13 @@ export default function Reports() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">Reports & Analytics <span className="hidden text-base font-normal print:inline">— {project.key} {project.name}, {rangeName}</span></h1>
+        <ModuleTitle className="mr-auto">Reports & Analytics <span className="hidden text-base font-normal print:inline">— {project.key} {project.name}, {rangeName}</span></ModuleTitle>
         <select className="input !w-auto print:hidden" aria-label="Report period" value={days} onChange={(e) => setDays(e.target.value)}>
           {RANGES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
         </select>
         <button className="btn print:hidden" onClick={() => window.print()} title="Opens the print dialog. Choose 'Save as PDF' as the printer."><Printer size={16} />Print / Save as PDF</button>
         <button className="btn print:hidden" disabled={!report.data} onClick={() => excel(report.data)}><FileSpreadsheet size={16} />Excel (all tables)</button>
-        <div className="flex items-center gap-1 text-sm print:hidden">
+        <div className="flex flex-wrap items-center gap-1 text-sm print:hidden">
           <span className="text-slate-500">CSV:</span>
           {['executions', 'defects', 'api', 'coverage'].map((t) => <a key={t} className="btn" href={`/api${base}/export?type=${t}&days=${days}`} download>{label(t)}</a>)}
         </div>

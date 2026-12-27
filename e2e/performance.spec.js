@@ -4,7 +4,7 @@ import { login } from './helpers.js';
 test('performance lab: run a smoke test and see live results', async ({ page }) => {
   test.setTimeout(90_000);
   await login(page);
-  await page.getByRole('link', { name: 'Performance Testing' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Performance Testing', exact: true }).click();
   await page.getByRole('button', { name: 'Smoke', exact: true }).click();
   await page.getByLabel('Stage 1 duration').fill('4');
   await page.getByLabel('Stage 1 virtual users').fill('2');
@@ -19,7 +19,7 @@ test('performance lab: run a smoke test and see live results', async ({ page }) 
 
 test('load tests against unapproved sites are refused', async ({ page }) => {
   await login(page);
-  await page.getByRole('link', { name: 'Performance Testing' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Performance Testing', exact: true }).click();
   await page.getByLabel('Target URL').fill('https://example.com/');
   await page.getByRole('button', { name: 'Run test' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Load tests can only target' })).toBeVisible();

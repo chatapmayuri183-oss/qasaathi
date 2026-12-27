@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
-import { Async, Badge, Field, Modal, formData, useLoad, useUi } from '../components/ui.jsx';
+import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 export default function Projects() {
   const { projects, selectProject, readOnly, project } = useApp();
@@ -19,7 +19,7 @@ export default function Projects() {
   return (
     <>
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Projects</h1>
+        <ModuleTitle>Projects</ModuleTitle>
         {!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New project</button>}
       </div>
       <Async state={projects} isEmpty={(d) => !d.length} empty="No projects yet. Create your first one.">{(list) => (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Play } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { Async } from '../components/ui.jsx';
+import { Async, ModuleTitle } from '../components/ui.jsx';
 
 const METHOD_COLOR = { get: 'bg-sky-600', post: 'bg-emerald-600', put: 'bg-amber-600', patch: 'bg-violet-600', delete: 'bg-red-600' };
 
@@ -15,7 +15,7 @@ export default function ApiDocs() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">API Docs</h1>
+        <ModuleTitle className="mr-auto">API Docs</ModuleTitle>
         <a className="btn" href="/api/docs/openapi.json" download="testpilot-openapi.json"><Download size={16} />OpenAPI JSON (import into Postman)</a>
       </div>
       <p className="text-sm text-slate-500">Every endpoint of TestPilot's REST API. "Try it" calls the API as you, using your current login. Responses look like <code>{'{ success, message, data }'}</code>; write requests need the header <code>X-Requested-With: testpilot</code>.</p>
@@ -68,9 +68,9 @@ function Endpoint({ method, path, op }) {
   };
   return (
     <div className="rounded-lg border border-slate-200 dark:border-slate-800">
-      <button className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 text-left text-sm" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className={`w-16 rounded px-1.5 py-0.5 text-center font-mono text-xs uppercase text-white ${METHOD_COLOR[method]}`}>{method}</span>
-        <code className="text-xs">{path}</code><span className="ml-auto text-xs text-slate-500">{op.summary}</span>
+        <code className="min-w-0 break-all text-xs">{path}</code><span className="w-full text-xs text-slate-500 sm:ml-auto sm:w-auto">{op.summary}</span>
       </button>
       {open && (
         <div className="space-y-2 border-t border-slate-200 p-2 text-sm dark:border-slate-800">

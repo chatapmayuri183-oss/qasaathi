@@ -28,7 +28,7 @@ test('generate test cases, untick one, save the rest', async ({ page }) => {
   await page.getByLabel('Email').fill('qa@testpilot.local');
   await page.getByLabel('Password').fill(process.env.SEED_PASSWORD || 'Demo@12345');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
-  await page.getByRole('link', { name: 'AI QA Assistant' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'AI QA Assistant', exact: true }).click();
 
   await page.getByRole('radio', { name: 'Generate test cases' }).click();
   await page.getByLabel('Message').fill('Login page with email and password');
@@ -65,7 +65,7 @@ test('shows setup instructions when no AI provider is configured', async ({ page
   await page.getByLabel('Email').fill('qa@testpilot.local');
   await page.getByLabel('Password').fill(process.env.SEED_PASSWORD || 'Demo@12345');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
-  await page.getByRole('link', { name: 'AI QA Assistant' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'AI QA Assistant', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('not set up yet');
   await page.getByLabel('Message').fill('hello');
   await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();

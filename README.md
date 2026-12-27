@@ -74,6 +74,10 @@ Deploying: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). CI: `.github/workflows/
 
 ## Updating after new code
 
+Shortest way: stop `npm run dev` (Ctrl+C), keep `npm run db` running, then run **`npm run update`** (installs packages, adds new settings to `backend/.env`, updates the database) and start `npm run dev` again.
+In VS Code you can do the same without typing: **Terminal → Run Task… → "TestPilot: 2. Update after new code"**, then **"TestPilot: 3. Start app"**.
+
+
 ```bash
 # stop npm run dev first (Ctrl+C), keep npm run db running
 npm install                  # new dependencies
@@ -85,9 +89,9 @@ npm run dev
 ## Tests
 
 ```bash
-npm test               # 62 backend integration tests (uses a separate testpilot_test database)
+npm test               # 67 backend integration tests (uses a separate testpilot_test database)
 npx playwright install chromium   # first time only
-npm run test:e2e       # 22 Playwright end-to-end tests (database must be running: npm run db)
+npm run test:e2e       # 27 Playwright end-to-end tests (database must be running: npm run db)
 ```
 
 ## Project layout

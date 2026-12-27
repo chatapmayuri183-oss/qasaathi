@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../App.jsx';
 import { api, label } from '../lib/api.js';
 import { Play, Settings2 } from 'lucide-react';
-import { Async, Badge, Field, Modal, formData, useLoad, useUi } from '../components/ui.jsx';
+import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 import { store } from '../lib/api.js';
 
 const EMPTY = { method: 'GET', url: '', query: [], headers: [], body: '', assertions: [], extract: [] };
@@ -55,12 +55,12 @@ export default function ApiTester() {
   };
   const pretty = (body) => { try { return JSON.stringify(JSON.parse(body), null, 2); } catch { return body; } };
 
-  if (readOnly) return <><h1 className="text-xl font-bold">API Testing</h1><History state={history} /></>;
+  if (readOnly) return <><ModuleTitle>API Testing</ModuleTitle><History state={history} /></>;
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">API Testing</h1>
+        <ModuleTitle className="mr-auto">API Testing</ModuleTitle>
         <label className="flex items-center gap-2 text-sm">Environment
           <select className="input !w-48" aria-label="Environment" value={activeEnv ? envId : ''} onChange={(e) => chooseEnv(e.target.value)}>
             <option value="">No environment</option>
@@ -150,9 +150,9 @@ export default function ApiTester() {
             <h2 className="mb-2 font-semibold">Collection runs</h2>
             <Async state={runs} isEmpty={(d) => !d.length} empty="No collection runs yet. Save requests into a collection and press Run.">{(items) => (
               <ul className="space-y-1 text-sm">{items.map((r) => (
-                <li key={r.id}><button className="flex w-full items-center gap-2 text-left hover:underline" onClick={() => setRunResult(r)}>
+                <li key={r.id}><button className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 text-left hover:bg-[var(--nav-hover)]" onClick={() => setRunResult(r)}>
                   <Badge value={r.passed === r.total ? 'PASSED' : 'FAILED'} /><b>{r.collection}</b><span>{r.passed}/{r.total} passed</span>
-                  <span className="ml-auto whitespace-nowrap text-slate-500">{r.environment || 'no environment'} · {r.durationMs} ms · {new Date(r.createdAt).toLocaleString()}</span></button></li>
+                  <span className="w-full text-xs text-slate-500 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.environment || 'no environment'} · {r.durationMs} ms · {new Date(r.createdAt).toLocaleString()}</span></button></li>
               ))}</ul>
             )}</Async>
           </section>
@@ -256,8 +256,8 @@ function History({ state }) {
       <h2 className="mb-2 font-semibold">History (last 30)</h2>
       <Async state={state} isEmpty={(d) => !d.length} empty="No requests sent yet.">{(items) => (
         <ul className="space-y-1 text-sm">{items.map((h) => (
-          <li key={h.id} className="flex items-center gap-2"><Badge value={h.passed ? 'PASSED' : 'FAILED'} /><b>{h.method}</b>
-            <span className="truncate">{h.url}</span><span className="ml-auto whitespace-nowrap text-slate-500">{h.statusCode || 'error'} · {h.durationMs} ms</span></li>
+          <li key={h.id} className="flex min-w-0 items-center gap-2"><Badge value={h.passed ? 'PASSED' : 'FAILED'} /><b>{h.method}</b>
+            <span className="min-w-0 truncate">{h.url}</span><span className="ml-auto shrink-0 whitespace-nowrap text-xs text-slate-500">{h.statusCode || 'error'} · {h.durationMs} ms</span></li>
         ))}</ul>
       )}</Async>
     </section>

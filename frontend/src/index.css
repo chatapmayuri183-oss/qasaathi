@@ -1,38 +1,199 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ───────────────────────── Fonts (Geist, SIL Open Font License, bundled locally) ───────────────────────── */
+@font-face {
+  font-family: "Geist"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("./assets/fonts/geist-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("./assets/fonts/geist-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Geist Mono"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("./assets/fonts/geist-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* ───────────────────────── Design tokens ─────────────────────────
+   Two separately designed themes. Light: soft grey canvas, white surfaces, deep navy text.
+   Dark: layered navy surfaces, lavender-blue accents, subtle borders. */
+:root {
+  color-scheme: light;
+  --bg: #F6F7FD;          --sidebar: #FFFFFF;     --topbar: #FFFFFF;     --card: #FFFFFF;
+  --surface-2: #F2F3FA;   --input: #FFFFFF;       --text: #20283A;       --text-2: #69758A;
+  --muted: #8490A3;       --border: #E3E8F0;      --divider: #E8ECF3;
+  --brand: #4F46E5;       --brand-hover: #4338CA; --brand-soft: #EEF1FF; --brand-btn: #4F46E5; --brand-btn-hover: #4338CA;
+  --accent-2: #7C6FE0;    --teal: #3E9CC9;        --info: #4F7BE8;       --success: #2E9E6B;
+  --warning: #C98A2E;     --danger: #D9546B;      --pink: #C45C9A;
+  --nav-active-bg: #EEEFFF; --nav-active-text: #4338CA; --nav-hover: #F1F3F9; --card-hover: #FAFBFF; --focus: #818CF8;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / .05);
+  --shadow-md: 0 4px 12px -2px rgb(16 24 40 / .08), 0 2px 4px -2px rgb(16 24 40 / .05);
+  --shadow-lg: 0 16px 40px -8px rgb(16 24 40 / .18), 0 4px 10px -4px rgb(16 24 40 / .08);
+  /* Muted text greys change per theme so they stay readable on both. */
+  --slate-400: #8490A3;   --slate-500: #69758A;
+  /* Test status colours (always shown with a text label). */
+  /* Status: text colours stay readable; *-fill colours are the lighter tones used for bars, dots and charts. */
+  --st-passed: #23885A; --st-failed: #C9475B; --st-blocked: #B57A1F; --st-skipped: #6F7B90; --st-notrun: #6B7690; --st-progress: #4A72D9;
+  --st-passed-fill: #6CCB9A; --st-failed-fill: #F08A98; --st-blocked-fill: #F4BE6B; --st-skipped-fill: #C0C8D6; --st-notrun-fill: #AEB8CC; --st-progress-fill: #7FA6F0;
+  /* Module identity colours: one calm indigo / violet / blue / rose family. */
+  --m-dashboard: #5B5BD6; --m-projects: #6366F1; --m-requirements: #7C6FE0; --m-testcases: #4F7BE8; --m-bugs: #D9546B;
+  --m-api: #3E8DD6; --m-automation: #8B5CF6; --m-performance: #6D7FE0; --m-ai: #9061F0; --m-documents: #7A86A8;
+  --m-testdata: #3E9CC9; --m-security: #D65C93; --m-reports: #5B6BE0; --m-admin: #7A86A8;
+  --chart-grid: #ECEEF6; --chart-text: #7A8499; --chart-1: #6366F1; --chart-2: #6CCB9A; --chart-3: #F4BE6B; --chart-4: #F08A98; --chart-5: #AEB8CC;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #0D1220;          --sidebar: #111827;     --topbar: #151D2E;     --card: #192337;
+  --surface-2: #202C41;   --input: #151F31;       --text: #F1F5FB;       --text-2: #A1AEC2;
+  --muted: #8493A9;       --border: #2A3850;      --divider: #253249;
+  --brand: #8B83FF;       --brand-hover: #A39CFF; --brand-soft: #29264F; --brand-btn: #6159EE; --brand-btn-hover: #7169F2;
+  --accent-2: #A08CF0;    --teal: #42BDB0;        --info: #60A5FA;       --success: #5FD9A0;
+  --warning: #F2BD61;     --danger: #FB7885;      --pink: #E28AC0;
+  --nav-active-bg: #29264F; --nav-active-text: #C4BEFF; --nav-hover: #202C41; --card-hover: #202C41; --focus: #A39CFF;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .25);
+  --shadow-md: 0 4px 14px -2px rgb(0 0 0 / .35);
+  --shadow-lg: 0 18px 44px -8px rgb(0 0 0 / .55), 0 4px 12px -4px rgb(0 0 0 / .4);
+  --slate-400: #A1AEC2;   --slate-500: #93A0B5;
+  --st-passed: #5FD9A0; --st-failed: #F7848F; --st-blocked: #F2C06A; --st-skipped: #A1AEC2; --st-notrun: #94A3B8; --st-progress: #7FB2FA;
+  --st-passed-fill: #4CC992; --st-failed-fill: #EE7381; --st-blocked-fill: #E9B35A; --st-skipped-fill: #7D8AA0; --st-notrun-fill: #8A97B5; --st-progress-fill: #6C9CF0;
+  --m-dashboard: #9A93FF; --m-projects: #8B8FFB; --m-requirements: #A89CF5; --m-testcases: #7FA6F7; --m-bugs: #F28A9C;
+  --m-api: #6CB4F2; --m-automation: #B794F6; --m-performance: #9AA8F5; --m-ai: #B794F6; --m-documents: #A1AEC2;
+  --m-testdata: #6CC3E6; --m-security: #F08BBE; --m-reports: #8B9AF5; --m-admin: #A1AEC2;
+  --chart-grid: #253249; --chart-text: #A1AEC2; --chart-1: #8B83FF; --chart-2: #4CC992; --chart-3: #E9B35A; --chart-4: #EE7381; --chart-5: #8A97B5;
+}
+
+/* Tailwind colour scales re-tuned to the palette, so every page follows the design system
+   without per-page edits. Light pages use the low shades, dark: variants use the high shades. */
+@theme inline {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-slate-50: #F5F7FC;  --color-slate-100: #EEF1F7; --color-slate-200: #E3E8F0; --color-slate-300: #CDD5E1;
+  --color-slate-400: var(--slate-400); --color-slate-500: var(--slate-500);
+  --color-slate-600: #4B566B; --color-slate-700: #34425C; --color-slate-800: #26334B; --color-slate-900: #192337; --color-slate-950: #0D1220;
+
+  --color-indigo-50: #EEF1FF;  --color-indigo-100: #E0E4FF; --color-indigo-200: #C7CCFE; --color-indigo-300: #C4BEFF;
+  --color-indigo-400: #8B83FF; --color-indigo-500: #6D64F0; --color-indigo-600: #4F46E5; --color-indigo-700: #4338CA;
+  --color-indigo-800: #3730A3; --color-indigo-900: #29264F; --color-indigo-950: #1F1C3F;
+
+  --color-emerald-50: #ECF8F2; --color-emerald-100: #D3F0E2; --color-emerald-200: #A8E2C6; --color-emerald-300: #7FE8B8;
+  --color-emerald-400: #4ADE9B; --color-emerald-500: #23A36F; --color-emerald-600: #16845B; --color-emerald-700: #126E4C;
+  --color-emerald-800: #0F5C40; --color-emerald-900: #0E3B2C; --color-emerald-950: #0C2A21;
+
+  --color-red-50: #FDF1F2;  --color-red-100: #FADDE0; --color-red-200: #F4BAC0; --color-red-300: #FDA4AE;
+  --color-red-400: #FB7885; --color-red-500: #DD5560; --color-red-600: #C2414B; --color-red-700: #A8343E;
+  --color-red-800: #8C2B33; --color-red-900: #4A1D24; --color-red-950: #351519;
+
+  --color-amber-50: #FCF6EA;  --color-amber-100: #F8EACB; --color-amber-200: #F0D497; --color-amber-300: #F6CD85;
+  --color-amber-400: #F2BD61; --color-amber-500: #D49A35; --color-amber-600: #B7791F; --color-amber-700: #95621A;
+  --color-amber-800: #7A5116; --color-amber-900: #45311A; --color-amber-950: #312314;
+
+  --color-sky-50: #EEF5FC; --color-sky-100: #DCEBFA; --color-sky-200: #B7D5F3; --color-sky-300: #93C5FD; --color-sky-400: #60A5FA;
+  --color-sky-500: #3B8FDA; --color-sky-600: #2878C7; --color-sky-700: #1F64A8; --color-sky-800: #1B5287; --color-sky-900: #17304D; --color-sky-950: #12263F;
+
+  --radius-lg: 0.5rem; --radius-xl: 0.75rem; --radius-2xl: 1rem;
+}
+
 @layer base {
-  body { @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  code, kbd, pre, samp, .font-mono { font-family: var(--font-mono); }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; opacity: .55; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  ::selection { background: color-mix(in oklab, var(--brand) 25%, transparent); }
+  /* Page headings follow the type scale on every page. */
+  main h1 { font-size: 1.625rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.015em; }
+  main h2 { letter-spacing: -0.01em; }
+  * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  /* Grid items may shrink below their content, so wide tables scroll inside their card instead of widening the page. */
+  main .grid > * { min-width: 0; }
+  main pre, main code { overflow-wrap: anywhere; }
 }
+/* Smooth colour change when switching theme (added after first paint, so nothing flashes on load). */
+html.theme-anim, html.theme-anim * { transition: background-color .2s ease, border-color .2s ease, color .15s ease, fill .2s ease !important; }
+@media (prefers-reduced-motion: reduce) { html.theme-anim, html.theme-anim * { transition: none !important; } }
 
 @media print {
   body, .card, .th, .td { background: white !important; color: black !important; }
   .card { box-shadow: none !important; border-color: #ccc !important; break-inside: avoid; }
 }
 
-/* Tailwind v4: reusable classes are declared with @utility so they can be combined and @applied. */
-@utility card { @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900; }
-@utility input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-950; }
-@utility btn { @apply inline-flex items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800; }
-@utility btn-primary { @apply inline-flex items-center justify-center gap-1 rounded-lg border border-indigo-600 bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 dark:hover:bg-indigo-500; }
-@utility btn-danger { @apply inline-flex items-center justify-center gap-1 rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950; }
-@utility th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
-@utility td { @apply border-t border-slate-200 px-3 py-2 text-sm dark:border-slate-800; }
+/* ───────────────────────── Components ───────────────────────── */
+@utility card { @apply rounded-xl border p-4; background: var(--card); border-color: var(--border); box-shadow: var(--shadow-sm); }
+@utility card-hover { transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease; &:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); } }
+@utility input {
+  @apply w-full rounded-lg border px-3 py-2 text-sm outline-none;
+  background: var(--input); border-color: var(--border); color: var(--text); transition: border-color .15s, box-shadow .15s;
+  &:hover { border-color: color-mix(in oklab, var(--border), var(--text-2) 25%); }
+  &:focus { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklab, var(--focus) 30%, transparent); }
+  &::placeholder { color: var(--muted); }
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium select-none;
+  background: var(--card); border-color: var(--border); color: var(--text); box-shadow: var(--shadow-sm);
+  transition: background-color .15s, border-color .15s, box-shadow .15s, transform .1s;
+  &:hover:not(:disabled) { background: var(--nav-hover); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  &:active:not(:disabled) { transform: translateY(0); box-shadow: var(--shadow-sm); }
+}
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-white select-none;
+  background: var(--brand-btn); box-shadow: 0 1px 2px rgb(16 24 40 / .12), inset 0 1px 0 rgb(255 255 255 / .12);
+  transition: background-color .15s, box-shadow .15s, transform .1s;
+  &:hover:not(:disabled) { background: var(--brand-btn-hover); box-shadow: 0 6px 16px -4px color-mix(in oklab, var(--brand-btn) 55%, transparent); transform: translateY(-1px); }
+  &:active:not(:disabled) { transform: translateY(0); }
+}
+@utility btn-danger {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium select-none;
+  background: var(--card); color: var(--danger); border-color: color-mix(in oklab, var(--danger) 35%, var(--border));
+  transition: background-color .15s, box-shadow .15s, transform .1s;
+  &:hover:not(:disabled) { background: color-mix(in oklab, var(--danger) 9%, var(--card)); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  &:active:not(:disabled) { transform: translateY(0); }
+}
+@utility btn-ghost {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium select-none;
+  color: var(--text-2); transition: background-color .15s, color .15s;
+  &:hover { background: var(--nav-hover); color: var(--text); }
+}
+@utility th { @apply px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide; color: var(--text-2); background: var(--surface-2); }
+@utility td { @apply border-t px-3 py-2.5; font-size: 13px; border-color: var(--divider); }
+@utility page-title { font-size: 1.625rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.015em; }
+@utility label-text { font-size: 12px; font-weight: 500; color: var(--text-2); }
+@utility kpi { font-size: 28px; line-height: 2.25rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+@utility pop { animation: tp-pop .14s ease-out; transform-origin: top right; }
+@utility surface-2 { background: var(--surface-2); }
+@utility text-2 { color: var(--text-2); }
+@utility text-brand { color: var(--brand); }
+@utility border-theme { border-color: var(--border); }
+@keyframes tp-pop { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes tp-slide-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes tp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tp-toast { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Tables: rows highlight on hover everywhere. */
+tbody tr { transition: background-color .12s; }
+tbody tr:hover { background: var(--card-hover); }
+
+/* Modals */
+dialog.tp-modal { background: var(--card); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow-lg); }
+dialog.tp-modal[open] { animation: tp-pop .16s ease-out; transform-origin: center; }
+dialog.tp-modal::backdrop { background: rgb(8 12 24 / .5); backdrop-filter: blur(2px); animation: tp-fade .16s ease-out; }
 
 /* Markdown answers from the AI assistant */
 .md { @apply space-y-3 text-sm leading-relaxed; }
-.md h1 { @apply text-xl font-bold; }
+.md h1 { @apply text-xl font-semibold; }
 .md h2 { @apply mt-4 text-lg font-semibold; }
 .md h3 { @apply mt-3 font-semibold; }
 .md ul { @apply list-disc space-y-1 pl-5; }
 .md ol { @apply list-decimal space-y-1 pl-5; }
-.md a { @apply text-indigo-600 underline dark:text-indigo-400; }
-.md code { @apply rounded bg-slate-100 px-1 py-0.5 text-xs dark:bg-slate-800; }
-.md pre { @apply overflow-x-auto rounded-lg bg-slate-100 p-3 dark:bg-slate-950; }
+.md a { color: var(--brand); text-decoration: underline; }
+.md code { @apply rounded px-1 py-0.5 text-xs; background: var(--surface-2); }
+.md pre { @apply overflow-x-auto rounded-lg p-3; background: var(--surface-2); }
 .md pre code { @apply bg-transparent p-0; }
 .md table { @apply block w-full overflow-x-auto border-collapse text-xs; }
-.md th, .md td { @apply border border-slate-300 px-2 py-1 text-left align-top dark:border-slate-700; }
-.md th { @apply bg-slate-100 font-semibold dark:bg-slate-800; }
-.md blockquote { @apply border-l-4 border-slate-300 pl-3 text-slate-600 dark:border-slate-700 dark:text-slate-400; }
+.md th, .md td { @apply border px-2 py-1 text-left align-top; border-color: var(--border); }
+.md th { @apply font-semibold; background: var(--surface-2); }
+.md blockquote { @apply border-l-4 pl-3; border-color: var(--border); color: var(--text-2); }

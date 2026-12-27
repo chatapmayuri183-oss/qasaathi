@@ -1,6 +1,6 @@
 import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
-import { Async, useLoad, useUi } from '../components/ui.jsx';
+import { Async, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 export default function Users() {
   const state = useLoad('/auth/users');
@@ -20,7 +20,7 @@ export default function Users() {
   };
   return (
     <>
-      <h1 className="text-xl font-bold">User Management</h1>
+      <ModuleTitle>User Management</ModuleTitle>
       <Async state={state}>{(users) => (
         <div className="card overflow-x-auto !p-0">
           <table className="w-full">

@@ -12,6 +12,9 @@ import { alertOwners, isOwnerEmail, mailStatus, recordLogin, sendMail } from '..
 const router = Router();
 const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, skip: () => config.isTest,
   message: { success: false, message: 'Too many attempts, try again later' } });
+// Login counts only failed attempts: password guessing is still blocked, people who log in successfully never are.
+const loginLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 20, skipSuccessfulRequests: true, standardHeaders: 'draft-7', legacyHeaders: false, skip: () => config.isTest,
+  message: { success: false, message: 'Too many failed login attempts. Try again in 15 minutes or reset your password.' } });
 
 const password = z.string().min(8, 'at least 8 characters').max(72)
   .regex(/[A-Za-z]/, 'needs a letter').regex(/\d/, 'needs a number');
@@ -37,7 +40,7 @@ router.post('/register', limiter, async (req, res) => {
   ok(res, publicUser(user), 'Account created', 201);
 });
 
-router.post('/login', limiter, async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   const data = parse(z.object({ email, password: z.string().min(1).max(72) }), req.body);
   const user = await prisma.user.findUnique({ where: { email: data.email } });
   if (!user || !(await bcrypt.compare(data.password, user.passwordHash))) throw new HttpError(401, 'Invalid email or password');

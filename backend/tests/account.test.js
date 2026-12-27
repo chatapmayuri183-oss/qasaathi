@@ -93,7 +93,7 @@ test('owner emails become admins and get alerts for new sign-ups and returning u
     await prisma.user.update({ where: { email: 'stranger@x.test' }, data: { lastLoginAt: new Date(Date.now() - 2 * 86400_000) } });
     outbox.length = 0;
     const login = (email) => request(app).post('/api/auth/login').set(H).send({ email, password: 'Passw0rd!' });
-    await login('stranger@x.test'); await login('stranger@x.test'); await login('owner@x.test');
+    await Promise.all([login('stranger@x.test'), login('stranger@x.test')]); await login('owner@x.test');
     await new Promise((r) => setTimeout(r, 100));
     assert.equal(outbox.filter((m) => /Stranger is using TestPilot/.test(m.subject)).length, 1);
     assert.equal(outbox.filter((m) => /Owner is using/.test(m.subject)).length, 0);

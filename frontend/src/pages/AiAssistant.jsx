@@ -11,7 +11,7 @@ import {
   caseIds, casesToCsv, casesToHtml, casesToText, casesToXlsx, copyToClipboard, documentPart, download,
   markdownTablesToXlsx, markdownToText, slug, titleOf, toDocx,
 } from '../lib/exporters.js';
-import { Async, Badge, useLoad, useUi } from '../components/ui.jsx';
+import { Async, Badge, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const MODES = [
   {
@@ -122,14 +122,14 @@ export default function AiAssistant() {
   };
 
   if (readOnly) {
-    return <><h1 className="text-xl font-bold">AI QA Assistant</h1>
+    return <><ModuleTitle>AI QA Assistant</ModuleTitle>
       <div className="card text-sm">Viewers have read-only access. Ask an admin to change your role to use the assistant.</div></>;
   }
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">AI QA Assistant</h1>
+        <ModuleTitle className="mr-auto">AI QA Assistant</ModuleTitle>
         {status.data?.configured && <span className="text-xs text-slate-500" data-testid="ai-provider">{status.data.label} · {status.data.model}</span>}
       </div>
       {status.data && !status.data.configured && <SetupCard reason={status.data.reason} />}

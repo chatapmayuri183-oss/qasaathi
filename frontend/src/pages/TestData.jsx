@@ -3,7 +3,7 @@ import { Copy, FileJson, FileSpreadsheet, Plus, Trash2, Wand2 } from 'lucide-rea
 import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
 import { copyToClipboard, download, rowsToCsv, rowsToSheet, slug, tablesToXlsx } from '../lib/exporters.js';
-import { Async, useLoad, useUi } from '../components/ui.jsx';
+import { Async, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const PRESETS = {
   'Signup users': [['Full name', 'fullName'], ['email', 'email'], ['phone', 'phone'], ['password', 'password'], ['dob', 'dob'], ['city', 'city']],
@@ -16,9 +16,10 @@ const toFields = (rows) => rows.map(([name, type, variant = 'valid', options = {
 const OPTION_LABELS = { min: 'Min', max: 'Max', from: 'From (YYYY-MM-DD)', to: 'To (YYYY-MM-DD)', values: 'Values (comma separated)', start: 'Start at' };
 
 export default function TestData() {
-  const { project, readOnly } = useApp();
+  const { project, projects, readOnly } = useApp();
   const { toast, confirm } = useUi();
   const base = `/projects/${project.id}/test-data`;
+  const [saveTo, setSaveTo] = useState(project.id);
   const meta = useLoad(`${base}/types`);
   const saved = useLoad(base);
   const [fields, setFields] = useState(toFields(PRESETS['Signup users']));
@@ -42,8 +43,11 @@ export default function TestData() {
     e.preventDefault();
     const name = new FormData(e.currentTarget).get('name');
     try {
-      await api(base, { method: 'POST', body: { name, fields, count: Number(count), locale, seed: result.seed } });
-      toast('Data set saved'); e.currentTarget?.reset?.(); saved.reload();
+      const form = e.currentTarget;
+      await api(`/projects/${saveTo}/test-data`, { method: 'POST', body: { name, fields, count: Number(count), locale, seed: result.seed } });
+      const key = projects.data?.find((p) => p.id === saveTo)?.key || project.key;
+      toast(saveTo === project.id ? 'Data set saved' : `Data set saved in ${key}. Switch to ${key} at the top to see it.`);
+      form?.reset?.(); saved.reload();
     } catch (err) { toast(err.message, 'error'); }
   };
   const load = async (set) => {
@@ -64,7 +68,7 @@ export default function TestData() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Test Data Generator</h1>
+      <ModuleTitle>Test Data Generator</ModuleTitle>
       <p className="text-sm text-slate-500">Fictional data only: emails use reserved example domains and card numbers are public test numbers. The same seed always gives the same data, so a failing test can be reproduced.</p>
 
       <section className="card space-y-3">
@@ -125,7 +129,10 @@ export default function TestData() {
           </div>
           {result.rows.length > 100 && <p className="text-xs text-slate-500">Showing the first 100 rows. Exports include all {result.rows.length}.</p>}
           {!readOnly && !result.name && (
-            <form onSubmit={save} className="flex flex-wrap gap-2"><input className="input !w-72" name="name" placeholder="Name this data set" aria-label="Data set name" required minLength={2} />
+            <form onSubmit={save} className="flex flex-wrap items-center gap-2"><input className="input !w-72 max-w-full" name="name" placeholder="Name this data set" aria-label="Data set name" required minLength={2} />
+              <select className="input !w-auto max-w-full" aria-label="Save to project" value={saveTo} onChange={(e) => setSaveTo(e.target.value)}>
+                {(projects.data || [project]).filter((p) => p.id === project.id || p.status !== 'ARCHIVED').map((p) => <option key={p.id} value={p.id}>Save to {p.key} — {p.name}</option>)}
+              </select>
               <button className="btn-primary">Save data set</button></form>
           )}
         </section>

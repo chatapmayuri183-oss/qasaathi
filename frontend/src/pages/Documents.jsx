@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FileText, ListChecks, MessageSquareText, Search, Upload } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { api, upload } from '../lib/api.js';
-import { Async, Badge, Modal, useLoad, useUi } from '../components/ui.jsx';
+import { Async, Badge, Modal, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const size = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
@@ -41,7 +41,7 @@ export default function Documents() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">Documents</h1>
+        <ModuleTitle className="mr-auto">Documents</ModuleTitle>
         <button className="btn" onClick={() => navigate('/ai-assistant', { state: { mode: 'documents' } })}><MessageSquareText size={16} />Ask your documents</button>
       </div>
       <p className="text-sm text-slate-500">Upload requirement specs, user stories or test plans. TestPilot reads them, splits them into searchable chunks, and the AI assistant answers questions with citations, extracts requirements, or uses them to generate test cases.</p>

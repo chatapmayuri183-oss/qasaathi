@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { api, label } from '../lib/api.js';
+import { navItem } from '../lib/nav.js';
 
 const UiContext = createContext(null);
 export const useUi = () => useContext(UiContext);
@@ -27,9 +29,13 @@ export function UiProvider({ children }) {
           </div>
         </Modal>
       )}
-      <div className="fixed bottom-4 right-4 z-50 space-y-2" aria-live="polite">
+      <div className="fixed bottom-4 right-4 left-4 z-50 flex flex-col items-end gap-2 sm:left-auto" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} role="status" className={`max-w-sm rounded-lg px-4 py-3 text-sm text-white shadow-lg ${t.type === 'error' ? 'bg-red-600' : 'bg-emerald-600'}`}>{t.message}</div>
+          <div key={t.id} role="status" className="flex w-full max-w-sm items-start gap-2.5 rounded-xl border border-theme px-4 py-3 text-sm"
+            style={{ background: 'var(--card)', color: 'var(--text)', boxShadow: 'var(--shadow-lg)', borderLeft: `4px solid ${t.type === 'error' ? 'var(--danger)' : 'var(--success)'}`, animation: 'tp-toast .18s ease-out' }}>
+            <span aria-hidden="true" style={{ color: t.type === 'error' ? 'var(--danger)' : 'var(--success)' }}>{t.type === 'error' ? '⚠' : '✓'}</span>
+            <span>{t.message}</span>
+          </div>
         ))}
       </div>
     </UiContext.Provider>
@@ -41,10 +47,12 @@ export function Modal({ title, children, onClose }) {
   useEffect(() => { ref.current.showModal(); }, []);
   return (
     <dialog ref={ref} onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className="m-auto w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-5 text-slate-900 backdrop:bg-black/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <button type="button" className="btn" onClick={onClose} aria-label="Close">✕</button>
+      className="tp-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl p-5 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="text-[19px] font-semibold tracking-tight">{title}</h2>
+        <button type="button" className="btn-ghost !p-1.5" onClick={onClose} aria-label="Close">
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
       </div>
       {children}
     </dialog>
@@ -69,15 +77,19 @@ export function useLoad(path) {
 }
 
 export function Async({ state, empty, isEmpty, children }) {
-  if (state.error) return <div role="alert" className="card text-sm text-red-600">{state.error} <button className="btn ml-2" onClick={state.reload}>Retry</button></div>;
-  if (!state.data) return <div className="card animate-pulse text-sm text-slate-500">Loading…</div>;
-  if (isEmpty?.(state.data)) return <div className="card text-center text-sm text-slate-500">{empty}</div>;
+  if (state.error) return <div role="alert" className="card flex flex-wrap items-center gap-2 text-sm" style={{ color: 'var(--danger)' }}>{state.error} <button className="btn ml-auto" onClick={state.reload}>Retry</button></div>;
+  if (!state.data) return (
+    <div className="card space-y-3" aria-busy="true"><span className="sr-only">Loading…</span>
+      {[70, 90, 55].map((w) => <div key={w} className="h-3 animate-pulse rounded surface-2" style={{ width: `${w}%` }} />)}
+    </div>
+  );
+  if (isEmpty?.(state.data)) return <div className="card py-8 text-center text-sm text-slate-500">{empty}</div>;
   return children(state.data);
 }
 
 export const Field = ({ name, label: text, as: Tag = 'input', options, ...props }) => (
   <label className="block text-sm">
-    <span className="mb-1 block font-medium">{text}</span>
+    <span className="label-text mb-1 block">{text}</span>
     {options ? (
       <select name={name} className="input" {...props}>
         {options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? label(o)}</option>)}
@@ -88,15 +100,33 @@ export const Field = ({ name, label: text, as: Tag = 'input', options, ...props 
 
 export const formData = (event) => { event.preventDefault(); return Object.fromEntries(new FormData(event.currentTarget)); };
 
-const TONES = {
-  green: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-  red: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
-  amber: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-  gray: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+// Status colours come from the design tokens, so they match in every theme and every page.
+const TONES = { green: ['var(--st-passed)', 'var(--st-passed-fill)'], red: ['var(--st-failed)', 'var(--st-failed-fill)'], amber: ['var(--st-blocked)', 'var(--st-blocked-fill)'],
+  blue: ['var(--st-progress)', 'var(--st-progress-fill)'], gray: ['var(--st-skipped)', 'var(--st-skipped-fill)'] };
+const TONE_OF = { PASSED: 'green', VERIFIED: 'green', CLOSED: 'green', ACTIVE: 'green', DONE: 'green', COMPLETED: 'green', COVERED: 'green',
+  FAILED: 'red', CRITICAL: 'red', REOPENED: 'red', P0: 'red', ERROR: 'red',
+  BLOCKED: 'amber', HIGH: 'amber', P1: 'amber', RETEST: 'amber', WARNING: 'amber',
+  IN_PROGRESS: 'blue', RUNNING: 'blue', QUEUED: 'blue', OPEN: 'blue', ASSIGNED: 'blue', FIXED: 'blue', NEW: 'blue' };
+export const Badge = ({ value }) => {
+  const [c, fill] = TONES[TONE_OF[value] || 'gray'];
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium"
+      style={{ color: c, background: `color-mix(in oklab, ${fill} 18%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${fill} 35%, transparent)` }}>
+      <span className="size-1.5 rounded-full" style={{ background: fill }} aria-hidden="true" />{/^P\d$/.test(value) ? value : label(value)}
+    </span>
+  );
 };
-const TONE_OF = { PASSED: 'green', VERIFIED: 'green', CLOSED: 'green', ACTIVE: 'green', FAILED: 'red', CRITICAL: 'red', REOPENED: 'red', P0: 'red',
-  BLOCKED: 'amber', HIGH: 'amber', P1: 'amber', RETEST: 'amber' };
-export const Badge = ({ value }) => <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONES[TONE_OF[value] || 'gray']}`}>{/^P\d$/.test(value) ? value : label(value)}</span>;
+
+/** Page title with the module's colour and an optional subtitle and actions. */
+export const PageHeader = ({ icon: Icon, color = 'var(--brand)', title, subtitle, children }) => (
+  <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex min-w-0 items-center gap-3">
+      {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ color, background: `color-mix(in oklab, ${color} 12%, transparent)` }}><Icon size={20} /></span>}
+      <div className="min-w-0"><h1 className="page-title">{title}</h1>{subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}</div>
+    </div>
+    {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+  </div>
+);
 
 export const Pager = ({ data, onPage }) => (
   <div className="flex items-center justify-between text-sm text-slate-500">
@@ -108,3 +138,15 @@ export const Pager = ({ data, onPage }) => (
     </div>
   </div>
 );
+
+/** Page heading with the current module's icon and colour (from the navigation list). */
+export function ModuleTitle({ children, className = '' }) {
+  const item = navItem(useLocation().pathname);
+  const Icon = item?.icon;
+  return (
+    <h1 className={`page-title flex min-w-0 items-center gap-3 ${className}`}>
+      {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ color: item.color, background: `color-mix(in oklab, ${item.color} 12%, transparent)` }}><Icon size={20} aria-hidden="true" /></span>}
+      <span className="min-w-0">{children}</span>
+    </h1>
+  );
+}

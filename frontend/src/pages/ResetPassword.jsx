@@ -17,7 +17,7 @@ export default function ResetPassword() {
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="card w-full max-w-sm space-y-3">
-        <h1 className="text-xl font-bold text-indigo-600">Choose a new password</h1>
+        <h1 className="text-[26px] font-semibold tracking-tight">Choose a new password</h1>
         {state.done ? (
           <p className="text-sm" role="status">Your password was changed. <Link className="text-indigo-600 underline" to="/login">Log in</Link></p>
         ) : !token ? (

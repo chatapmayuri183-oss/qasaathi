@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../App.jsx';
 import { Download, FileText, Paperclip, Trash2 } from 'lucide-react';
 import { api, label, upload } from '../lib/api.js';
-import { Async, Badge, Field, Modal, Pager, formData, useLoad, useUi } from '../components/ui.jsx';
+import { Async, Badge, Field, Modal, Pager, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 const PRIORITIES = ['P0', 'P1', 'P2', 'P3'].map((p) => ({ value: p, label: p }));
@@ -41,7 +41,7 @@ export default function Bugs() {
   return (
     <>
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Bug Management</h1>
+        <ModuleTitle>Bug Management</ModuleTitle>
         {!readOnly && <button className="btn-primary" onClick={() => setCreating({})}>Report bug</button>}
       </div>
       <div className="grid gap-2 sm:grid-cols-4">

@@ -7,14 +7,14 @@ test('requirement → link a test → run it → traceability shows Passing', as
   const caseTitle = `Guest checkout succeeds ${stamp}`;
   await login(page);
 
-  await page.getByRole('link', { name: 'Test Cases' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Test Cases', exact: true }).click();
   await page.getByRole('button', { name: 'New test case' }).click();
   await page.getByLabel('Title').fill(caseTitle);
   await page.getByLabel('Test steps (one per line)').fill('Add item\nCheckout as guest');
   await page.getByLabel('Expected result').fill('Order placed');
   await page.getByRole('button', { name: 'Save test case' }).click();
 
-  await page.getByRole('link', { name: 'Requirements' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Requirements', exact: true }).click();
   await page.getByRole('button', { name: 'New requirement' }).click();
   await page.getByLabel('Title').fill(reqTitle);
   await page.getByLabel(/Acceptance criteria/).fill('Guest pays without an account');
@@ -28,12 +28,12 @@ test('requirement → link a test → run it → traceability shows Passing', as
   await page.getByRole('button', { name: 'Save links' }).click();
   await expect(row).toContainText('Not run');
 
-  await page.getByRole('link', { name: 'Test Cases' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Test Cases', exact: true }).click();
   await page.getByRole('row', { name: new RegExp(caseTitle) }).getByRole('button', { name: 'Run' }).click();
   await expect(page.getByText(/Requirements: .*Guest can checkout/)).toBeVisible();
   await page.getByRole('button', { name: 'Mark Passed' }).click();
 
-  await page.getByRole('link', { name: 'Requirements' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Requirements', exact: true }).click();
   await page.getByRole('tab', { name: 'Traceability matrix' }).click();
   await expect(page.getByTestId('rtm').getByRole('row', { name: new RegExp(reqTitle) })).toContainText('Passing');
 });
@@ -41,7 +41,7 @@ test('requirement → link a test → run it → traceability shows Passing', as
 test('"AI tests" on a requirement opens the assistant prefilled and linked', async ({ page }) => {
   await page.route('**/api/ai/status', (route) => route.fulfill({ json: { success: true, data: { configured: true, provider: 'groq', label: 'Groq', model: 'm' } } }));
   await login(page);
-  await page.getByRole('link', { name: 'Requirements' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Requirements', exact: true }).click();
   await page.getByRole('button', { name: 'New requirement' }).click();
   await page.getByLabel('Title').fill('Password reset by email');
   await page.getByRole('button', { name: 'Save requirement' }).click();

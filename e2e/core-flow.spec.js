@@ -21,7 +21,7 @@ test('wrong password shows an error', async ({ page }) => {
 test('create a test case, fail it, and report a bug from the failure', async ({ page }) => {
   const title = `Checkout total ${Date.now()}`;
   await login(page, 'qa@testpilot.local');
-  await page.getByRole('link', { name: 'Test Cases' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Test Cases', exact: true }).click();
   await page.getByRole('button', { name: 'New test case' }).click();
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Test steps (one per line)').fill('Add an item\nOpen the cart');
@@ -38,7 +38,7 @@ test('create a test case, fail it, and report a bug from the failure', async ({ 
 
 test('API tester sends a request and checks the status', async ({ page }) => {
   await login(page, 'qa@testpilot.local');
-  await page.getByRole('link', { name: 'API Testing' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'API Testing', exact: true }).click();
   await page.getByLabel('Request URL').fill('http://localhost:4000/api/health');
   await page.getByRole('tab', { name: 'Assertions' }).click();
   await page.getByRole('button', { name: 'Add assertion' }).click();
@@ -48,8 +48,8 @@ test('API tester sends a request and checks the status', async ({ page }) => {
 
 test('viewer cannot create test cases', async ({ page }) => {
   await login(page, 'viewer@testpilot.local');
-  await expect(page.getByRole('link', { name: 'User Management' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Test Cases' }).click();
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'User Management', exact: true })).toHaveCount(0);
+  await page.getByRole('navigation').getByRole('link', { name: 'Test Cases', exact: true }).click();
   await page.getByLabel('Search').fill('DEMO-TC-001');
   await expect(page.getByRole('row', { name: /DEMO-TC-001/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'New test case' })).toHaveCount(0);

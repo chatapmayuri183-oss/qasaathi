@@ -3,7 +3,7 @@ import { login } from './helpers.js';
 
 test('security lab: self-assessment, SQL injection demo, and XSS vulnerable vs fixed', async ({ page }) => {
   await login(page);
-  await page.getByRole('link', { name: 'Security Testing' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Security Testing', exact: true }).click();
 
   await page.getByRole('button', { name: 'Run self-assessment' }).click();
   await expect(page.getByTestId('self-score')).toContainText('checks passed');

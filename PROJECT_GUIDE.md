@@ -302,7 +302,10 @@ See when each user joined, last logged in and how often. Change roles; **Reset l
 All endpoints grouped by area, filter box, **Try it** (calls the API as you), **OpenAPI JSON** download for Postman.
 
 ### 6.18 Settings — `/settings`
-Theme, AI status, **Notifications** (choose which events also come by email), profile, change password.
+Appearance (Light / Dark / System, also from the sun/moon icon in the top bar), AI status, **Notifications** (choose which events also come by email), profile, change password.
+
+### 6.19 Documentation — `/docs`
+Opened from **Docs** (book icon) in the top bar or the user menu. A walkthrough of every module with a search box and an "On this page" list; every module name is a link that opens that page. Top bar on every page: project switcher, Docs, theme, notifications, and the user menu (name, email, role, Settings, Documentation, Log out). Sidebar: grouped modules with coloured icons; **Collapse** shrinks it to icons on laptops; on phones and tablets ☰ opens it over part of the screen, closed with the ‹ arrow, Escape, a tap outside, or by choosing a page.
 
 ---
 
@@ -493,8 +496,8 @@ testpilot-ai/
 
 | Level | Tool | Files | Tests | Result |
 |---|---|---|---|---|
-| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (14) | 62 | ✅ all pass |
-| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (13) | 22 | ✅ all pass |
+| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (15) | 67 | ✅ all pass |
+| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (15) | 27 | ✅ all pass |
 | Real tools inside tests | Playwright worker runs, k6 v2.4 runs, PDF/Word parsing, Excel/Word files opened and checked | | | ✅ |
 | CI | GitHub Actions | `.github/workflows/ci.yml` | all of the above | ready |
 
@@ -596,3 +599,5 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 26 Dec 2026 | Password reset, notifications, API Docs (OpenAPI 3.1), CI workflow, deployment files. 61 integration + 22 e2e tests passing. |
 | 26 Dec 2026 | Owner alerts (OWNER_EMAILS), login tracking in User Management; public GitHub repository created. 62 integration tests. |
 | 26 Dec 2026 | Code pushed to GitHub; frontend deployed to Vercel: https://testpilot-ai-seven.vercel.app |
+| 26 Dec 2026 | UI redesign: separate Light and Dark themes plus System (saved, no flash), Geist fonts, status and module colours, grouped sidebar with icons that collapses on laptops and slides in on phones/tablets with a close arrow, user menu, in-app Documentation page (/docs) with links to every module, new login page, theme-aware charts. Every page checked at 375/768/1024/1366/1440/1920 px. Login rate limit now counts only failed attempts; owner alert race fixed. 63 integration + 26 e2e tests. |
+| 27 Dec 2026 | Project separation made visible: a Project bar on every project page, a Project choice when creating a test case and when saving test data, isolation tests (IDs, lists, suites, requirement links, data sets, non-members). Softer lavender light theme, page search (Ctrl+K), VS Code tasks, `npm run update`, dev startup waits for the backend. 67 integration + 27 e2e tests. |

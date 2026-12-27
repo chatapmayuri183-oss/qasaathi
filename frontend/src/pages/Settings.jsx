@@ -1,18 +1,12 @@
-import { useState } from 'react';
-import { useApp } from '../App.jsx';
-import { api, store } from '../lib/api.js';
-import { Async, Field, formData, useLoad, useUi } from '../components/ui.jsx';
+import { ThemeSwitcher, useApp } from '../App.jsx';
+import { api } from '../lib/api.js';
+import { Async, Field, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 export default function Settings() {
   const { user, setUser } = useApp();
   const { toast } = useUi();
   const ai = useLoad('/ai/status');
   const notif = useLoad('/notifications/preferences');
-  const [dark, setDark] = useState(document.documentElement.classList.contains('dark'));
-  const toggle = () => {
-    document.documentElement.classList.toggle('dark', !dark);
-    store.set('theme', dark ? 'light' : 'dark'); setDark(!dark);
-  };
   const profile = async (e) => {
     try { setUser(await api('/auth/me', { method: 'PATCH', body: formData(e) })); toast('Profile updated'); }
     catch (err) { toast(err.message, 'error'); }
@@ -23,9 +17,11 @@ export default function Settings() {
     catch (err) { toast(err.message, 'error'); }
   };
   return (
-    <div className="max-w-md space-y-4">
-      <h1 className="text-xl font-bold">Settings</h1>
-      <section className="card"><h2 className="mb-2 font-semibold">Theme</h2><button className="btn" onClick={toggle}>Switch to {dark ? 'light' : 'dark'} mode</button></section>
+    <div className="max-w-xl space-y-4">
+      <ModuleTitle>Settings</ModuleTitle>
+      <section className="card space-y-2"><h2 className="font-semibold">Appearance</h2>
+        <p className="text-xs text-slate-500">System follows your computer or phone setting. Your choice is saved in this browser.</p>
+        <ThemeSwitcher full /></section>
       <section className="card space-y-1 text-sm"><h2 className="font-semibold">AI assistant</h2>
         <Async state={ai}>{(s) => (s.configured
           ? <p>Connected to <b>{s.label}</b>, model <code>{s.model}</code>{s.fallback && <> · fallback {s.fallback.provider} ({s.fallback.model})</>}.</p>

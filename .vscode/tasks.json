@@ -1,0 +1,38 @@
+{
+  // TestPilot AI: run these from VS Code with Terminal > Run Task… (or Ctrl+Shift+P > "Tasks: Run Task").
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "TestPilot: 1. Start database",
+      "type": "shell",
+      "command": "npm run db",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "TestPilot: 2. Update after new code",
+      "detail": "Stop the app first. Installs packages, adds new settings to backend/.env, updates the database.",
+      "type": "shell",
+      "command": "npm run update",
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "TestPilot: 3. Start app",
+      "detail": "Opens on http://localhost:5173",
+      "type": "shell",
+      "command": "npm run dev",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "TestPilot: Run all tests",
+      "type": "shell",
+      "command": "npm test && npm run test:e2e",
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always" }
+    }
+  ]
+}

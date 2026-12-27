@@ -47,9 +47,14 @@ export async function alertOwners(subject, lines) {
 
 /** Called after a successful login: records it and alerts owners when someone else returns (at most once a day per user). */
 export async function recordLogin(user) {
-  const shouldAlert = !isOwnerEmail(user.email) && (!user.lastLoginAt || Date.now() - new Date(user.lastLoginAt).getTime() > ALERT_GAP_MS);
-  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), loginCount: { increment: 1 } } });
-  if (shouldAlert) await alertOwners(`${user.name} is using TestPilot`, [`${user.name} <${user.email}> logged in.`, `Role: ${user.role}`, `Logins so far: ${user.loginCount + 1}`]);
+  const now = new Date();
+  // Atomic check-and-set: of two logins at the same moment, only one can claim the daily alert.
+  const claimed = isOwnerEmail(user.email) ? 0 : (await prisma.user.updateMany({
+    where: { id: user.id, OR: [{ lastLoginAt: null }, { lastLoginAt: { lt: new Date(now.getTime() - ALERT_GAP_MS) } }] },
+    data: { lastLoginAt: now },
+  })).count;
+  const updated = await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: now, loginCount: { increment: 1 } } });
+  if (claimed) await alertOwners(`${user.name} is using TestPilot`, [`${user.name} <${user.email}> logged in.`, `Role: ${user.role}`, `Logins so far: ${updated.loginCount}`]);
 }
 
 /** Never notifies people about their own actions. Email failures never break the action that triggered them. */

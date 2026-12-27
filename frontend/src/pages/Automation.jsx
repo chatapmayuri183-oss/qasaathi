@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Play, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
-import { Async, Badge, Modal, useLoad, useUi } from '../components/ui.jsx';
+import { Async, Badge, Modal, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const STATE_BADGE = { PASSED: 'PASSED', FAILED: 'FAILED', ERROR: 'FAILED', TIMEOUT: 'BLOCKED', QUEUED: 'NOT_RUN', RUNNING: 'NOT_RUN' };
 const NEW_SCRIPT = { name: '', code: "import { test, expect } from '@playwright/test';\n\ntest('my first test', async ({ page }) => {\n  await page.goto('index.html');\n  await expect(page.getByRole('heading', { name: 'Welcome to Demo Shop' })).toBeVisible();\n});\n" };
@@ -55,7 +55,7 @@ export default function Automation() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">Automation Lab</h1>
+        <ModuleTitle className="mr-auto">Automation Lab</ModuleTitle>
         <a className="btn" href="/demo/" target="_blank" rel="noreferrer"><ExternalLink size={16} />Open Demo Shop</a>
         {!readOnly && <button className="btn" onClick={addExamples}>Add example scripts</button>}
         {!readOnly && <button className="btn" onClick={() => setAiOpen(true)}><Sparkles size={16} />Write with AI</button>}
@@ -104,9 +104,9 @@ export default function Automation() {
             <h2 className="mb-2 font-semibold">{editing?.id ? 'Runs of this script' : 'Recent runs'}</h2>
             <Async state={history} isEmpty={(d) => !d.length} empty="No runs yet.">{(runs) => (
               <ul className="space-y-1 text-sm">{runs.map((r) => (
-                <li key={r.id}><button className="flex w-full items-center gap-2 text-left hover:underline" onClick={() => setRunId(r.id)}>
+                <li key={r.id}><button className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 text-left hover:bg-[var(--nav-hover)]" onClick={() => setRunId(r.id)}>
                   <Badge value={STATE_BADGE[r.state]} /><span>{r.scriptName}</span><span className="text-slate-500">{r.passed} passed, {r.failed} failed</span>
-                  <span className="ml-auto whitespace-nowrap text-xs text-slate-500">{r.durationMs ? `${(r.durationMs / 1000).toFixed(1)} s · ` : ''}{r.triggeredBy.name} · {new Date(r.createdAt).toLocaleString()}</span>
+                  <span className="w-full text-xs text-slate-500 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.durationMs ? `${(r.durationMs / 1000).toFixed(1)} s · ` : ''}{r.triggeredBy.name} · {new Date(r.createdAt).toLocaleString()}</span>
                 </button></li>
               ))}</ul>
             )}</Async>

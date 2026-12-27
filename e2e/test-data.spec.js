@@ -3,7 +3,7 @@ import { login } from './helpers.js';
 
 test('generate mixed login data, export CSV, save a data set, and run boundary analysis', async ({ page }) => {
   await login(page);
-  await page.getByRole('link', { name: 'Test Data Generator' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Test Data Generator', exact: true }).click();
   await page.getByRole('button', { name: 'Login credentials' }).click();
   await page.getByLabel('Number of rows').fill('40');
   await page.getByLabel('Seed').fill('123');

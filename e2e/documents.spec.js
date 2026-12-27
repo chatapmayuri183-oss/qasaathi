@@ -6,7 +6,7 @@ const SPEC = `# Checkout\n\nGuests can check out without an account. Orders over
 test('upload a spec, search it, and ask about it with citations', async ({ page }) => {
   const name = `checkout-spec-${Date.now()}.md`;
   await login(page);
-  await page.getByRole('link', { name: 'Documents' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Documents', exact: true }).click();
   await page.getByLabel('Upload documents').setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from(SPEC) });
   const row = page.getByRole('row', { name: new RegExp(name) });
   await expect(row).toContainText('Passed'); // status READY

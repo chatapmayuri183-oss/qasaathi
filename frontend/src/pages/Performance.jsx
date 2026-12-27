@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { chartTheme } from '../lib/theme.js';
 import { Download, Gauge, Play, Save, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
 import { download, rowsToCsv } from '../lib/exporters.js';
-import { Async, Badge, useLoad, useUi } from '../components/ui.jsx';
+import { Async, Badge, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const PRESETS = {
   Smoke: { stages: [{ durationSec: 10, target: 1 }], thresholds: { p95Ms: 1000, errorRatePct: 1 } },
@@ -18,12 +19,12 @@ function Chart({ data, lines, unit, height = 200 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-        <XAxis dataKey="second" fontSize={11} tickFormatter={(s) => `${s}s`} />
-        <YAxis fontSize={11} width={40} unit={unit} />
-        {lines.some(([key]) => key === 'vus') && <YAxis yAxisId="vus" orientation="right" fontSize={11} width={30} allowDecimals={false} />}
-        <Tooltip contentStyle={{ color: '#0f172a' }} labelFormatter={(s) => `${s}s`} />
-        <Legend />
+        <CartesianGrid vertical={false} stroke={chartTheme.grid} />
+        <XAxis dataKey="second" tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} tickFormatter={(s) => `${s}s`} />
+        <YAxis tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} width={44} unit={unit} />
+        {lines.some(([key]) => key === 'vus') && <YAxis yAxisId="vus" orientation="right" tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} width={30} allowDecimals={false} />}
+        <Tooltip contentStyle={chartTheme.tooltip} labelStyle={{ color: 'var(--text)', fontWeight: 600 }} labelFormatter={(s) => `${s}s`} />
+        <Legend wrapperStyle={{ fontSize: 12, color: 'var(--text-2)' }} iconType="circle" iconSize={8} />
         {lines.map(([key, name, color]) => <Line key={key} {...(key === 'vus' && { yAxisId: 'vus', strokeDasharray: '4 3' })} type="monotone" dataKey={key} name={name} stroke={color} dot={false} isAnimationActive={false} strokeWidth={2} />)}
       </LineChart>
     </ResponsiveContainer>
@@ -65,7 +66,7 @@ export default function Performance() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Performance Testing Lab</h1>
+      <ModuleTitle>Performance Testing Lab</ModuleTitle>
       <p className="text-sm text-slate-500">Engine: {st.k6 === 'installed' ? 'k6 (installed)' : 'built-in load engine (k6 not installed, scripts can still be downloaded)'} · limits {st.maxVus} virtual users, {st.maxDurationSec}s · allowed targets: {st.allowedTargets.join(', ')}. Only load-test systems you own.</p>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
@@ -99,7 +100,7 @@ export default function Performance() {
               </div>
               <ResponsiveContainer width="100%" height={120}>
                 <LineChart data={profile}><XAxis dataKey="second" type="number" fontSize={10} unit="s" domain={[0, 'dataMax']} /><YAxis fontSize={10} width={30} />
-                  <Line dataKey="vus" name="Virtual users" stroke="#6366f1" dot isAnimationActive={false} /></LineChart>
+                  <Line dataKey="vus" name="Virtual users" stroke="var(--chart-1)" dot isAnimationActive={false} /></LineChart>
               </ResponsiveContainer>
             </div>
           </div>
@@ -184,8 +185,8 @@ function RunView({ base, runId, onDone }) {
       )}
       {run.timeline.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div><h3 className="text-sm font-semibold">Response time per second</h3><Chart data={run.timeline} unit="ms" lines={[['avgMs', 'Average', '#6366f1'], ['p95Ms', 'p95', '#dc2626']]} /></div>
-          <div><h3 className="text-sm font-semibold">Requests and errors per second (virtual users on the right axis)</h3><Chart data={run.timeline} lines={[['requests', 'Requests', '#059669'], ['errors', 'Errors', '#dc2626'], ['vus', 'Virtual users', '#64748b']]} /></div>
+          <div><h3 className="text-sm font-semibold">Response time per second</h3><Chart data={run.timeline} unit="ms" lines={[['avgMs', 'Average', 'var(--chart-1)'], ['p95Ms', 'p95', 'var(--chart-4)']]} /></div>
+          <div><h3 className="text-sm font-semibold">Requests and errors per second (virtual users on the right axis)</h3><Chart data={run.timeline} lines={[['requests', 'Requests', 'var(--chart-2)'], ['errors', 'Errors', 'var(--chart-4)'], ['vus', 'Virtual users', 'var(--chart-5)']]} /></div>
         </div>
       )}
       {s?.statusCodes && <p className="text-xs text-slate-500">Status codes: {Object.entries(s.statusCodes).map(([k, v]) => `${k === '0' ? 'no response' : k} × ${v}`).join(', ')}</p>}

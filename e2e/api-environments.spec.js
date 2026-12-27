@@ -4,7 +4,7 @@ import { login } from './helpers.js';
 test('environment variables + a collection run against TestPilot\'s own API', async ({ page }) => {
   const stamp = Date.now();
   await login(page);
-  await page.getByRole('link', { name: 'API Testing' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'API Testing', exact: true }).click();
 
   await page.getByRole('button', { name: 'Environments' }).click();
   await page.getByRole('button', { name: '+ New' }).click();

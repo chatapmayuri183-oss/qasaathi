@@ -6,7 +6,7 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000
 test('report a bug with a screenshot, then add a log file', async ({ page }) => {
   const title = `Layout broken ${Date.now()}`;
   await login(page);
-  await page.getByRole('link', { name: 'Bug Management' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Bug Management', exact: true }).click();
   await page.getByRole('button', { name: 'Report bug' }).click();
   await page.getByLabel('Title').fill(title);
   await page.getByLabel(/Attachments \(screenshots/).setInputFiles({ name: 'screen.png', mimeType: 'image/png', buffer: PNG });

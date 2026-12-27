@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../App.jsx';
 import { api, label } from '../lib/api.js';
-import { Async, Badge, Field, Modal, Pager, formData, useLoad, useUi } from '../components/ui.jsx';
+import { Async, Badge, Field, Modal, Pager, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const TYPES = ['FUNCTIONAL', 'POSITIVE', 'NEGATIVE', 'BOUNDARY', 'EDGE', 'REGRESSION', 'SMOKE', 'SANITY', 'UI'];
 const STATUSES = ['NOT_RUN', 'PASSED', 'FAILED', 'BLOCKED', 'SKIPPED'];
@@ -10,9 +10,12 @@ const PRIORITIES = ['P0', 'P1', 'P2', 'P3'];
 const all = (text, list) => [{ value: '', label: text }, ...list];
 
 export default function TestCases() {
-  const { project, readOnly } = useApp();
+  const { project, projects, readOnly } = useApp();
   const { toast, confirm } = useUi();
   const base = `/projects/${project.id}`;
+  const [targetId, setTargetId] = useState(project.id); // project a NEW test case is created in
+  const target = projects.data?.find((p) => p.id === targetId) || project;
+  const targetDetail = useLoad(`/projects/${target.id}`);
   const [query, setQuery] = useState({ search: '', status: '', priority: '', type: '', suiteId: '', sort: 'createdAt', order: 'desc', page: 1 });
   const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v)).toString();
   const list = useLoad(`${base}/testcases?${params}`);
@@ -21,6 +24,7 @@ export default function TestCases() {
   const [running, setRunning] = useState(null);
   const set = (patch) => setQuery((q) => ({ ...q, page: 1, ...patch }));
   const suites = detail.data?.suites.map((s) => ({ value: s.id, label: s.name })) || [];
+  const targetSuites = (editing?.id ? detail : targetDetail).data?.suites.map((s) => ({ value: s.id, label: s.name })) || [];
 
   const act = async (fn, message) => {
     try { await fn(); await list.reload(); if (message) toast(message); return true; }
@@ -30,8 +34,16 @@ export default function TestCases() {
   const save = async (e) => {
     const body = formData(e);
     body.steps = body.steps.split('\n').map((s) => s.trim()).filter(Boolean);
-    const path = `${base}/testcases${editing.id ? `/${editing.id}` : ''}`;
-    if (await act(() => api(path, { method: editing.id ? 'PATCH' : 'POST', body }), 'Test case saved')) setEditing(null);
+    if (editing.id) {
+      if (await act(() => api(`${base}/testcases/${editing.id}`, { method: 'PATCH', body }), 'Test case saved')) setEditing(null);
+      return;
+    }
+    // A new test case goes to the project chosen in the form; suites and requirement IDs are checked against that project.
+    let created;
+    if (await act(async () => { created = await api(`/projects/${target.id}/testcases`, { method: 'POST', body }); })) {
+      toast(target.id === project.id ? `Test case ${created.code} saved` : `Test case ${created.code} saved in ${target.key}. Switch to ${target.key} at the top to see it.`);
+      setEditing(null);
+    }
   };
 
   const importCsv = async (e) => {
@@ -45,7 +57,7 @@ export default function TestCases() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">Test Cases</h1>
+        <ModuleTitle className="mr-auto">Test Cases</ModuleTitle>
         <a className="btn" href={`/api${base}/testcases/export?${params}`} download>Export CSV</a>
         {!readOnly && <label className="btn cursor-pointer">Import CSV<input type="file" accept=".csv" className="sr-only" onChange={importCsv} /></label>}
         {!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New test case</button>}
@@ -96,12 +108,21 @@ export default function TestCases() {
       {editing && (
         <Modal title={editing.id ? `Edit ${editing.code}` : 'New test case'} onClose={() => setEditing(null)}>
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm sm:col-span-2">
+              <span className="label-text mb-1 block">Project</span>
+              {editing.id ? <p className="input !w-auto surface-2" aria-label="Project">{project.key} — {project.name}</p> : (
+                <select className="input" aria-label="Project" value={target.id} onChange={(e) => setTargetId(e.target.value)}>
+                  {(projects.data || [project]).filter((p) => p.id === project.id || p.status !== 'ARCHIVED').map((p) => <option key={p.id} value={p.id}>{p.key} — {p.name}</option>)}
+                </select>
+              )}
+              <span className="mt-1 block text-xs text-slate-500">The test case, its ID ({(editing.id ? project : target).key}-TC-…), suite and requirement link all belong to this project only.</span>
+            </label>
             <div className="sm:col-span-2"><Field name="title" label="Title" required minLength={3} defaultValue={editing.title} /></div>
             <Field name="module" label="Module" defaultValue={editing.module} />
             <Field name="requirementRef" label="Requirement ID" defaultValue={editing.requirementRef} />
             <Field name="type" label="Test type" options={TYPES} defaultValue={editing.type || 'FUNCTIONAL'} />
             <Field name="priority" label="Priority" options={PRIORITIES.map((p) => ({ value: p, label: p }))} defaultValue={editing.priority || 'P2'} />
-            <Field name="suiteId" label="Suite" options={all('No suite', suites)} defaultValue={editing.suiteId || ''} />
+            <Field key={target.id} name="suiteId" label="Suite" options={all('No suite', targetSuites)} defaultValue={editing.suiteId || ''} />
             <Field name="testData" label="Test data" defaultValue={editing.testData} />
             <Field name="description" label="Description" as="textarea" defaultValue={editing.description} />
             <Field name="preconditions" label="Preconditions" as="textarea" defaultValue={editing.preconditions} />

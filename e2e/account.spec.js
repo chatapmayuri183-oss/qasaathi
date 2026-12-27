@@ -15,7 +15,7 @@ test('admin reset link lets a user choose a new password', async ({ page, contex
   await page.request.post('/api/auth/register', { headers: { 'X-Requested-With': 'testpilot' }, data: { name: 'Reset User', email, password: 'Start123x' } });
   await context.clearCookies();
   await login(page, 'admin@testpilot.local');
-  await page.getByRole('link', { name: 'User Management' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'User Management', exact: true }).click();
   let link;
   page.once('dialog', async (d) => { link = d.defaultValue(); await d.dismiss(); });
   await page.getByRole('row', { name: new RegExp(email) }).getByRole('button', { name: 'Reset link' }).click();

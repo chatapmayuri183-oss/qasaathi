@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Copy, ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { copyToClipboard } from '../lib/exporters.js';
-import { useUi } from '../components/ui.jsx';
+import { useUi, ModuleTitle } from '../components/ui.jsx';
 
 const TABS = [['self', 'Self-assessment'], ['headers', 'Header checker'], ['sqli', 'SQL injection lab'], ['xss', 'XSS lab'], ['rate', 'Rate limits'], ['payloads', 'Payload library']];
 const STATUS = {
@@ -26,7 +26,7 @@ export default function Security() {
   const [tab, setTab] = useState('self');
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Security Testing Lab</h1>
+      <ModuleTitle>Security Testing Lab</ModuleTitle>
       <p className="text-sm text-slate-500">Attack demos run only against the built-in sandbox, which uses a throw-away database and an isolated page. Bursts of requests go only to the sandbox or to hosts an administrator approved. Never test systems you don't own.</p>
       <div className="flex flex-wrap gap-1" role="tablist">
         {TABS.map(([id, text]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'btn-primary' : 'btn'} onClick={() => setTab(id)}>{text}</button>)}

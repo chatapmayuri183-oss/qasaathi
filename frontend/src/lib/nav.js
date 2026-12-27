@@ -1,0 +1,44 @@
+// One list of modules, used by the sidebar and by the in-app documentation.
+import {
+  LayoutDashboard, FolderKanban, ClipboardList, ClipboardCheck, Bug, Webhook, Bot, Gauge, Sparkles, FileText,
+  Database, ShieldCheck, ChartColumn, Users, BookOpen, FileCode2, Settings,
+} from 'lucide-react';
+
+export const NAV_GROUPS = [
+  { title: 'Overview', items: [
+    { to: '/', label: 'Dashboard', icon: LayoutDashboard, color: 'var(--m-dashboard)' },
+    { to: '/projects', label: 'Projects', icon: FolderKanban, color: 'var(--m-projects)' },
+  ] },
+  { title: 'Plan & design', items: [
+    { to: '/requirements', label: 'Requirements', icon: ClipboardList, color: 'var(--m-requirements)' },
+    { to: '/test-cases', label: 'Test Cases', icon: ClipboardCheck, color: 'var(--m-testcases)' },
+    { to: '/test-data', label: 'Test Data Generator', icon: Database, color: 'var(--m-testdata)' },
+    { to: '/documents', label: 'Documents', icon: FileText, color: 'var(--m-documents)' },
+  ] },
+  { title: 'Execute', items: [
+    { to: '/api-testing', label: 'API Testing', icon: Webhook, color: 'var(--m-api)' },
+    { to: '/automation', label: 'Automation Lab', icon: Bot, color: 'var(--m-automation)' },
+    { to: '/performance', label: 'Performance Testing', icon: Gauge, color: 'var(--m-performance)' },
+    { to: '/security', label: 'Security Testing', icon: ShieldCheck, color: 'var(--m-security)' },
+  ] },
+  { title: 'Track & report', items: [
+    { to: '/bugs', label: 'Bug Management', icon: Bug, color: 'var(--m-bugs)' },
+    { to: '/reports', label: 'Reports & Analytics', icon: ChartColumn, color: 'var(--m-reports)' },
+  ] },
+  { title: 'AI', items: [
+    { to: '/ai-assistant', label: 'AI QA Assistant', icon: Sparkles, color: 'var(--m-ai)' },
+  ] },
+  { title: 'Workspace', items: [
+    { to: '/users', label: 'User Management', icon: Users, color: 'var(--m-admin)', admin: true },
+    { to: '/docs', label: 'Documentation', icon: BookOpen, color: 'var(--m-documents)' },
+    { to: '/api-docs', label: 'API Docs', icon: FileCode2, color: 'var(--m-admin)' },
+    { to: '/settings', label: 'Settings', icon: Settings, color: 'var(--m-admin)' },
+  ] },
+];
+
+export const navFor = (role) => NAV_GROUPS
+  .map((g) => ({ ...g, items: g.items.filter((i) => !i.admin || role === 'ADMIN') }))
+  .filter((g) => g.items.length);
+
+export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+export const navItem = (to) => NAV_ITEMS.find((i) => i.to === to);
