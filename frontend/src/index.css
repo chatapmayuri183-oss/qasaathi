@@ -24,7 +24,7 @@
   color-scheme: light;
   --bg: #F6F7FD;          --sidebar: #FFFFFF;     --topbar: #FFFFFF;     --card: #FFFFFF;
   --surface-2: #F2F3FA;   --input: #FFFFFF;       --text: #20283A;       --text-2: #69758A;
-  --muted: #8490A3;       --border: #E3E8F0;      --divider: #E8ECF3;
+  --muted: #8490A3;       --border: #E3E8F0;      --divider: #E8ECF3;   --heading: #0F1426;
   --brand: #4F46E5;       --brand-hover: #4338CA; --brand-soft: #EEF1FF; --brand-btn: #4F46E5; --brand-btn-hover: #4338CA;
   --accent-2: #7C6FE0;    --teal: #3E9CC9;        --info: #4F7BE8;       --success: #2E9E6B;
   --warning: #C98A2E;     --danger: #D9546B;      --pink: #C45C9A;
@@ -48,7 +48,7 @@
   color-scheme: dark;
   --bg: #0D1220;          --sidebar: #111827;     --topbar: #151D2E;     --card: #192337;
   --surface-2: #202C41;   --input: #151F31;       --text: #F1F5FB;       --text-2: #A1AEC2;
-  --muted: #8493A9;       --border: #2A3850;      --divider: #253249;
+  --muted: #8493A9;       --border: #2A3850;      --divider: #253249;   --heading: #FFFFFF;
   --brand: #8B83FF;       --brand-hover: #A39CFF; --brand-soft: #29264F; --brand-btn: #6159EE; --brand-btn-hover: #7169F2;
   --accent-2: #A08CF0;    --teal: #42BDB0;        --info: #60A5FA;       --success: #5FD9A0;
   --warning: #F2BD61;     --danger: #FB7885;      --pink: #E28AC0;
@@ -106,6 +106,8 @@
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   ::selection { background: color-mix(in oklab, var(--brand) 25%, transparent); }
   /* Page headings follow the type scale on every page. */
+  /* Headings are a step darker than body text in light mode (brighter in dark mode). */
+  h1, h2, h3, h4, .page-title, .kpi { color: var(--heading); }
   main h1 { font-size: 1.625rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.015em; }
   main h2 { letter-spacing: -0.01em; }
   * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }

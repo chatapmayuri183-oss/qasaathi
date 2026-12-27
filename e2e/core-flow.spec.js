@@ -5,7 +5,7 @@ const PASSWORD = process.env.SEED_PASSWORD || 'Demo@12345';
 async function login(page, email) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel(/^Password\*?$/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 }
@@ -13,7 +13,7 @@ async function login(page, email) {
 test('wrong password shows an error', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill('qa@testpilot.local');
-  await page.getByLabel('Password').fill('not-the-password1');
+  await page.getByLabel(/^Password\*?$/).fill('not-the-password1');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Invalid email or password');
 });

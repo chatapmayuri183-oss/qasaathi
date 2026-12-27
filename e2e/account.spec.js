@@ -29,7 +29,7 @@ test('admin reset link lets a user choose a new password', async ({ page, contex
   await expect(page.getByRole('status')).toContainText('Your password was changed');
   await page.getByRole('link', { name: 'Log in' }).click();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('Changed123x');
+  await page.getByLabel(/^Password\*?$/).fill('Changed123x');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 });

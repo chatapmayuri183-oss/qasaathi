@@ -68,3 +68,19 @@ test('documentation: links open the right page, search filters, user menu logs o
   await page.getByRole('menuitem', { name: 'Log out' }).click();
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
 });
+
+test('password eye shows and hides the password; mandatory fields show a red star', async ({ page }) => {
+  await page.goto('/login');
+  const pw = page.getByLabel(/^Password\*?$/);
+  await pw.fill('Secret123');
+  await expect(pw).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(pw).toHaveAttribute('type', 'text');
+  await expect(pw).toHaveValue('Secret123');
+  await page.getByRole('button', { name: 'Hide password' }).click();
+  await expect(pw).toHaveAttribute('type', 'password');
+  // Every required input on the form has a star next to its label.
+  const required = await page.locator('input[required]').count();
+  const stars = await page.locator('form span[aria-hidden="true"]').filter({ hasText: '*' }).count();
+  expect(stars).toBe(required);
+});

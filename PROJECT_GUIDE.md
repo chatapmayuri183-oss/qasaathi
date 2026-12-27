@@ -496,7 +496,7 @@ testpilot-ai/
 
 | Level | Tool | Files | Tests | Result |
 |---|---|---|---|---|
-| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (15) | 67 | ✅ all pass |
+| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (16) | 70 | ✅ all pass |
 | End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (15) | 27 | ✅ all pass |
 | Real tools inside tests | Playwright worker runs, k6 v2.4 runs, PDF/Word parsing, Excel/Word files opened and checked | | | ✅ |
 | CI | GitHub Actions | `.github/workflows/ci.yml` | all of the above | ready |
@@ -525,7 +525,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 | Automation | `AUTOMATION_ENABLED`, `AUTOMATION_ALLOWED_HOSTS` |
 | Performance | `PERF_ALLOWED_TARGETS`, `PERF_MAX_VUS`, `PERF_MAX_DURATION_SEC`, `K6_PATH` |
 | Security lab | `SECURITY_ALLOWED_TARGETS` |
-| Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` |
+| Email | `BREVO_API_KEY` (recommended on Render: HTTPS) or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`; `SMTP_FROM` is the sender for both |
 | Owner alerts | `OWNER_EMAILS` — these emails become admins when they sign up and get an email for every new sign-up and when another user logs in (once a day per user). Production: chatapmayuri183@gmail.com, mayurichatap04@gmail.com |
 
 ---
@@ -601,3 +601,4 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 26 Dec 2026 | Code pushed to GitHub; frontend deployed to Vercel: https://testpilot-ai-seven.vercel.app |
 | 26 Dec 2026 | UI redesign: separate Light and Dark themes plus System (saved, no flash), Geist fonts, status and module colours, grouped sidebar with icons that collapses on laptops and slides in on phones/tablets with a close arrow, user menu, in-app Documentation page (/docs) with links to every module, new login page, theme-aware charts. Every page checked at 375/768/1024/1366/1440/1920 px. Login rate limit now counts only failed attempts; owner alert race fixed. 63 integration + 26 e2e tests. |
 | 27 Dec 2026 | Project separation made visible: a Project bar on every project page, a Project choice when creating a test case and when saving test data, isolation tests (IDs, lists, suites, requirement links, data sets, non-members). Softer lavender light theme, page search (Ctrl+K), VS Code tasks, `npm run update`, dev startup waits for the backend. 67 integration + 27 e2e tests. |
+| 28 Dec 2026 | Email through Brevo's HTTPS API (`BREVO_API_KEY`) because Render's free plan blocks SMTP ports; forgot-password and notifications never wait for email; CI installs Chromium before backend tests (first green CI run). 70 integration + 27 e2e tests. |

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api, label } from '../lib/api.js';
 import { navItem } from '../lib/nav.js';
@@ -87,16 +87,49 @@ export function Async({ state, empty, isEmpty, children }) {
   return children(state.data);
 }
 
-export const Field = ({ name, label: text, as: Tag = 'input', options, ...props }) => (
-  <label className="block text-sm">
-    <span className="label-text mb-1 block">{text}</span>
-    {options ? (
-      <select name={name} className="input" {...props}>
-        {options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? label(o)}</option>)}
-      </select>
-    ) : <Tag name={name} className="input" {...(Tag === 'textarea' && { rows: 3 })} {...props} />}
-  </label>
-);
+/** Red star for mandatory fields. Hidden from screen readers: the input itself says "required". */
+export const RequiredMark = () => <span aria-hidden="true" className="ml-0.5 font-semibold" style={{ color: 'var(--danger)' }}>*</span>;
+
+/** Password box with an eye button to show or hide what was typed. */
+export function PasswordInput({ className = 'input', ...props }) {
+  const [show, setShow] = useState(false);
+  return (
+    <span className="relative block">
+      <input {...props} type={show ? 'text' : 'password'} className={`${className} !pr-10`} />
+      <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} title={show ? 'Hide password' : 'Show password'}
+        className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-slate-500 hover:text-[color:var(--text)]">
+        {show
+          ? <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.7 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.2 3.3M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.6 4.8-1.4" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" /></svg>
+          : <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}
+      </button>
+    </span>
+  );
+}
+
+export function Field({ name, label: text, as: Tag = 'input', options, ...props }) {
+  const autoId = useId();
+  const caption = <>{text}{props.required && <RequiredMark />}</>;
+  // Password: the label points at the input by id, so the eye button is not read as part of the field's name.
+  if (Tag === 'input' && props.type === 'password' && !options) {
+    const id = props.id || autoId;
+    return (
+      <div className="block text-sm">
+        <label htmlFor={id} className="label-text mb-1 block">{caption}</label>
+        <PasswordInput id={id} name={name} {...props} />
+      </div>
+    );
+  }
+  return (
+    <label className="block text-sm">
+      <span className="label-text mb-1 block">{caption}</span>
+      {options ? (
+        <select name={name} className="input" {...props}>
+          {options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? label(o)}</option>)}
+        </select>
+      ) : <Tag name={name} className="input" {...(Tag === 'textarea' && { rows: 3 })} {...props} />}
+    </label>
+  );
+}
 
 export const formData = (event) => { event.preventDefault(); return Object.fromEntries(new FormData(event.currentTarget)); };
 

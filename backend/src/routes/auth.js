@@ -97,9 +97,10 @@ router.post('/forgot-password', limiter, async (req, res) => {
   const user = await prisma.user.findUnique({ where: { email: address } });
   if (user) {
     const link = await createResetLink(user);
-    const sent = await sendMail({ to: user.email, subject: 'Reset your TestPilot password',
-      text: `Someone asked to reset the password for ${user.email}.\n\nOpen this link within 1 hour to choose a new password:\n${link}\n\nIf this wasn't you, ignore this email.` });
-    if (!sent && !config.isProd) console.log(`[dev] Password reset link for ${user.email}: ${link}`);
+    // Sent in the background: the answer never waits for the email provider (and takes the same time for unknown emails).
+    sendMail({ to: user.email, subject: 'Reset your TestPilot password',
+      text: `Someone asked to reset the password for ${user.email}.\n\nOpen this link within 1 hour to choose a new password:\n${link}\n\nIf this wasn't you, ignore this email.` })
+      .then((sent) => { if (!sent && !config.isProd) console.log(`[dev] Password reset link for ${user.email}: ${link}`); });
   }
   ok(res, { emailConfigured: mailStatus().configured }, 'If that email is registered, a reset link has been sent.');
 });

@@ -95,7 +95,7 @@ export default function Documents() {
         <h2 className="font-semibold">Search inside documents</h2>
         <p className="text-xs text-slate-500">See exactly which passages the assistant would use for a question — handy for testing retrieval quality.</p>
         <form onSubmit={search} className="flex gap-2">
-          <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. account lockout after failed attempts" aria-label="Search documents" required />
+          <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. account lockout after failed attempts *" aria-label="Search documents" required />
           <button className="btn-primary"><Search size={16} />Search</button>
         </form>
         {found && (found.results.length === 0 ? <p className="text-sm text-slate-500">No passage matches. Searched {found.searched} chunks.</p> : (

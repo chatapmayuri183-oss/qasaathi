@@ -71,7 +71,7 @@ function Headers() {
     <section className="card space-y-3">
       <p className="text-sm">Checks the HTTP security headers and cookie flags of any public website with one normal request (the same as opening it in a browser).</p>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => api('/security/headers', { method: 'POST', body: { url } })); }}>
-        <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Website URL" required />
+        <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Website URL" placeholder="https://example.com *" required />
         <button className="btn-primary" disabled={busy}>{busy ? 'Checking…' : 'Check headers'}</button>
       </form>
       {data && (

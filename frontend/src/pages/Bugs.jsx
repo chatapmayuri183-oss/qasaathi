@@ -134,7 +134,7 @@ function BugDetail({ path, members, readOnly, onClose }) {
           {b.comments.length === 0 && <p className="text-slate-500">No comments yet.</p>}
           {b.comments.map((c) => <p key={c.id}><b>{c.author.name}:</b> {c.body}</p>)}
           {!readOnly && <>
-            <form onSubmit={comment} className="flex gap-2"><input className="input" name="body" aria-label="Comment" placeholder="Add a comment" required /><button className="btn">Comment</button></form>
+            <form onSubmit={comment} className="flex gap-2"><input className="input" name="body" aria-label="Comment" placeholder="Add a comment *" required /><button className="btn">Comment</button></form>
             <button className="btn-danger" onClick={remove}>Delete bug</button>
           </>}
         </div>

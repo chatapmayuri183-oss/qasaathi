@@ -129,7 +129,7 @@ export default function TestData() {
           </div>
           {result.rows.length > 100 && <p className="text-xs text-slate-500">Showing the first 100 rows. Exports include all {result.rows.length}.</p>}
           {!readOnly && !result.name && (
-            <form onSubmit={save} className="flex flex-wrap items-center gap-2"><input className="input !w-72 max-w-full" name="name" placeholder="Name this data set" aria-label="Data set name" required minLength={2} />
+            <form onSubmit={save} className="flex flex-wrap items-center gap-2"><input className="input !w-72 max-w-full" name="name" placeholder="Name this data set *" aria-label="Data set name" required minLength={2} />
               <select className="input !w-auto max-w-full" aria-label="Save to project" value={saveTo} onChange={(e) => setSaveTo(e.target.value)}>
                 {(projects.data || [project]).filter((p) => p.id === project.id || p.status !== 'ARCHIVED').map((p) => <option key={p.id} value={p.id}>Save to {p.key} — {p.name}</option>)}
               </select>

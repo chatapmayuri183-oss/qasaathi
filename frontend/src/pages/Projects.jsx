@@ -85,14 +85,14 @@ function Manage({ id, onDeleted }) {
             <div key={m.id} className="flex justify-between text-sm"><span>{m.name} ({m.email})</span>
               {owner && m.id !== p.createdById && <button className="btn-danger" onClick={() => act(`/projects/${id}/members/${m.id}`, { method: 'DELETE' }, 'Member removed')}>Remove</button>}</div>
           ))}
-          {owner && <form onSubmit={add('members', 'Member added')} className="flex gap-2"><input className="input" name="email" type="email" placeholder="Registered user's email" aria-label="Member email" required /><button className="btn">Add member</button></form>}
+          {owner && <form onSubmit={add('members', 'Member added')} className="flex gap-2"><input className="input" name="email" type="email" placeholder="Registered user's email *" aria-label="Member email" required /><button className="btn">Add member</button></form>}
           <h3 className="font-semibold">Test suites</h3>
           {p.suites.length === 0 && <p className="text-sm text-slate-500">No suites yet.</p>}
           {p.suites.map((s) => (
             <div key={s.id} className="flex justify-between text-sm"><span>{s.name} ({s._count.testCases} cases)</span>
               <button className="btn-danger" onClick={async () => (await confirm(`Delete suite "${s.name}"? Its test cases are kept.`)) && act(`/projects/${id}/suites/${s.id}`, { method: 'DELETE' }, 'Suite deleted')}>Delete</button></div>
           ))}
-          <form onSubmit={add('suites', 'Suite created')} className="flex gap-2"><input className="input" name="name" placeholder="New suite name" aria-label="Suite name" required minLength={2} /><button className="btn">Add suite</button></form>
+          <form onSubmit={add('suites', 'Suite created')} className="flex gap-2"><input className="input" name="name" placeholder="New suite name *" aria-label="Suite name" required minLength={2} /><button className="btn">Add suite</button></form>
           {owner && <button className="btn-danger" onClick={remove}>Delete project</button>}
         </div>
       );

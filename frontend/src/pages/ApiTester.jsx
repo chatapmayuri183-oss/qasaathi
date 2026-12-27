@@ -77,7 +77,7 @@ export default function ApiTester() {
               <select className="input !w-28" aria-label="Method" value={req.method} onChange={(e) => set({ method: e.target.value })}>
                 {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => <option key={m}>{m}</option>)}
               </select>
-              <input className="input !w-auto flex-1" aria-label="Request URL" placeholder="https://api.github.com/repos/microsoft/playwright" required value={req.url} onChange={(e) => set({ url: e.target.value })} />
+              <input className="input !w-auto flex-1" aria-label="Request URL" placeholder="https://api.github.com/repos/microsoft/playwright *" required value={req.url} onChange={(e) => set({ url: e.target.value })} />
               <button className="btn-primary" disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
             </div>
             <div className="flex flex-wrap gap-1" role="tablist">
@@ -179,7 +179,7 @@ export default function ApiTester() {
             </div>
           )}</Async>
           <form onSubmit={save} className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-            <input className="input" name="name" aria-label="Request name" placeholder="Request name" required />
+            <input className="input" name="name" aria-label="Request name" placeholder="Request name *" required />
             <input className="input" name="collection" aria-label="Collection" placeholder="Collection (General)" />
             <button className="btn w-full" disabled={!req.url}>Save current request</button>
           </form>

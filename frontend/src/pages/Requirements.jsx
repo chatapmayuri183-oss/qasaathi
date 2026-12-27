@@ -91,7 +91,7 @@ export default function Requirements() {
                   <td className="td">{r.testCases.length}</td>
                   <td className="td"><CoverageBadge value={r.coverage} /></td>
                   <td className="td">{!readOnly && (
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex gap-1 whitespace-nowrap">
                       <button className="btn" onClick={() => setLinking(r)}>Link tests</button>
                       <button className="btn" onClick={() => generate(r)} title="Generate test cases for this requirement with AI"><Sparkles size={14} />AI tests</button>
                       <button className="btn" onClick={() => setEditing(r)}>Edit</button>
