@@ -1,0 +1,547 @@
+{
+  "summary": {
+    "at": "2026-12-27T19:54:01.150Z",
+    "total": 53,
+    "passed": 53,
+    "failed": 0,
+    "skipped": 0
+  },
+  "checks": [
+    {
+      "id": "FUNC-01",
+      "category": "FUNC",
+      "title": "forgot password gives the same message for any email",
+      "file": "account.spec.js",
+      "status": "PASSED",
+      "durationMs": 5434,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-02",
+      "category": "FUNC",
+      "title": "admin reset link lets a user choose a new password",
+      "file": "account.spec.js",
+      "status": "PASSED",
+      "durationMs": 7435,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-03",
+      "category": "FUNC",
+      "title": "notification bell shows a bug assigned by someone else",
+      "file": "account.spec.js",
+      "status": "PASSED",
+      "durationMs": 3894,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-04",
+      "category": "FUNC",
+      "title": "generate test cases, untick one, save the rest",
+      "file": "ai-assistant.spec.js",
+      "status": "PASSED",
+      "durationMs": 10518,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-05",
+      "category": "FUNC",
+      "title": "shows setup instructions when no AI provider is configured",
+      "file": "ai-assistant.spec.js",
+      "status": "PASSED",
+      "durationMs": 2361,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-06",
+      "category": "FUNC",
+      "title": "API docs list endpoints and \"Try it\" calls the API as the logged-in user",
+      "file": "api-docs.spec.js",
+      "status": "PASSED",
+      "durationMs": 2714,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-07",
+      "category": "FUNC",
+      "title": "environment variables + a collection run against TestPilot's own API",
+      "file": "api-environments.spec.js",
+      "status": "PASSED",
+      "durationMs": 9197,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-08",
+      "category": "FUNC",
+      "title": "automation lab: add examples, run a script in the worker, see results and screenshots",
+      "file": "automation.spec.js",
+      "status": "PASSED",
+      "durationMs": 9521,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-09",
+      "category": "FUNC",
+      "title": "unsafe code is refused before it runs",
+      "file": "automation.spec.js",
+      "status": "PASSED",
+      "durationMs": 2602,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-10",
+      "category": "FUNC",
+      "title": "report a bug with a screenshot, then add a log file",
+      "file": "bug-attachments.spec.js",
+      "status": "PASSED",
+      "durationMs": 3207,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-11",
+      "category": "FUNC",
+      "title": "wrong password shows an error",
+      "file": "core-flow.spec.js",
+      "status": "PASSED",
+      "durationMs": 1907,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-12",
+      "category": "FUNC",
+      "title": "create a test case, fail it, and report a bug from the failure",
+      "file": "core-flow.spec.js",
+      "status": "PASSED",
+      "durationMs": 4173,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-13",
+      "category": "FUNC",
+      "title": "API tester sends a request and checks the status",
+      "file": "core-flow.spec.js",
+      "status": "PASSED",
+      "durationMs": 2579,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-14",
+      "category": "FUNC",
+      "title": "viewer cannot create test cases",
+      "file": "core-flow.spec.js",
+      "status": "PASSED",
+      "durationMs": 3337,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-15",
+      "category": "FUNC",
+      "title": "upload a spec, search it, and ask about it with citations",
+      "file": "documents.spec.js",
+      "status": "PASSED",
+      "durationMs": 8017,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-16",
+      "category": "FUNC",
+      "title": "performance lab: run a smoke test and see live results",
+      "file": "performance.spec.js",
+      "status": "PASSED",
+      "durationMs": 10237,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-17",
+      "category": "FUNC",
+      "title": "load tests against unapproved sites are refused",
+      "file": "performance.spec.js",
+      "status": "PASSED",
+      "durationMs": 2653,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-18",
+      "category": "FUNC",
+      "title": "a new test case is created in the project chosen in the form, and stays out of the others",
+      "file": "project-scope.spec.js",
+      "status": "PASSED",
+      "durationMs": 3408,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-19",
+      "category": "FUNC",
+      "title": "reports page shows live numbers, switches period and exports Excel",
+      "file": "reports.spec.js",
+      "status": "PASSED",
+      "durationMs": 2967,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-20",
+      "category": "FUNC",
+      "title": "requirement → link a test → run it → traceability shows Passing",
+      "file": "requirements.spec.js",
+      "status": "PASSED",
+      "durationMs": 7289,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-21",
+      "category": "FUNC",
+      "title": "\"AI tests\" on a requirement opens the assistant prefilled and linked",
+      "file": "requirements.spec.js",
+      "status": "PASSED",
+      "durationMs": 4060,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-22",
+      "category": "FUNC",
+      "title": "security lab: self-assessment, SQL injection demo, and XSS vulnerable vs fixed",
+      "file": "security.spec.js",
+      "status": "PASSED",
+      "durationMs": 5309,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-23",
+      "category": "FUNC",
+      "title": "generate mixed login data, export CSV, save a data set, and run boundary analysis",
+      "file": "test-data.spec.js",
+      "status": "PASSED",
+      "durationMs": 4053,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-24",
+      "category": "FUNC",
+      "title": "theme: Light, Dark and System are saved and survive a refresh",
+      "file": "ui-shell.spec.js",
+      "status": "PASSED",
+      "durationMs": 5005,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-25",
+      "category": "FUNC",
+      "title": "phone: menu opens over part of the page and closes with the arrow, Escape or after navigating",
+      "file": "ui-shell.spec.js",
+      "status": "PASSED",
+      "durationMs": 2992,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-26",
+      "category": "FUNC",
+      "title": "desktop: sidebar collapses to icons and the choice is remembered",
+      "file": "ui-shell.spec.js",
+      "status": "PASSED",
+      "durationMs": 2673,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-27",
+      "category": "FUNC",
+      "title": "documentation: links open the right page, search filters, user menu logs out",
+      "file": "ui-shell.spec.js",
+      "status": "PASSED",
+      "durationMs": 3229,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "FUNC-28",
+      "category": "FUNC",
+      "title": "password eye shows and hides the password; mandatory fields show a red star",
+      "file": "ui-shell.spec.js",
+      "status": "PASSED",
+      "durationMs": 762,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-01",
+      "category": "UI",
+      "title": "Dashboard: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 5096,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-02",
+      "category": "UI",
+      "title": "Projects: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3031,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-03",
+      "category": "UI",
+      "title": "Requirements: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3540,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-04",
+      "category": "UI",
+      "title": "Test Cases: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3355,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-05",
+      "category": "UI",
+      "title": "Test Data Generator: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3355,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-06",
+      "category": "UI",
+      "title": "Documents: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3153,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-07",
+      "category": "UI",
+      "title": "API Testing: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3415,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-08",
+      "category": "UI",
+      "title": "Automation Lab: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3246,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-09",
+      "category": "UI",
+      "title": "Performance Testing: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3559,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-10",
+      "category": "UI",
+      "title": "Security Testing: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3003,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-11",
+      "category": "UI",
+      "title": "Bug Management: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3352,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-12",
+      "category": "UI",
+      "title": "Reports & Analytics: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3627,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-13",
+      "category": "UI",
+      "title": "AI QA Assistant: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 4076,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-14",
+      "category": "UI",
+      "title": "User Management: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3092,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-15",
+      "category": "UI",
+      "title": "Documentation: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3415,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-16",
+      "category": "UI",
+      "title": "API Docs: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3100,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-17",
+      "category": "UI",
+      "title": "Settings: layout, console, network and accessibility at phone, tablet and laptop width",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 3131,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-18",
+      "category": "UI",
+      "title": "Theme: light, dark and system apply to the page and survive reload",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 2650,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "UI-19",
+      "category": "UI",
+      "title": "Login and registration: password eye toggle and mandatory stars",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 696,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "API-01",
+      "category": "API",
+      "title": "Security basics: login required, CSRF header required, validation, 404 handling",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 591,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "API-02",
+      "category": "API",
+      "title": "Every main endpoint answers 200 with the standard JSON shape in under 1 second",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 509,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "API-03",
+      "category": "API",
+      "title": "Security headers are set on API responses",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 13,
+      "issues": [],
+      "notes": []
+    },
+    {
+      "id": "PERF-01",
+      "category": "PERF",
+      "title": "Every page loads in under 2.5 seconds",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 14670,
+      "issues": [],
+      "notes": [
+        "timings: {\"Dashboard\":964,\"Projects\":833,\"Requirements\":858,\"Test Cases\":941,\"Test Data Generator\":791,\"Documents\":735,\"API Testing\":774,\"Automation Lab\":842,\"Performance Testing\":859,\"Security Testing\":940,\"Bug Management\":926,\"Reports & Analytics\":821,\"AI QA Assistant\":1034,\"User Management\":695,\"Documentation\":821,\"API Docs\":784,\"Settings\":732}"
+      ]
+    },
+    {
+      "id": "PERF-02",
+      "category": "PERF",
+      "title": "API p95 under 300 ms over 30 requests (dashboard, test case list)",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 1032,
+      "issues": [],
+      "notes": [
+        "timings: {\"/api/dashboard\":{\"p95\":14,\"avg\":12},\"/api/projects/:id/testcases\":{\"p95\":16,\"avg\":12}}"
+      ]
+    },
+    {
+      "id": "PERF-03",
+      "category": "PERF",
+      "title": "Main JavaScript bundle stays under 1.2 MB (production build)",
+      "file": "audit.spec.js",
+      "status": "PASSED",
+      "durationMs": 4,
+      "issues": [],
+      "notes": [
+        "size: 1028 KB"
+      ]
+    }
+  ]
+}
