@@ -34,7 +34,7 @@ export default function Login({ onLogin }) {
         <div className="absolute -bottom-32 -left-20 size-96 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
         <Logo light />
         <div className="relative max-w-md space-y-5">
-          <h2 className="text-[34px] font-semibold leading-tight tracking-tight !text-white">Plan, test and ship with confidence.</h2>
+          <h2 className="text-[34px] font-semibold leading-tight tracking-tight !text-white">All your software testing in one place.</h2>
           <p className="text-white/80">Requirements, test cases, bugs, API, automation, performance and security testing, with an AI assistant that knows your project.</p>
           <ul className="grid grid-cols-2 gap-3 text-sm">
             {['AI test case generation', 'Traceability matrix', 'Playwright automation', 'k6 performance', 'API testing', 'Security lab'].map((f) => (
