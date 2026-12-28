@@ -28,6 +28,14 @@
       "presentation": { "panel": "dedicated", "reveal": "always" }
     },
     {
+      "label": "TestPilot: 4. Load QA test data (local)",
+      "detail": "App must be running. Adds the 7 QA projects to your local app; both your emails are added as members.",
+      "type": "shell",
+      "command": "npm run qa:data",
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always" }
+    },
+    {
       "label": "TestPilot: Run all tests",
       "type": "shell",
       "command": "npm test && npm run test:e2e",
