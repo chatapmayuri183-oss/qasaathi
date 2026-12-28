@@ -7,7 +7,7 @@ import { config } from '../config.js';
 import { authenticate, requireRole, setSession, COOKIE } from '../middleware/auth.js';
 import crypto from 'node:crypto';
 import { HttpError, ok, parse } from '../utils/http.js';
-import { alertOwners, isOwnerEmail, mailStatus, recordLogin, sendMail } from '../notify.js';
+import { alertOwners, isOwnerEmail, mailStatus, ownerEmails, recordLogin, sendMail } from '../notify.js';
 
 const router = Router();
 const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, skip: () => config.isTest,
@@ -44,9 +44,12 @@ router.post('/login', loginLimiter, async (req, res) => {
   const data = parse(z.object({ email, password: z.string().min(1).max(72) }), req.body);
   const user = await prisma.user.findUnique({ where: { email: data.email } });
   if (!user || !(await bcrypt.compare(data.password, user.passwordHash))) throw new HttpError(401, 'Invalid email or password');
-  setSession(res, user);
-  recordLogin(user).catch((error) => console.error('Login record failed:', error.message));
-  ok(res, publicUser(user), 'Logged in');
+  let user2 = user;
+  // Owner emails are always admins (also accounts created before OWNER_EMAILS was set).
+  if (isOwnerEmail(user.email) && user.role !== 'ADMIN') user2 = await prisma.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
+  setSession(res, user2);
+  recordLogin(user2).catch((error) => console.error('Login record failed:', error.message));
+  ok(res, publicUser(user2), 'Logged in');
 });
 
 router.post('/logout', (_req, res) => { res.clearCookie(COOKIE); ok(res, null, 'Logged out'); });
@@ -78,7 +81,14 @@ router.get('/users', authenticate, requireRole('ADMIN'), async (_req, res) => {
 router.patch('/users/:id/role', authenticate, requireRole('ADMIN'), async (req, res) => {
   const { role } = parse(z.object({ role: z.enum(['ADMIN', 'QA_ENGINEER', 'AUTOMATION_ENGINEER', 'VIEWER']) }), req.body);
   if (req.params.id === req.user.id) throw new HttpError(400, 'You cannot change your own role');
-  ok(res, publicUser(await prisma.user.update({ where: { id: req.params.id }, data: { role } })), 'Role updated');
+  const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!target) throw new HttpError(404, 'User not found');
+  // When owner emails are configured, only they are admins: nobody else can be promoted, and owners cannot be demoted.
+  if (ownerEmails().length) {
+    if (role === 'ADMIN' && !isOwnerEmail(target.email)) throw new HttpError(403, 'Only the site owner emails can be admins');
+    if (role !== 'ADMIN' && isOwnerEmail(target.email)) throw new HttpError(403, 'Site owner accounts are always admins');
+  }
+  ok(res, publicUser(await prisma.user.update({ where: { id: target.id }, data: { role } })), 'Role updated');
 });
 
 // ---- Password reset ----

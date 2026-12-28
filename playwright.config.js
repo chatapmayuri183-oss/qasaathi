@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// The dev server started for the tests must not open a Chrome window.
+process.env.VITE_NO_OPEN = '1';
+
 // Needs the database running and seeded: npm run db, then npm run db:setup.
 export default defineConfig({
   testDir: './e2e',

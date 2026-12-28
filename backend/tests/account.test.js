@@ -104,3 +104,27 @@ test('owner emails become admins and get alerts for new sign-ups and returning u
     assert.ok(s.lastLoginAt);
   } finally { delete process.env.OWNER_EMAILS; }
 });
+
+test('only owner emails are admins: owners are promoted on login, others cannot be made admin, users cannot see the user list', async () => {
+  process.env.OWNER_EMAILS = 'boss@x.test';
+  try {
+    const boss = request.agent(app); const worker = request.agent(app);
+    await reg(worker, 'Worker', 'worker@x.test');
+    await reg(boss, 'Boss', 'boss@x.test');
+    // An owner account that is not admin yet (created before OWNER_EMAILS) is promoted when it logs in.
+    await prisma.user.update({ where: { email: 'boss@x.test' }, data: { role: 'QA_ENGINEER' } });
+    const login = await boss.post('/api/auth/login').set(H).send({ email: 'boss@x.test', password: 'Passw0rd!' });
+    assert.equal(login.body.data.role, 'ADMIN');
+    const workerId = (await prisma.user.findUnique({ where: { email: 'worker@x.test' } })).id;
+    const bossId = (await prisma.user.findUnique({ where: { email: 'boss@x.test' } })).id;
+    assert.equal((await boss.patch(`/api/auth/users/${workerId}/role`).set(H).send({ role: 'ADMIN' })).status, 403);
+    assert.equal((await boss.patch(`/api/auth/users/${workerId}/role`).set(H).send({ role: 'VIEWER' })).status, 200);
+    assert.equal((await worker.get('/api/auth/users')).status, 403); // normal users never see the user list (or the admins)
+    const users = (await boss.get('/api/auth/users')).body.data;
+    assert.ok(users.some((u) => u.role === 'ADMIN') && users.some((u) => u.email === 'worker@x.test')); // the admin sees everyone
+    // A second owner admin cannot demote the owner.
+    process.env.OWNER_EMAILS = 'boss@x.test, boss2@x.test';
+    const boss2 = request.agent(app); await reg(boss2, 'Boss Two', 'boss2@x.test');
+    assert.equal((await boss2.patch(`/api/auth/users/${bossId}/role`).set(H).send({ role: 'QA_ENGINEER' })).status, 403);
+  } finally { delete process.env.OWNER_EMAILS; }
+});
