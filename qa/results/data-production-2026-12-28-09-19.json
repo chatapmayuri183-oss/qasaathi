@@ -1,0 +1,183 @@
+{
+  "summary": {
+    "env": "production",
+    "base": "https://testpilot-ai-seven.vercel.app",
+    "account": "qa-automation@example.com",
+    "role": "QA_ENGINEER",
+    "startedAt": "2026-12-28T09:19:46.763Z",
+    "finishedAt": "2026-12-28T09:22:32.195Z",
+    "total": 20,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 1,
+    "projects": {
+      "TPAI": {
+        "requirements": 15,
+        "testCases": 23,
+        "bugs": 14
+      }
+    }
+  },
+  "checks": [
+    {
+      "project": "PLATFORM",
+      "module": "Authentication",
+      "title": "Wrong password is refused with 401",
+      "status": "PASSED",
+      "ms": 2701,
+      "note": ""
+    },
+    {
+      "project": "PLATFORM",
+      "module": "Authentication",
+      "title": "Forgot password answers within 3 seconds",
+      "status": "PASSED",
+      "ms": 508,
+      "note": "508 ms"
+    },
+    {
+      "project": "PLATFORM",
+      "module": "User Management",
+      "title": "Non-admin cannot see the user list (or the admins)",
+      "status": "PASSED",
+      "ms": 1199,
+      "note": ""
+    },
+    {
+      "project": "PLATFORM",
+      "module": "Projects",
+      "title": "Another project's address answers 404",
+      "status": "PASSED",
+      "ms": 1493,
+      "note": ""
+    },
+    {
+      "project": "TPAI",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 2316,
+      "note": "15 suites, 3 members"
+    },
+    {
+      "project": "TPAI",
+      "module": "Requirements",
+      "title": "Create 15 requirements",
+      "status": "PASSED",
+      "ms": 1911,
+      "note": ""
+    },
+    {
+      "project": "TPAI",
+      "module": "Test Cases",
+      "title": "Create 23 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 1359,
+      "note": ""
+    },
+    {
+      "project": "TPAI",
+      "module": "Bug Management",
+      "title": "Report 14 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 12139,
+      "note": ""
+    },
+    {
+      "project": "TPAI",
+      "module": "Documents",
+      "title": "Upload testpilot-overview.md and search it",
+      "status": "PASSED",
+      "ms": 5257,
+      "note": "5 chunks; search \"Modules\" → 2 passages"
+    },
+    {
+      "project": "TPAI",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Login credentials (valid and invalid)\" (25 rows)",
+      "status": "PASSED",
+      "ms": 3414,
+      "note": "25 rows"
+    },
+    {
+      "project": "TPAI",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"New users for registration\" (20 rows)",
+      "status": "PASSED",
+      "ms": 3121,
+      "note": "20 rows"
+    },
+    {
+      "project": "TPAI",
+      "module": "API Testing",
+      "title": "Environment, saved requests with assertions and a collection run",
+      "status": "PASSED",
+      "ms": 11896,
+      "note": "send 200 in 79 ms; collection 3/3"
+    },
+    {
+      "project": "TPAI",
+      "module": "Performance Testing",
+      "title": "Smoke test on the Demo Shop API with thresholds",
+      "status": "PASSED",
+      "ms": 20275,
+      "note": "PASSED: avg 51.8 ms, p95 77 ms (builtin engine)"
+    },
+    {
+      "project": "TPAI",
+      "module": "Security Testing",
+      "title": "Header checker grades the live site",
+      "status": "PASSED",
+      "ms": 617,
+      "note": "https://testpilot-ai-seven.vercel.app → grade D"
+    },
+    {
+      "project": "TPAI",
+      "module": "Automation Lab",
+      "title": "Example Playwright scripts are available (runs only where automation is enabled)",
+      "status": "SKIPPED",
+      "ms": 3853,
+      "note": "scripts added; running is switched off on this server (by design on production)"
+    },
+    {
+      "project": "TPAI",
+      "module": "AI QA Assistant",
+      "title": "Ask: \"Using the project data, summarise the test status of this pr…\"",
+      "status": "PASSED",
+      "ms": 14856,
+      "note": "0 characters"
+    },
+    {
+      "project": "TPAI",
+      "module": "AI QA Assistant",
+      "title": "Generate test cases: \"Generate test cases for the password reset flow: request a l…\"",
+      "status": "PASSED",
+      "ms": 12934,
+      "note": "0 test cases, saved 0"
+    },
+    {
+      "project": "TPAI",
+      "module": "AI QA Assistant",
+      "title": "Ask the documents: \"According to the product overview, which roles exist and wha…\"",
+      "status": "PASSED",
+      "ms": 9336,
+      "note": "0 characters"
+    },
+    {
+      "project": "TPAI",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 3917,
+      "note": "coverage 100%; report loaded (6 sections)"
+    },
+    {
+      "project": "TPAI",
+      "module": "Test Cases",
+      "title": "Record TestPilot executions from this automation run",
+      "status": "PASSED",
+      "ms": 47589,
+      "note": "23 executions"
+    }
+  ]
+}

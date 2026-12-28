@@ -1,0 +1,220 @@
+{
+  "summary": {
+    "env": "production",
+    "base": "https://testpilot-ai-seven.vercel.app",
+    "account": "qa-automation@example.com",
+    "role": "QA_ENGINEER",
+    "startedAt": "2026-12-28T09:28:55.003Z",
+    "finishedAt": "2026-12-28T09:31:46.611Z",
+    "total": 24,
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0,
+    "projects": {
+      "EHR": {
+        "requirements": 7,
+        "testCases": 10,
+        "bugs": 2
+      },
+      "TSHK": {
+        "requirements": 4,
+        "testCases": 7,
+        "bugs": 1
+      }
+    }
+  },
+  "checks": [
+    {
+      "project": "PLATFORM",
+      "module": "Authentication",
+      "title": "Wrong password is refused with 401",
+      "status": "PASSED",
+      "ms": 2746,
+      "note": ""
+    },
+    {
+      "project": "PLATFORM",
+      "module": "Authentication",
+      "title": "Forgot password answers within 3 seconds",
+      "status": "PASSED",
+      "ms": 1186,
+      "note": "1186 ms"
+    },
+    {
+      "project": "PLATFORM",
+      "module": "User Management",
+      "title": "Non-admin cannot see the user list (or the admins)",
+      "status": "PASSED",
+      "ms": 513,
+      "note": ""
+    },
+    {
+      "project": "PLATFORM",
+      "module": "Projects",
+      "title": "Another project's address answers 404",
+      "status": "PASSED",
+      "ms": 667,
+      "note": ""
+    },
+    {
+      "project": "EHR",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 2612,
+      "note": "5 suites, 3 members"
+    },
+    {
+      "project": "EHR",
+      "module": "Requirements",
+      "title": "Create 7 requirements",
+      "status": "PASSED",
+      "ms": 1958,
+      "note": ""
+    },
+    {
+      "project": "EHR",
+      "module": "Test Cases",
+      "title": "Create 10 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 1407,
+      "note": ""
+    },
+    {
+      "project": "EHR",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 0,
+      "note": "0 executions"
+    },
+    {
+      "project": "EHR",
+      "module": "Bug Management",
+      "title": "Report 2 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 5005,
+      "note": ""
+    },
+    {
+      "project": "EHR",
+      "module": "Documents",
+      "title": "Upload pulse-ehr-requirements.md and search it",
+      "status": "PASSED",
+      "ms": 5663,
+      "note": "6 chunks; search \"Patient\" → 3 passages"
+    },
+    {
+      "project": "EHR",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Fictional patients\" (40 rows)",
+      "status": "PASSED",
+      "ms": 3517,
+      "note": "40 rows"
+    },
+    {
+      "project": "EHR",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Patient registration (valid and invalid)\" (25 rows)",
+      "status": "PASSED",
+      "ms": 3086,
+      "note": "25 rows"
+    },
+    {
+      "project": "EHR",
+      "module": "AI QA Assistant",
+      "title": "Generate test cases: \"Generate test cases for appointment booking: double booking,…\"",
+      "status": "PASSED",
+      "ms": 17496,
+      "note": "14 test cases, saved 3"
+    },
+    {
+      "project": "EHR",
+      "module": "AI QA Assistant",
+      "title": "Ask: \"Using the project data, which open defects are the biggest p…\"",
+      "status": "PASSED",
+      "ms": 15649,
+      "note": "3199 characters"
+    },
+    {
+      "project": "EHR",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 4395,
+      "note": "coverage 100%; report loaded (6 sections)"
+    },
+    {
+      "project": "TSHK",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 4627,
+      "note": "3 suites, 3 members"
+    },
+    {
+      "project": "TSHK",
+      "module": "Requirements",
+      "title": "Create 4 requirements",
+      "status": "PASSED",
+      "ms": 8082,
+      "note": ""
+    },
+    {
+      "project": "TSHK",
+      "module": "Test Cases",
+      "title": "Create 7 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 22026,
+      "note": ""
+    },
+    {
+      "project": "TSHK",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 4627,
+      "note": "7 executions"
+    },
+    {
+      "project": "TSHK",
+      "module": "Bug Management",
+      "title": "Report 1 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 22137,
+      "note": ""
+    },
+    {
+      "project": "TSHK",
+      "module": "Documents",
+      "title": "Upload testsherlock-design.md and search it",
+      "status": "PASSED",
+      "ms": 5218,
+      "note": "4 chunks; search \"Evidence\" → 1 passages"
+    },
+    {
+      "project": "TSHK",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Failure samples\" (16 rows)",
+      "status": "PASSED",
+      "ms": 4240,
+      "note": "16 rows"
+    },
+    {
+      "project": "TSHK",
+      "module": "AI QA Assistant",
+      "title": "Ask: \"Explain how to tell a flaky test from an application bug usi…\"",
+      "status": "PASSED",
+      "ms": 16225,
+      "note": "5592 characters"
+    },
+    {
+      "project": "TSHK",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 3567,
+      "note": "coverage 100%; report loaded (6 sections)"
+    }
+  ]
+}

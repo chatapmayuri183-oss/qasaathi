@@ -1,0 +1,172 @@
+{
+  "summary": {
+    "env": "production",
+    "base": "https://testpilot-ai-seven.vercel.app",
+    "account": "qa-automation@example.com",
+    "role": "QA_ENGINEER",
+    "startedAt": "2026-12-28T09:31:50.252Z",
+    "finishedAt": "2026-12-28T09:33:53.981Z",
+    "total": 18,
+    "passed": 18,
+    "failed": 0,
+    "skipped": 0,
+    "projects": {
+      "PMI": {
+        "requirements": 4,
+        "testCases": 4,
+        "bugs": 1
+      },
+      "FRAC": {
+        "requirements": 3,
+        "testCases": 3,
+        "bugs": 0
+      }
+    }
+  },
+  "checks": [
+    {
+      "project": "PLATFORM",
+      "module": "Authentication",
+      "title": "Wrong password is refused with 401",
+      "status": "PASSED",
+      "ms": 3386,
+      "note": ""
+    },
+    {
+      "project": "PLATFORM",
+      "module": "Authentication",
+      "title": "Forgot password answers within 3 seconds",
+      "status": "PASSED",
+      "ms": 1302,
+      "note": "1302 ms"
+    },
+    {
+      "project": "PLATFORM",
+      "module": "User Management",
+      "title": "Non-admin cannot see the user list (or the admins)",
+      "status": "PASSED",
+      "ms": 1176,
+      "note": ""
+    },
+    {
+      "project": "PLATFORM",
+      "module": "Projects",
+      "title": "Another project's address answers 404",
+      "status": "PASSED",
+      "ms": 1415,
+      "note": ""
+    },
+    {
+      "project": "PMI",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 4359,
+      "note": "3 suites, 3 members"
+    },
+    {
+      "project": "PMI",
+      "module": "Requirements",
+      "title": "Create 4 requirements",
+      "status": "PASSED",
+      "ms": 8385,
+      "note": ""
+    },
+    {
+      "project": "PMI",
+      "module": "Test Cases",
+      "title": "Create 4 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 12878,
+      "note": ""
+    },
+    {
+      "project": "PMI",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 2580,
+      "note": "4 executions"
+    },
+    {
+      "project": "PMI",
+      "module": "Bug Management",
+      "title": "Report 1 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 18122,
+      "note": ""
+    },
+    {
+      "project": "PMI",
+      "module": "Documents",
+      "title": "Upload pmi-workflows.md and search it",
+      "status": "PASSED",
+      "ms": 5217,
+      "note": "4 chunks; search \"Balloon\" → 3 passages"
+    },
+    {
+      "project": "PMI",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"PMI tolerances\" (20 rows)",
+      "status": "PASSED",
+      "ms": 3361,
+      "note": "20 rows"
+    },
+    {
+      "project": "PMI",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 2904,
+      "note": "coverage 100%; report loaded (6 sections)"
+    },
+    {
+      "project": "FRAC",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 3482,
+      "note": "2 suites, 3 members"
+    },
+    {
+      "project": "FRAC",
+      "module": "Requirements",
+      "title": "Create 3 requirements",
+      "status": "PASSED",
+      "ms": 8223,
+      "note": ""
+    },
+    {
+      "project": "FRAC",
+      "module": "Test Cases",
+      "title": "Create 3 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 12544,
+      "note": ""
+    },
+    {
+      "project": "FRAC",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 2304,
+      "note": "3 executions"
+    },
+    {
+      "project": "FRAC",
+      "module": "Documents",
+      "title": "Upload fractile-test-approach.md and search it",
+      "status": "PASSED",
+      "ms": 7013,
+      "note": "1 chunks; search \"Fractile\" → 1 passages"
+    },
+    {
+      "project": "FRAC",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 4727,
+      "note": "coverage 100%; report loaded (6 sections)"
+    }
+  ]
+}

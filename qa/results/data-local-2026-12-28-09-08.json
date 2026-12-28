@@ -1,0 +1,637 @@
+{
+  "summary": {
+    "env": "local",
+    "base": "http://localhost:5173",
+    "account": "admin@testpilot.local",
+    "role": "ADMIN",
+    "startedAt": "2026-12-28T09:08:37.800Z",
+    "finishedAt": "2026-12-28T09:08:56.064Z",
+    "total": 73,
+    "passed": 64,
+    "failed": 9,
+    "skipped": 0,
+    "projects": {
+      "TPAI": {
+        "requirements": 15,
+        "testCases": 23,
+        "bugs": 14
+      },
+      "CONS": {
+        "requirements": 7,
+        "testCases": 10,
+        "bugs": 3
+      },
+      "SITE": {
+        "requirements": 6,
+        "testCases": 10,
+        "bugs": 2
+      },
+      "EHR": {
+        "requirements": 7,
+        "testCases": 10,
+        "bugs": 2
+      },
+      "TSHK": {
+        "requirements": 4,
+        "testCases": 7,
+        "bugs": 1
+      },
+      "PMI": {
+        "requirements": 4,
+        "testCases": 4,
+        "bugs": 1
+      },
+      "FRAC": {
+        "requirements": 3,
+        "testCases": 3,
+        "bugs": 0
+      }
+    }
+  },
+  "checks": [
+    {
+      "project": "PLATFORM",
+      "module": "Authentication",
+      "title": "Wrong password is refused with 401",
+      "status": "PASSED",
+      "ms": 262,
+      "note": ""
+    },
+    {
+      "project": "PLATFORM",
+      "module": "Authentication",
+      "title": "Forgot password answers within 3 seconds",
+      "status": "PASSED",
+      "ms": 7,
+      "note": "7 ms"
+    },
+    {
+      "project": "PLATFORM",
+      "module": "User Management",
+      "title": "Admin sees all users",
+      "status": "PASSED",
+      "ms": 11,
+      "note": "27 users"
+    },
+    {
+      "project": "PLATFORM",
+      "module": "Projects",
+      "title": "Another project's address answers 404",
+      "status": "PASSED",
+      "ms": 9,
+      "note": ""
+    },
+    {
+      "project": "TPAI",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 193,
+      "note": "15 suites, 2 members"
+    },
+    {
+      "project": "TPAI",
+      "module": "Requirements",
+      "title": "Create 15 requirements",
+      "status": "PASSED",
+      "ms": 204,
+      "note": ""
+    },
+    {
+      "project": "TPAI",
+      "module": "Test Cases",
+      "title": "Create 23 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 409,
+      "note": ""
+    },
+    {
+      "project": "TPAI",
+      "module": "Bug Management",
+      "title": "Report 14 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 1941,
+      "note": ""
+    },
+    {
+      "project": "TPAI",
+      "module": "Documents",
+      "title": "Upload testpilot-overview.md and search it",
+      "status": "PASSED",
+      "ms": 42,
+      "note": "5 chunks; search \"Modules\" → 2 passages"
+    },
+    {
+      "project": "TPAI",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Login credentials (valid and invalid)\" (25 rows)",
+      "status": "PASSED",
+      "ms": 41,
+      "note": "25 rows"
+    },
+    {
+      "project": "TPAI",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"New users for registration\" (20 rows)",
+      "status": "PASSED",
+      "ms": 27,
+      "note": "20 rows"
+    },
+    {
+      "project": "TPAI",
+      "module": "API Testing",
+      "title": "Environment, saved requests with assertions and a collection run",
+      "status": "PASSED",
+      "ms": 166,
+      "note": "send 200 in 6 ms; collection 3/3"
+    },
+    {
+      "project": "TPAI",
+      "module": "Performance Testing",
+      "title": "Smoke test on the Demo Shop API with thresholds",
+      "status": "PASSED",
+      "ms": 10245,
+      "note": "PASSED: avg 29.5 ms, p95 41.4 ms, undefined requests (k6)"
+    },
+    {
+      "project": "TPAI",
+      "module": "Security Testing",
+      "title": "Header checker grades the live site",
+      "status": "PASSED",
+      "ms": 63,
+      "note": "https://example.com → grade F"
+    },
+    {
+      "project": "TPAI",
+      "module": "Automation Lab",
+      "title": "Example Playwright scripts are available (runs only where automation is enabled)",
+      "status": "PASSED",
+      "ms": 21,
+      "note": "scripts added; automation enabled"
+    },
+    {
+      "project": "TPAI",
+      "module": "AI QA Assistant",
+      "title": "Ask: \"Using the project data, summarise the test status of this pr…\"",
+      "status": "FAILED",
+      "ms": 54,
+      "note": "503 Could not reach Groq. Check your internet connection."
+    },
+    {
+      "project": "TPAI",
+      "module": "AI QA Assistant",
+      "title": "Generate test cases: \"Generate test cases for the password reset flow: request a l…\"",
+      "status": "FAILED",
+      "ms": 28,
+      "note": "503 Could not reach Groq. Check your internet connection."
+    },
+    {
+      "project": "TPAI",
+      "module": "AI QA Assistant",
+      "title": "Ask the documents: \"According to the product overview, which roles exist and wha…\"",
+      "status": "FAILED",
+      "ms": 27,
+      "note": "503 Could not reach Groq. Check your internet connection."
+    },
+    {
+      "project": "TPAI",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 18,
+      "note": "coverage 100%, n/a executions in report"
+    },
+    {
+      "project": "CONS",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 50,
+      "note": "4 suites, 2 members"
+    },
+    {
+      "project": "CONS",
+      "module": "Requirements",
+      "title": "Create 7 requirements",
+      "status": "PASSED",
+      "ms": 89,
+      "note": ""
+    },
+    {
+      "project": "CONS",
+      "module": "Test Cases",
+      "title": "Create 10 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 156,
+      "note": ""
+    },
+    {
+      "project": "CONS",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 179,
+      "note": "10 executions"
+    },
+    {
+      "project": "CONS",
+      "module": "Bug Management",
+      "title": "Report 3 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 155,
+      "note": ""
+    },
+    {
+      "project": "CONS",
+      "module": "Documents",
+      "title": "Upload conspectus-requirements.md and search it",
+      "status": "PASSED",
+      "ms": 25,
+      "note": "6 chunks; search \"Purpose\" → 1 passages"
+    },
+    {
+      "project": "CONS",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Project documents metadata\" (20 rows)",
+      "status": "PASSED",
+      "ms": 25,
+      "note": "20 rows"
+    },
+    {
+      "project": "CONS",
+      "module": "AI QA Assistant",
+      "title": "Ask: \"Using the project data, which Conspectus requirements are at…\"",
+      "status": "FAILED",
+      "ms": 28,
+      "note": "503 Could not reach Groq. Check your internet connection."
+    },
+    {
+      "project": "CONS",
+      "module": "AI QA Assistant",
+      "title": "Generate test cases: \"Generate RAG chatbot test cases for hallucination, source ci…\"",
+      "status": "FAILED",
+      "ms": 24,
+      "note": "503 Could not reach Groq. Check your internet connection."
+    },
+    {
+      "project": "CONS",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 14,
+      "note": "coverage 100%, n/a executions in report"
+    },
+    {
+      "project": "SITE",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 53,
+      "note": "5 suites, 2 members"
+    },
+    {
+      "project": "SITE",
+      "module": "Requirements",
+      "title": "Create 6 requirements",
+      "status": "PASSED",
+      "ms": 75,
+      "note": ""
+    },
+    {
+      "project": "SITE",
+      "module": "Test Cases",
+      "title": "Create 10 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 141,
+      "note": ""
+    },
+    {
+      "project": "SITE",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 154,
+      "note": "10 executions"
+    },
+    {
+      "project": "SITE",
+      "module": "Bug Management",
+      "title": "Report 2 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 173,
+      "note": ""
+    },
+    {
+      "project": "SITE",
+      "module": "Documents",
+      "title": "Upload siteline-functional-spec.md and search it",
+      "status": "PASSED",
+      "ms": 25,
+      "note": "5 chunks; search \"Roles\" → 1 passages"
+    },
+    {
+      "project": "SITE",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Crew members\" (30 rows)",
+      "status": "PASSED",
+      "ms": 24,
+      "note": "30 rows"
+    },
+    {
+      "project": "SITE",
+      "module": "AI QA Assistant",
+      "title": "Generate test cases: \"Generate test cases for offline worklog creation and sync co…\"",
+      "status": "FAILED",
+      "ms": 24,
+      "note": "503 Could not reach Groq. Check your internet connection."
+    },
+    {
+      "project": "SITE",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 16,
+      "note": "coverage 100%, n/a executions in report"
+    },
+    {
+      "project": "EHR",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 54,
+      "note": "5 suites, 2 members"
+    },
+    {
+      "project": "EHR",
+      "module": "Requirements",
+      "title": "Create 7 requirements",
+      "status": "PASSED",
+      "ms": 94,
+      "note": ""
+    },
+    {
+      "project": "EHR",
+      "module": "Test Cases",
+      "title": "Create 10 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 170,
+      "note": ""
+    },
+    {
+      "project": "EHR",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 258,
+      "note": "10 executions"
+    },
+    {
+      "project": "EHR",
+      "module": "Bug Management",
+      "title": "Report 2 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 183,
+      "note": ""
+    },
+    {
+      "project": "EHR",
+      "module": "Documents",
+      "title": "Upload pulse-ehr-requirements.md and search it",
+      "status": "PASSED",
+      "ms": 24,
+      "note": "6 chunks; search \"Patient\" → 3 passages"
+    },
+    {
+      "project": "EHR",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Fictional patients\" (40 rows)",
+      "status": "PASSED",
+      "ms": 29,
+      "note": "40 rows"
+    },
+    {
+      "project": "EHR",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Patient registration (valid and invalid)\" (25 rows)",
+      "status": "PASSED",
+      "ms": 23,
+      "note": "25 rows"
+    },
+    {
+      "project": "EHR",
+      "module": "AI QA Assistant",
+      "title": "Generate test cases: \"Generate test cases for appointment booking: double booking,…\"",
+      "status": "FAILED",
+      "ms": 25,
+      "note": "503 Could not reach Groq. Check your internet connection."
+    },
+    {
+      "project": "EHR",
+      "module": "AI QA Assistant",
+      "title": "Ask: \"Using the project data, which open defects are the biggest p…\"",
+      "status": "FAILED",
+      "ms": 29,
+      "note": "503 Could not reach Groq. Check your internet connection."
+    },
+    {
+      "project": "EHR",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 16,
+      "note": "coverage 100%, n/a executions in report"
+    },
+    {
+      "project": "TSHK",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 34,
+      "note": "3 suites, 2 members"
+    },
+    {
+      "project": "TSHK",
+      "module": "Requirements",
+      "title": "Create 4 requirements",
+      "status": "PASSED",
+      "ms": 47,
+      "note": ""
+    },
+    {
+      "project": "TSHK",
+      "module": "Test Cases",
+      "title": "Create 7 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 104,
+      "note": ""
+    },
+    {
+      "project": "TSHK",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 120,
+      "note": "7 executions"
+    },
+    {
+      "project": "TSHK",
+      "module": "Bug Management",
+      "title": "Report 1 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 104,
+      "note": ""
+    },
+    {
+      "project": "TSHK",
+      "module": "Documents",
+      "title": "Upload testsherlock-design.md and search it",
+      "status": "PASSED",
+      "ms": 21,
+      "note": "4 chunks; search \"Evidence\" → 1 passages"
+    },
+    {
+      "project": "TSHK",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"Failure samples\" (16 rows)",
+      "status": "PASSED",
+      "ms": 21,
+      "note": "16 rows"
+    },
+    {
+      "project": "TSHK",
+      "module": "AI QA Assistant",
+      "title": "Ask: \"Explain how to tell a flaky test from an application bug usi…\"",
+      "status": "FAILED",
+      "ms": 31,
+      "note": "503 Could not reach Groq. Check your internet connection."
+    },
+    {
+      "project": "TSHK",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 17,
+      "note": "coverage 100%, n/a executions in report"
+    },
+    {
+      "project": "PMI",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 35,
+      "note": "3 suites, 2 members"
+    },
+    {
+      "project": "PMI",
+      "module": "Requirements",
+      "title": "Create 4 requirements",
+      "status": "PASSED",
+      "ms": 46,
+      "note": ""
+    },
+    {
+      "project": "PMI",
+      "module": "Test Cases",
+      "title": "Create 4 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 61,
+      "note": ""
+    },
+    {
+      "project": "PMI",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 60,
+      "note": "4 executions"
+    },
+    {
+      "project": "PMI",
+      "module": "Bug Management",
+      "title": "Report 1 bugs and move them through the lifecycle",
+      "status": "PASSED",
+      "ms": 87,
+      "note": ""
+    },
+    {
+      "project": "PMI",
+      "module": "Documents",
+      "title": "Upload pmi-workflows.md and search it",
+      "status": "PASSED",
+      "ms": 22,
+      "note": "4 chunks; search \"Balloon\" → 3 passages"
+    },
+    {
+      "project": "PMI",
+      "module": "Test Data Generator",
+      "title": "Generate and save \"PMI tolerances\" (20 rows)",
+      "status": "PASSED",
+      "ms": 22,
+      "note": "20 rows"
+    },
+    {
+      "project": "PMI",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 17,
+      "note": "coverage 100%, n/a executions in report"
+    },
+    {
+      "project": "FRAC",
+      "module": "Projects",
+      "title": "Create project, add owner members and suites",
+      "status": "PASSED",
+      "ms": 24,
+      "note": "2 suites, 2 members"
+    },
+    {
+      "project": "FRAC",
+      "module": "Requirements",
+      "title": "Create 3 requirements",
+      "status": "PASSED",
+      "ms": 37,
+      "note": ""
+    },
+    {
+      "project": "FRAC",
+      "module": "Test Cases",
+      "title": "Create 3 test cases with steps, linked to requirements",
+      "status": "PASSED",
+      "ms": 45,
+      "note": ""
+    },
+    {
+      "project": "FRAC",
+      "module": "Test Cases",
+      "title": "Record executions (passed, failed, blocked)",
+      "status": "PASSED",
+      "ms": 47,
+      "note": "3 executions"
+    },
+    {
+      "project": "FRAC",
+      "module": "Documents",
+      "title": "Upload fractile-test-approach.md and search it",
+      "status": "PASSED",
+      "ms": 24,
+      "note": "1 chunks; search \"Fractile\" → 1 passages"
+    },
+    {
+      "project": "FRAC",
+      "module": "Reports & Analytics",
+      "title": "Reports and traceability matrix load with the new data",
+      "status": "PASSED",
+      "ms": 16,
+      "note": "coverage 100%, n/a executions in report"
+    },
+    {
+      "project": "TPAI",
+      "module": "Test Cases",
+      "title": "Record TestPilot executions from this automation run",
+      "status": "PASSED",
+      "ms": 369,
+      "note": "23 executions"
+    }
+  ]
+}
