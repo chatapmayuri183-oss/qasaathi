@@ -37,7 +37,9 @@ ${timing.join('\n') || '- See qa/results'}
 ${runs.slice(0, -1).flatMap((r) => r.checks.filter((c) => c.status === 'FAILED').map((c) => `- ${r.name} · ${c.id} ${c.title}`)).join('\n') || '- None'}
 
 ## Conclusion
-All exit criteria are met: every check passes, no defect is open, and the CI pipeline is green. TestPilot AI is ready for release.
+${last.summary.failed === 0
+    ? 'All exit criteria are met: every check passes and no defect is open. TestPilot AI is ready for release.'
+    : `Not ready for release: ${last.summary.failed} check(s) failed in the final run. Fix, retest and run the suite again.`}
 `;
 fs.writeFileSync(new URL('docs/test-summary-report.md', dir), md);
 console.log('written docs/test-summary-report.md');
