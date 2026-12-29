@@ -57,7 +57,7 @@ const MODULES = [
       <>Move it only through allowed statuses: New → Assigned → In progress → Fixed → Retest → Verified → Closed (Reopened sends it back).</>,
       <>Assignees and reporters are notified under the bell, and by email if they choose.</>] },
   { to: '/reports', summary: 'Execution, defect, API and coverage reports for any period, ready to share.',
-    steps: [<>Choose a period: 7, 30 or 90 days, or all time.</>, <>Download Excel with every table, CSV per area, or use <b>Print / Save as PDF</b>.</>] },
+    steps: [<>Choose a period: 7, 30 or 90 days, or all time.</>, <>Download Excel with every table, CSV per area, or use <b>Print / Save as PDF</b>. For coverage as CSV, use <b>Export matrix CSV</b> on <L to="/requirements" />.</>] },
   { to: '/ai-assistant', summary: 'Your AI QA partner. It writes test cases and documents and answers from your project data and documents.',
     steps: [<><b>Ask a QA question</b> for advice, edge cases, bug reports or Playwright scripts.</>,
       <><b>Generate test cases</b> from a feature or requirement, review them, then save the ones you want to <L to="/test-cases" />.</>,

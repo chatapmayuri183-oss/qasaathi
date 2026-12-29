@@ -81,7 +81,7 @@ export default function Reports() {
         <button className="btn print:hidden" disabled={!report.data} onClick={() => excel(report.data)}><FileSpreadsheet size={16} />Excel (all tables)</button>
         <div className="flex flex-wrap items-center gap-1 text-sm print:hidden">
           <span className="text-2">CSV:</span>
-          {['executions', 'defects', 'api', 'coverage'].map((t) => <a key={t} className="btn" href={`/api${base}/export?type=${t}&days=${days}`} download>{label(t)}</a>)}
+          {['executions', 'defects', 'api'].map((t) => <a key={t} className="btn" href={`/api${base}/export?type=${t}&days=${days}`} download>{label(t)}</a>)}
         </div>
       </div>
 
