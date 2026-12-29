@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
-import { FlightRoute } from '../components/FlightArt.jsx';
 import { Field, formData } from '../components/ui.jsx';
 
 export default function ResetPassword() {
@@ -16,9 +15,8 @@ export default function ResetPassword() {
     catch (err) { setState({ busy: false, error: err.message, done: false }); }
   };
   return (
-    <div className="hero flex min-h-screen items-center justify-center p-4">
-      <FlightRoute className="absolute inset-0 size-full" labels={false} />
-      <div className="card relative w-full max-w-md space-y-3 text-[color:var(--text)]">
+    <div className="login-bg flex min-h-screen items-center justify-center p-4">
+      <div className="card relative w-full max-w-md space-y-3">
         <h1 className="text-[26px] font-semibold tracking-tight">Choose a new password</h1>
         {state.done ? (
           <p className="text-sm" role="status">Your password was changed. <Link className="link" to="/login">Log in</Link></p>

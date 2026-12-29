@@ -106,7 +106,7 @@ export default function DesignSystem() {
         <div className="flex flex-wrap gap-4">{SERIES.map((t, i) => <span key={t} className="flex items-center gap-2 text-sm"><span className="size-4 rounded" style={{ background: `var(${t})` }} />Series {i + 1}</span>)}</div>
       </Section>
 
-      <section className="hero h-44 rounded-2xl p-6"><FlightBanner className="absolute inset-0 size-full" /><h2 className="relative text-xl font-semibold !text-white">Flightpath hero</h2><p className="relative mt-1 max-w-[14rem] text-sm text-white">Dashboard and login only. A release, drawn as a flight.</p></section>
+      <section className="hero h-44 rounded-2xl p-6"><FlightBanner className="absolute inset-0 size-full" /><h2 className="relative text-xl font-semibold !text-white">Flightpath hero</h2><p className="relative mt-1 max-w-[14rem] text-sm text-white">Dashboard only. A release, drawn as a flight.</p></section>
       {open && <Modal title="Example dialog" onClose={() => setOpen(false)}><CardTitle>Dialogs hold one task</CardTitle><p className="text-sm text-2">Escape, the close button and Cancel all close a dialog without saving.</p></Modal>}
     </>
   );

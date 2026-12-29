@@ -1,6 +1,6 @@
 # Flightpath: the TestPilot AI design system
 
-Flightpath keeps the colours TestPilot already had (soft lavender by day, deep navy by night, indigo as the brand colour) and turns them into one set of rules. The name comes from the product: a release is a flight, and each test is a checkpoint on the route. That picture appears on the login page and the dashboard, and nowhere else, so the working pages stay calm.
+Flightpath keeps the colours TestPilot already had (soft lavender by day, deep navy by night, indigo as the brand colour) and turns them into one set of rules. The name comes from the product: a release is a flight, and each test is a checkpoint on the route. That picture appears on the dashboard only, so the working pages stay calm. The login and password reset pages use one soft gradient across the whole page (`login-bg`), with no panels and no illustration.
 
 **See it live:** log in and open `/design-system`. That page uses the same components as the app, in light and dark.
 

@@ -121,6 +121,11 @@ tbody tr:hover { background: var(--card-hover); }
 /* A faint glow in the module's own colour behind the page title. Set --module on the element. */
 @utility module-glow { background: radial-gradient(60rem 18rem at 12% -4rem, color-mix(in oklab, var(--module, var(--brand)) 11%, transparent), transparent 70%); background-repeat: no-repeat; }
 @utility hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(112deg, var(--hero-1) 0%, var(--hero-2) 52%, var(--hero-3) 100%); }
+/* Login and password reset: one gradient over the whole page, strongest at the edges so text stays readable. */
+@utility login-bg {
+  background-color: var(--login-1); background-attachment: fixed;
+  background-image: radial-gradient(75% 90% at -4% 106%, var(--login-3), transparent 74%), radial-gradient(55% 70% at 48% 118%, var(--login-4), transparent 75%), radial-gradient(72% 92% at 108% -14%, var(--login-2), transparent 74%);
+}
 @utility page-in { animation: tp-page .24s ease-out; }
 @utility pop { animation: tp-pop .14s ease-out; transform-origin: top right; }
 @keyframes tp-page { from { transform: translateY(6px); } to { transform: none; } }

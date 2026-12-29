@@ -38,7 +38,7 @@ test('design tokens: text colours are readable in both themes', async ({ page })
       ...['passed', 'failed', 'blocked', 'skipped', 'notrun', 'progress'].map((s) => `--st-${s}`),
       ...['dashboard', 'projects', 'requirements', 'testcases', 'bugs', 'api', 'automation', 'performance', 'ai', 'documents', 'testdata', 'security', 'reports', 'admin'].map((m) => `--m-${m}`)];
     const pairs = [...text.flatMap((t) => [[t, '--card'], [t, '--bg']]), ['--text-2', '--sidebar'], ['--nav-active-text', '--brand-soft'],
-      ['#fff', '--brand-btn'], ['#fff', '--brand-btn-hover'], ['#fff', '--danger-btn'], ['--code-text', '--code-bg'], ['--terminal-text', '--terminal-bg']];
+      ['#fff', '--brand-btn'], ['#fff', '--brand-btn-hover'], ['#fff', '--danger-btn'], ['--code-text', '--code-bg'], ...[1, 2, 3, 4].map((n) => ['--text', `--login-${n}`]), ['--text-2', '--login-1'], ['--brand', '--login-1'], ['--terminal-text', '--terminal-bg']];
     const bad = [];
     for (const theme of ['light', 'dark']) {
       root.classList.toggle('dark', theme === 'dark');

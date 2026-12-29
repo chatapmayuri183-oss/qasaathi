@@ -26,6 +26,7 @@
   --shadow-lg: 0 4px 10px -4px rgb(40 30 100 / .12), 0 24px 56px -12px rgb(40 30 100 / .28);
   /* Hero panel (dashboard and login). Same navy, indigo and violet in both themes. */
   --hero-1: #171A42;      --hero-2: #35309A;      --hero-3: #6A50D8;     --hero-line: #B9B0FF;
+  --login-1: #F3F0FE; --login-2: #C3CBFA; --login-3: #BEB1F7; --login-4: #F3C9DF;
   --chip-ink: #FFFFFF; /* icon on a filled chip */
   --slate-400: #62668A;   --slate-500: #585C7D;
   /* Status text (always beside a word). */
@@ -54,6 +55,7 @@
   --shadow-md: 0 2px 4px rgb(0 0 0 / .25), 0 12px 28px -10px rgb(0 0 0 / .55);
   --shadow-lg: 0 4px 12px -4px rgb(0 0 0 / .45), 0 28px 60px -12px rgb(0 0 0 / .7);
   --hero-1: #141838;      --hero-2: #2C2884;      --hero-3: #5A43BF;
+  --login-1: #0D1228; --login-2: #1F3A78; --login-3: #4A37A6; --login-4: #4B2560;
   --chip-ink: #10142C;
   --slate-400: #96A0C2;   --slate-500: #A9B2D0;
   --st-passed: #62D6A5; --st-failed: #F98A9D; --st-blocked: #EFBE6C; --st-skipped: #B3A6F5; --st-notrun: #A3AECB; --st-progress: #86ADFA;
