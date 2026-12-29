@@ -91,7 +91,7 @@ npm run dev
 ```bash
 npm test               # 70 backend integration tests (uses a separate testpilot_test database)
 npx playwright install chromium   # first time only
-npm run test:e2e       # 27 Playwright end-to-end tests (database must be running: npm run db)
+npm run test:e2e       # 35 Playwright end-to-end tests (database must be running: npm run db)
 ```
 
 ## Project layout
@@ -101,7 +101,7 @@ backend/    Express API, Prisma schema, migrations, seed, integration tests
 frontend/   React app (Vite + Tailwind CSS)
 e2e/        Playwright end-to-end tests
 scripts/    local database and .env helpers
-docs/       guides and screenshots
+docs/       guides, design system and screenshots
 ```
 
 ## Using your own PostgreSQL (for example Neon)

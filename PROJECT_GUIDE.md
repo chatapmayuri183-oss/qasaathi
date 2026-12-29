@@ -307,6 +307,9 @@ Appearance (Light / Dark / System, also from the sun/moon icon in the top bar), 
 ### 6.19 Documentation — `/docs`
 Opened from **Docs** (book icon) in the top bar or the user menu. A walkthrough of every module with a search box and an "On this page" list; every module name is a link that opens that page. Top bar on every page: project switcher, Docs, theme, notifications, and the user menu (name, email, role, Settings, Documentation, Log out). Sidebar: grouped modules with coloured icons; **Collapse** shrinks it to icons on laptops; on phones and tablets ☰ opens it over part of the screen, closed with the ‹ arrow, Escape, a tap outside, or by choosing a page.
 
+### 6.20 Design system — `/design-system`
+Live examples of every colour, font and component, in both themes. Not in the sidebar; open it by address. The rules are in docs/DESIGN_SYSTEM.md.
+
 ---
 
 ## 7. End-to-end demo flow
@@ -462,11 +465,12 @@ testpilot-ai/
 │   ├── vercel.json              frontend deployment + API proxy rewrites
 │   └── src/
 │       ├── App.jsx · main.jsx · index.css
+│       ├── styles/              tokens.css, base.css, components.css, fonts.css, markdown.css
 │       ├── lib/                 api.js, exporters.js (Word, Excel, CSV, text, clipboard)
-│       ├── components/ui.jsx
-│       └── pages/               18 pages
-├── e2e/                         13 Playwright spec files
-└── docs/                        HOW_IT_WORKS.md, DEPLOYMENT.md, screenshots/
+│       ├── components/          ui.jsx, FlightArt.jsx
+│       └── pages/               19 pages
+├── e2e/                         16 Playwright spec files
+└── docs/                        HOW_IT_WORKS.md, DESIGN_SYSTEM.md, DEPLOYMENT.md, screenshots/
 ```
 
 ---
@@ -602,3 +606,4 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 26 Dec 2026 | UI redesign: separate Light and Dark themes plus System (saved, no flash), Geist fonts, status and module colours, grouped sidebar with icons that collapses on laptops and slides in on phones/tablets with a close arrow, user menu, in-app Documentation page (/docs) with links to every module, new login page, theme-aware charts. Every page checked at 375/768/1024/1366/1440/1920 px. Login rate limit now counts only failed attempts; owner alert race fixed. 63 integration + 26 e2e tests. |
 | 27 Dec 2026 | Project separation made visible: a Project bar on every project page, a Project choice when creating a test case and when saving test data, isolation tests (IDs, lists, suites, requirement links, data sets, non-members). Softer lavender light theme, page search (Ctrl+K), VS Code tasks, `npm run update`, dev startup waits for the backend. 67 integration + 27 e2e tests. |
 | 28 Dec 2026 | Email through Brevo's HTTPS API (`BREVO_API_KEY`) because Render's free plan blocks SMTP ports; forgot-password and notifications never wait for email; CI installs Chromium before backend tests (first green CI run). 70 integration + 27 e2e tests. |
+| 29 Dec 2026 | Flightpath design system: one set of colours, type and components for every page, light and dark, with a guide (docs/DESIGN_SYSTEM.md) and a live page (/design-system). New login page and dashboard banner with a pass rate ring. Fixed: dashboard too wide at 1024 px, pale text, missing eye button on secret environment variables. 70 integration + 35 e2e tests. |

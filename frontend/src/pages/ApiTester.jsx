@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../App.jsx';
 import { api, label } from '../lib/api.js';
 import { Play, Settings2 } from 'lucide-react';
-import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
+import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle, PasswordInput } from '../components/ui.jsx';
 import { store } from '../lib/api.js';
 
 const EMPTY = { method: 'GET', url: '', query: [], headers: [], body: '', assertions: [], extract: [] };
@@ -69,7 +69,7 @@ export default function ApiTester() {
         </label>
         <button className="btn" onClick={() => setManaging(true)}><Settings2 size={16} />Environments</button>
       </div>
-      {activeEnv && <p className="text-xs text-slate-500">Use <code>{'{{name}}'}</code> anywhere in the URL, params, headers, auth or body. Variables in {activeEnv.name}: {activeEnv.variables.map((v) => v.key).join(', ') || 'none yet'}.</p>}
+      {activeEnv && <p className="text-xs text-2">Use <code>{'{{name}}'}</code> anywhere in the URL, params, headers, auth or body. Variables in {activeEnv.name}: {activeEnv.variables.map((v) => v.key).join(', ') || 'none yet'}.</p>}
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
         <div className="min-w-0 space-y-4">
           <form onSubmit={send} className="card space-y-3">
@@ -80,8 +80,8 @@ export default function ApiTester() {
               <input className="input !w-auto flex-1" aria-label="Request URL" placeholder="https://api.github.com/repos/microsoft/playwright *" required value={req.url} onChange={(e) => set({ url: e.target.value })} />
               <button className="btn-primary" disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
             </div>
-            <div className="flex flex-wrap gap-1" role="tablist">
-              {TABS.map((t) => <button type="button" role="tab" aria-selected={tab === t} key={t} className={tab === t ? 'btn-primary' : 'btn'} onClick={() => setTab(t)}>{label(t)}{req[t]?.length > 0 && Array.isArray(req[t]) ? ` (${req[t].length})` : ''}</button>)}
+            <div className="seg-group" role="tablist">
+              {TABS.map((t) => <button type="button" role="tab" aria-selected={tab === t} key={t} className={tab === t ? 'seg-on' : 'seg'} onClick={() => setTab(t)}>{label(t)}{req[t]?.length > 0 && Array.isArray(req[t]) ? ` (${req[t].length})` : ''}</button>)}
             </div>
             {(tab === 'query' || tab === 'headers') && <>
               {req[tab].map((row, i) => (
@@ -103,7 +103,7 @@ export default function ApiTester() {
             </div>}
             {tab === 'body' && <textarea className="input font-mono" rows={8} aria-label="Request body" placeholder='{"name": "test"}' value={req.body} onChange={(e) => set({ body: e.target.value })} />}
             {tab === 'extract' && <>
-              <p className="text-xs text-slate-500">Save values from this response as variables for the next requests in a collection run, for example a login token: variable <code>authToken</code>, path <code>data.token</code>, then use <code>{'{{authToken}}'}</code> later.</p>
+              <p className="text-xs text-2">Save values from this response as variables for the next requests in a collection run, for example a login token: variable <code>authToken</code>, path <code>data.token</code>, then use <code>{'{{authToken}}'}</code> later.</p>
               {req.extract.map((x, i) => (
                 <div key={i} className="flex gap-2">
                   <input className="input" aria-label="Variable name" placeholder="authToken" value={x.variable} onChange={(e) => setRow('extract', i, { variable: e.target.value })} />
@@ -133,16 +133,16 @@ export default function ApiTester() {
               <div className="flex flex-wrap items-center gap-3">
                 <Badge value={response.passed ? 'PASSED' : 'FAILED'} />
                 {response.status && <b>Status {response.status}</b>}<span>{response.durationMs} ms</span>
-                {response.truncated && <span className="text-amber-600">Body truncated at 1 MB</span>}
+                {response.truncated && <span className="text-warn">Body truncated at 1 MB</span>}
               </div>
-              {response.error && <p role="alert" className="text-red-600">{response.error}</p>}
-              {response.unresolved?.length > 0 && <p className="text-amber-700 dark:text-amber-400">Unknown variables left as typed: {response.unresolved.map((v) => `{{${v}}}`).join(', ')}{activeEnv ? '' : ' (no environment selected)'}.</p>}
-              {Object.keys(response.extracted || {}).length > 0 && <p className="text-slate-500">Extracted: {Object.keys(response.extracted).join(', ')} (used by the next requests in a collection run)</p>}
-              <p className="break-all text-slate-500">{req.method} {response.requestUrl}</p>
-              {response.checks.map((c, i) => <p key={i} className={c.passed ? 'text-emerald-600' : 'text-red-600'}>{c.passed ? '✓' : '✗'} {c.label} {c.detail && `— ${c.detail}`}</p>)}
+              {response.error && <p role="alert" className="text-fail">{response.error}</p>}
+              {response.unresolved?.length > 0 && <p className="text-warn">Unknown variables left as typed: {response.unresolved.map((v) => `{{${v}}}`).join(', ')}{activeEnv ? '' : ' (no environment selected)'}.</p>}
+              {Object.keys(response.extracted || {}).length > 0 && <p className="text-2">Extracted: {Object.keys(response.extracted).join(', ')} (used by the next requests in a collection run)</p>}
+              <p className="break-all text-2">{req.method} {response.requestUrl}</p>
+              {response.checks.map((c, i) => <p key={i} className={c.passed ? 'text-pass' : 'text-fail'}>{c.passed ? '✓' : '✗'} {c.label} {c.detail && `— ${c.detail}`}</p>)}
               {response.headers && <details><summary className="cursor-pointer font-medium">Response headers</summary>
                 <pre className="overflow-auto text-xs">{Object.entries(response.headers).map(([k, v]) => `${k}: ${v}`).join('\n')}</pre></details>}
-              {response.body !== undefined && <pre className="max-h-96 overflow-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-950">{pretty(response.body) || '(empty body)'}</pre>}
+              {response.body !== undefined && <pre className="max-h-96 code-block">{pretty(response.body) || '(empty body)'}</pre>}
             </section>
           )}
           <History state={history} />
@@ -152,7 +152,7 @@ export default function ApiTester() {
               <ul className="space-y-1 text-sm">{items.map((r) => (
                 <li key={r.id}><button className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 text-left hover:bg-[var(--nav-hover)]" onClick={() => setRunResult(r)}>
                   <Badge value={r.passed === r.total ? 'PASSED' : 'FAILED'} /><b>{r.collection}</b><span>{r.passed}/{r.total} passed</span>
-                  <span className="w-full text-xs text-slate-500 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.environment || 'no environment'} · {r.durationMs} ms · {new Date(r.createdAt).toLocaleString()}</span></button></li>
+                  <span className="w-full text-xs text-2 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.environment || 'no environment'} · {r.durationMs} ms · {new Date(r.createdAt).toLocaleString()}</span></button></li>
               ))}</ul>
             )}</Async>
           </section>
@@ -165,20 +165,20 @@ export default function ApiTester() {
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={stopOnFailure} onChange={(e) => setStopOnFailure(e.target.checked)} />Stop a run at the first failure</label>
             {[...new Set(items.map((i) => i.collection))].map((collection) => (
             <div key={collection}>
-            <div className="mb-1 flex items-center justify-between"><span className="text-xs font-semibold uppercase text-slate-500">{collection}</span>
-              <button className="btn !px-2 !py-1 text-xs" disabled={!!running} onClick={() => runCollection(collection)} aria-label={`Run collection ${collection}`}><Play size={12} />{running === collection ? 'Running…' : 'Run'}</button></div>
+            <div className="mb-1 flex items-center justify-between"><span className="text-xs font-semibold uppercase text-2">{collection}</span>
+              <button className="btn btn-sm !px-2" disabled={!!running} onClick={() => runCollection(collection)} aria-label={`Run collection ${collection}`}><Play size={12} />{running === collection ? 'Running…' : 'Run'}</button></div>
             <ul className="space-y-1 text-sm">{items.filter((i) => i.collection === collection).map((item) => (
               <li key={item.id} className="flex items-center gap-1">
                 <button className="flex-1 truncate text-left hover:underline" onClick={() => { setReq({ method: item.method, url: item.url, query: item.query, headers: item.headers, body: item.body, assertions: item.assertions, extract: item.extract || [] }); setResponse(null); }}>
-                  <span className="text-xs text-slate-500">{item.collection} · {item.method}</span><br />{item.name}</button>
-                <button className="btn-danger" aria-label={`Delete ${item.name}`} onClick={() => remove(item)}>✕</button>
+                  <span className="text-xs text-2">{item.collection} · {item.method}</span><br />{item.name}</button>
+                <button className="btn-ghost btn-sm !px-2 hover:text-[color:var(--danger)]" aria-label={`Delete ${item.name}`} onClick={() => remove(item)}>✕</button>
               </li>
             ))}</ul>
             </div>
             ))}
             </div>
           )}</Async>
-          <form onSubmit={save} className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <form onSubmit={save} className="space-y-2 border-t border-theme pt-3">
             <input className="input" name="name" aria-label="Request name" placeholder="Request name *" required />
             <input className="input" name="collection" aria-label="Collection" placeholder="Collection (General)" />
             <button className="btn w-full" disabled={!req.url}>Save current request</button>
@@ -188,17 +188,17 @@ export default function ApiTester() {
       {managing && <Environments base={base} list={environments} onClose={() => setManaging(false)} />}
       {runResult && (
         <Modal title={`Run: ${runResult.collection} — ${runResult.passed}/${runResult.total} passed`} onClose={() => setRunResult(null)}>
-          <p className="mb-2 text-sm text-slate-500">{runResult.environment ? `Environment ${runResult.environment}` : 'No environment'} · {runResult.durationMs} ms · {new Date(runResult.createdAt).toLocaleString()}</p>
+          <p className="mb-2 text-sm text-2">{runResult.environment ? `Environment ${runResult.environment}` : 'No environment'} · {runResult.durationMs} ms · {new Date(runResult.createdAt).toLocaleString()}</p>
           <div className="max-h-[60vh] space-y-2 overflow-y-auto" data-testid="run-results">
             {runResult.results.map((r, i) => (
-              <div key={i} className="rounded-lg border border-slate-200 p-2 text-sm dark:border-slate-800">
+              <div key={i} className="tile text-sm">
                 <p className="flex flex-wrap items-center gap-2"><Badge value={r.passed ? 'PASSED' : 'FAILED'} /><b>{i + 1}. {r.name}</b>
-                  <span className="text-slate-500">{r.method} {r.status ?? 'error'} · {r.durationMs} ms</span></p>
-                <p className="break-all text-xs text-slate-500">{r.url}</p>
-                {r.error && <p className="text-red-600">{r.error}</p>}
-                {r.checks.map((c, n) => <p key={n} className={c.passed ? 'text-emerald-600' : 'text-red-600'}>{c.passed ? '✓' : '✗'} {c.label} {c.detail && `— ${c.detail}`}</p>)}
-                {r.extracted?.length > 0 && <p className="text-xs text-slate-500">Saved variables: {r.extracted.join(', ')}</p>}
-                {r.unresolved?.length > 0 && <p className="text-xs text-amber-700">Unknown variables: {r.unresolved.join(', ')}</p>}
+                  <span className="text-2">{r.method} {r.status ?? 'error'} · {r.durationMs} ms</span></p>
+                <p className="break-all text-xs text-2">{r.url}</p>
+                {r.error && <p className="text-fail">{r.error}</p>}
+                {r.checks.map((c, n) => <p key={n} className={c.passed ? 'text-pass' : 'text-fail'}>{c.passed ? '✓' : '✗'} {c.label} {c.detail && `— ${c.detail}`}</p>)}
+                {r.extracted?.length > 0 && <p className="text-xs text-2">Saved variables: {r.extracted.join(', ')}</p>}
+                {r.unresolved?.length > 0 && <p className="text-xs text-warn">Unknown variables: {r.unresolved.join(', ')}</p>}
               </div>
             ))}
           </div>
@@ -226,16 +226,18 @@ function Environments({ base, list, onClose }) {
   return (
     <Modal title="Environments" onClose={onClose}>
       <div className="mb-3 flex flex-wrap gap-1">
-        {list.data?.map((e) => <button key={e.id} className={editing.id === e.id ? 'btn-primary' : 'btn'} onClick={() => setEditing(structuredClone(e))}>{e.name}</button>)}
+        {list.data?.map((e) => <button key={e.id} className={editing.id === e.id ? 'seg-on' : 'seg'} onClick={() => setEditing(structuredClone(e))}>{e.name}</button>)}
         <button className="btn" onClick={() => setEditing({ name: '', variables: [{ key: 'baseUrl', value: '', secret: false }] })}>+ New</button>
       </div>
       <div className="space-y-2 text-sm">
         <Field name="envName" label="Environment name" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="QA, Staging…" />
-        <p className="text-xs text-slate-500">Mark tokens and passwords as <b>Secret</b>: they are encrypted on the server and never shown again. Leave a secret empty to keep its saved value.</p>
+        <p className="text-xs text-2">Mark tokens and passwords as <b>Secret</b>: they are encrypted on the server and never shown again. Leave a secret empty to keep its saved value.</p>
         {editing.variables.map((v, i) => (
           <div key={i} className="flex items-center gap-2">
             <input className="input" aria-label="Variable name" placeholder="name" value={v.key} onChange={(e) => setVar(i, { key: e.target.value })} />
-            <input className="input" aria-label="Variable value" type={v.secret ? 'password' : 'text'} placeholder={v.secret && v.hasValue ? '•••••• (saved)' : 'value'} value={v.value} onChange={(e) => setVar(i, { value: e.target.value })} />
+            {v.secret
+              ? <span className="w-full"><PasswordInput aria-label="Variable value" placeholder={v.hasValue ? '•••••• (saved)' : 'value'} value={v.value} onChange={(e) => setVar(i, { value: e.target.value })} /></span>
+              : <input className="input" aria-label="Variable value" placeholder="value" value={v.value} onChange={(e) => setVar(i, { value: e.target.value })} />}
             <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={v.secret} onChange={(e) => setVar(i, { secret: e.target.checked })} />Secret</label>
             <button className="btn" aria-label="Remove variable" onClick={() => setEditing({ ...editing, variables: editing.variables.filter((_, n) => n !== i) })}>✕</button>
           </div>
@@ -257,7 +259,7 @@ function History({ state }) {
       <Async state={state} isEmpty={(d) => !d.length} empty="No requests sent yet.">{(items) => (
         <ul className="space-y-1 text-sm">{items.map((h) => (
           <li key={h.id} className="flex min-w-0 items-center gap-2"><Badge value={h.passed ? 'PASSED' : 'FAILED'} /><b>{h.method}</b>
-            <span className="min-w-0 truncate">{h.url}</span><span className="ml-auto shrink-0 whitespace-nowrap text-xs text-slate-500">{h.statusCode || 'error'} · {h.durationMs} ms</span></li>
+            <span className="min-w-0 truncate">{h.url}</span><span className="ml-auto shrink-0 whitespace-nowrap text-xs text-2">{h.statusCode || 'error'} · {h.durationMs} ms</span></li>
         ))}</ul>
       )}</Async>
     </section>

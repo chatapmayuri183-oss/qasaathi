@@ -4,7 +4,7 @@ import { FileSpreadsheet, Printer } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { label } from '../lib/api.js';
 import { download, tablesToXlsx } from '../lib/exporters.js';
-import { Async, Badge, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
+import { Async, Badge, useLoad, useUi, ModuleTitle, legendText } from '../components/ui.jsx';
 import { CoverageBadge } from './Requirements.jsx';
 import { chartTheme } from '../lib/theme.js';
 
@@ -13,12 +13,12 @@ const RANGES = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 da
 
 const Kpi = ({ name, value, hint }) => (
   <div className="card break-inside-avoid" data-testid={`kpi-${name}`}>
-    <p className="label-text">{name}</p><p className="kpi mt-1">{value}</p>{hint && <p className="text-xs text-slate-500">{hint}</p>}
+    <p className="label-text">{name}</p><p className="kpi mt-1">{value}</p>{hint && <p className="text-xs text-2">{hint}</p>}
   </div>
 );
 const Section = ({ title, children }) => <section className="space-y-3"><h2 className="border-b border-theme pb-1.5 text-[19px] font-semibold tracking-tight">{title}</h2>{children}</section>;
 const Table = ({ columns, rows, empty = 'No data in this period.' }) => (
-  rows.length === 0 ? <p className="text-sm text-slate-500">{empty}</p> : (
+  rows.length === 0 ? <p className="text-sm text-2">{empty}</p> : (
     <div className="overflow-x-auto"><table className="w-full">
       <thead><tr>{columns.map((c) => <th key={c} className="th">{c}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className="td">{v}</td>)}</tr>)}</tbody>
@@ -33,7 +33,7 @@ function Bars({ data, keys, height = 220 }) {
         <XAxis dataKey="name" tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} />
         <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} width={36} />
         <Tooltip cursor={{ fill: 'var(--surface-2)' }} contentStyle={chartTheme.tooltip} labelStyle={{ color: 'var(--text)', fontWeight: 600 }} />
-        {keys ? <>{keys.map((k) => <Bar key={k} dataKey={k} name={label(k)} stackId="a" fill={COLORS[k]} isAnimationActive={false} />)}<Legend wrapperStyle={{ fontSize: 12, color: 'var(--text-2)' }} iconType="circle" iconSize={8} /></>
+        {keys ? <>{keys.map((k) => <Bar key={k} dataKey={k} name={label(k)} stackId="a" fill={COLORS[k]} isAnimationActive={false} />)}<Legend formatter={legendText} wrapperStyle={{ fontSize: 12, color: 'var(--text-2)' }} iconType="circle" iconSize={8} /></>
           : <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false}>{data.map((d) => <Cell key={d.key} fill={COLORS[d.key] || 'var(--chart-1)'} />)}</Bar>}
       </BarChart>
     </ResponsiveContainer>
@@ -80,7 +80,7 @@ export default function Reports() {
         <button className="btn print:hidden" onClick={() => window.print()} title="Opens the print dialog. Choose 'Save as PDF' as the printer."><Printer size={16} />Print / Save as PDF</button>
         <button className="btn print:hidden" disabled={!report.data} onClick={() => excel(report.data)}><FileSpreadsheet size={16} />Excel (all tables)</button>
         <div className="flex flex-wrap items-center gap-1 text-sm print:hidden">
-          <span className="text-slate-500">CSV:</span>
+          <span className="text-2">CSV:</span>
           {['executions', 'defects', 'api', 'coverage'].map((t) => <a key={t} className="btn" href={`/api${base}/export?type=${t}&days=${days}`} download>{label(t)}</a>)}
         </div>
       </div>
@@ -100,38 +100,38 @@ export default function Reports() {
 
             <Section title="Test execution">
               <div className="grid gap-4 lg:grid-cols-3">
-                <div className="card lg:col-span-2"><h3 className="mb-2 text-sm font-semibold">Executions per day ({rangeName.toLowerCase()})</h3>
+                <div className="card lg:col-span-2"><h3 className="mb-3 text-[15px] font-semibold">Executions per day ({rangeName.toLowerCase()})</h3>
                   <Bars data={e.trend.map((t) => ({ ...t, name: t.date.slice(5) }))} keys={['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED']} /></div>
-                <div className="card"><h3 className="mb-2 text-sm font-semibold">Current status of all test cases</h3>
+                <div className="card"><h3 className="mb-3 text-[15px] font-semibold">Current status of all test cases</h3>
                   <Bars data={toBars(e.statusNow, ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'])} /></div>
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
-                <div className="card"><h3 className="mb-2 text-sm font-semibold">By module</h3>
+                <div className="card"><h3 className="mb-3 text-[15px] font-semibold">By module</h3>
                   <Table columns={['Module', 'Cases', 'Passed', 'Failed', 'Blocked', 'Not run', 'Bugs']} rows={e.byModule.map((m) => [m.module, m.total, m.PASSED, m.FAILED, m.BLOCKED, m.NOT_RUN, m.bugs])} /></div>
-                <div className="card"><h3 className="mb-2 text-sm font-semibold">Most frequently failing tests</h3>
+                <div className="card"><h3 className="mb-3 text-[15px] font-semibold">Most frequently failing tests</h3>
                   <Table columns={['Test case', 'Title', 'Failures', 'Now']} rows={e.topFailing.map((t) => [t.code, t.title, t.failures, <Badge key="s" value={t.status} />])} empty="No failures in this period." /></div>
               </div>
-              <div className="card"><h3 className="mb-2 text-sm font-semibold">Runs by tester</h3>
+              <div className="card"><h3 className="mb-3 text-[15px] font-semibold">Runs by tester</h3>
                 <Table columns={['Tester', 'Runs']} rows={e.byTester.map((t) => [t.name, t.runs])} /></div>
             </Section>
 
             <Section title="Defects">
               <div className="grid gap-4 lg:grid-cols-2">
-                <div className="card"><h3 className="mb-2 text-sm font-semibold">Open bugs by severity</h3><Bars data={toBars(d.bySeverityOpen, ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'])} /></div>
-                <div className="card"><h3 className="mb-2 text-sm font-semibold">All bugs by status</h3>
+                <div className="card"><h3 className="mb-3 text-[15px] font-semibold">Open bugs by severity</h3><Bars data={toBars(d.bySeverityOpen, ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'])} /></div>
+                <div className="card"><h3 className="mb-3 text-[15px] font-semibold">All bugs by status</h3>
                   <Bars data={toBars(d.byStatus, ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'FIXED', 'RETEST', 'VERIFIED', 'CLOSED', 'REOPENED'])} /></div>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400">{d.createdInRange} bugs reported and {d.closedInRange} verified or closed in this period. {d.total} bugs in total.</p>
+              <p className="text-sm text-2">{d.createdInRange} bugs reported and {d.closedInRange} verified or closed in this period. {d.total} bugs in total.</p>
               <div className="grid gap-4 lg:grid-cols-2">
-                <div className="card"><h3 className="mb-2 text-sm font-semibold">Oldest open bugs</h3>
+                <div className="card"><h3 className="mb-3 text-[15px] font-semibold">Oldest open bugs</h3>
                   <Table columns={['Bug', 'Title', 'Severity', 'Age', 'Assignee']} rows={d.oldestOpen.map((b) => [b.code, b.title, <Badge key="s" value={b.severity} />, `${b.ageDays} d`, b.assignee || '—'])} empty="No open bugs." /></div>
-                <div className="card"><h3 className="mb-2 text-sm font-semibold">Defect density (bugs per 10 test cases)</h3>
+                <div className="card"><h3 className="mb-3 text-[15px] font-semibold">Defect density (bugs per 10 test cases)</h3>
                   <Table columns={['Module', 'Bugs', 'Test cases', 'Per 10 tests']} rows={d.defectDensity.map((m) => [m.module, m.bugs, m.testCases, m.perTenTests])} /></div>
               </div>
             </Section>
 
             <Section title="API testing">
-              <div className="card"><h3 className="mb-2 text-sm font-semibold">Endpoints (slowest first)</h3>
+              <div className="card"><h3 className="mb-3 text-[15px] font-semibold">Endpoints (slowest first)</h3>
                 <Table columns={['Endpoint', 'Runs', 'Pass rate', 'Avg', 'p95']} rows={r.api.endpoints.map((x) => [x.endpoint, x.runs, `${x.passRate}%`, `${x.avgMs} ms`, `${x.p95Ms} ms`])} empty="No API runs in this period." /></div>
             </Section>
 
@@ -140,13 +140,13 @@ export default function Reports() {
                 {Object.entries(r.coverage.byCoverage).map(([k, v]) => <div key={k} className="card text-center"><CoverageBadge value={k} /><p className="mt-1 text-xl font-bold">{v}</p></div>)}
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
-                <div className="card"><h3 className="mb-2 text-sm font-semibold">Requirements without test cases</h3>
+                <div className="card"><h3 className="mb-3 text-[15px] font-semibold">Requirements without test cases</h3>
                   <Table columns={['Requirement', 'Title', 'Priority']} rows={r.coverage.uncoveredRequirements.map((x) => [x.code, x.title, <Badge key="p" value={x.priority} />])} empty="Every requirement has at least one test case." /></div>
-                <div className="card"><h3 className="mb-2 text-sm font-semibold">Requirements with failing tests</h3>
+                <div className="card"><h3 className="mb-3 text-[15px] font-semibold">Requirements with failing tests</h3>
                   <Table columns={['Requirement', 'Title', 'Priority']} rows={r.coverage.failingRequirements.map((x) => [x.code, x.title, <Badge key="p" value={x.priority} />])} empty="No requirement has a failing test." /></div>
               </div>
             </Section>
-            <p className="text-xs text-slate-500">Generated {new Date(r.range.generatedAt).toLocaleString()} by TestPilot AI.</p>
+            <p className="text-xs text-2">Generated {new Date(r.range.generatedAt).toLocaleString()} by TestPilot AI.</p>
           </div>
         );
       }}</Async>

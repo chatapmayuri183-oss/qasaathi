@@ -33,7 +33,7 @@ export default function Users() {
                 <td className="td whitespace-nowrap">{new Date(u.createdAt).toLocaleDateString()}</td>
                 <td className="td whitespace-nowrap">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : 'Never'}</td>
                 <td className="td">{u.loginCount}</td>
-                <td className="td">{u.id !== user.id && <button className="btn" onClick={() => resetLink(u)}>Reset link</button>}</td></tr>
+                <td className="td">{u.id !== user.id && <button className="btn btn-sm" onClick={() => resetLink(u)}>Reset link</button>}</td></tr>
             ))}</tbody>
           </table>
         </div>

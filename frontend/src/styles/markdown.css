@@ -1,0 +1,15 @@
+/* Markdown answers from the AI assistant */
+.md { @apply space-y-3 text-sm leading-relaxed; }
+.md h1 { @apply text-xl font-semibold; }
+.md h2 { @apply mt-4 text-lg font-semibold; }
+.md h3 { @apply mt-3 font-semibold; }
+.md ul { @apply list-disc space-y-1 pl-5; }
+.md ol { @apply list-decimal space-y-1 pl-5; }
+.md a { color: var(--brand); text-decoration: underline; }
+.md code { @apply rounded px-1 py-0.5 text-xs; background: var(--code-bg); color: var(--code-text); }
+.md pre { @apply overflow-x-auto rounded-xl border p-3; background: var(--code-bg); border-color: var(--border); }
+.md pre code { @apply bg-transparent p-0; }
+.md table { @apply block w-full overflow-x-auto border-collapse text-xs; }
+.md th, .md td { @apply border px-2 py-1 text-left align-top; border-color: var(--border); }
+.md th { @apply font-semibold; background: var(--surface-2); }
+.md blockquote { @apply border-l-4 pl-3; border-color: var(--border); color: var(--text-2); }

@@ -2,22 +2,10 @@ import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Activity, AlertTriangle, ArrowRight, Bug, ChartColumn, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Play, Plus, Sparkles, Webhook, XCircle, Zap } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { Async, useLoad } from '../components/ui.jsx';
+import { FlightBanner } from '../components/FlightArt.jsx';
+import { Async, CardTitle, EmptyState, IconChip, useLoad } from '../components/ui.jsx';
 import { label } from '../lib/api.js';
 import { chartTheme } from '../lib/theme.js';
-
-const tint = (c, pct = 9) => ({
-  background: `linear-gradient(135deg, color-mix(in oklab, ${c} ${pct}%, var(--card)) 0%, var(--card) 70%)`,
-  borderColor: `color-mix(in oklab, ${c} 16%, var(--border))`,
-});
-const IconBox = ({ icon: Icon, color, size = 44 }) => (
-  <span className="grid shrink-0 place-items-center rounded-xl" style={{ width: size, height: size, color, background: `color-mix(in oklab, ${color} 14%, var(--card))` }}><Icon size={size * 0.48} strokeWidth={1.9} /></span>
-);
-const CardTitle = ({ icon: Icon, children, right }) => (
-  <div className="mb-3 flex items-center justify-between gap-2">
-    <h2 className="flex items-center gap-2 text-[15px] font-semibold"><Icon size={18} className="text-brand" />{children}</h2>{right}
-  </div>
-);
 
 const STATS = [
   ['Projects', 'projects', FolderKanban, 'var(--m-projects)'],
@@ -42,11 +30,11 @@ function StatusChart({ statuses }) {
   return (
     <ResponsiveContainer width="100%" height={230}>
       <BarChart data={data} margin={{ top: 6, right: 4, left: -14, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke={chartTheme.grid} strokeDasharray="4 4" />
+        <CartesianGrid vertical={false} stroke={chartTheme.grid} />
         <XAxis dataKey="name" tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={{ stroke: chartTheme.grid }} tickLine={false} interval={0} />
         <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} width={40} />
         <Tooltip cursor={{ fill: 'var(--surface-2)' }} contentStyle={chartTheme.tooltip} labelStyle={{ color: 'var(--text)', fontWeight: 600 }} itemStyle={{ color: 'var(--text-2)' }} />
-        <Bar dataKey="count" name="Test cases" radius={[8, 8, 0, 0]} maxBarSize={46} isAnimationActive={false}>
+        <Bar dataKey="count" name="Test cases" radius={[6, 6, 0, 0]} maxBarSize={40} isAnimationActive={false}>
           {data.map((d) => <Cell key={d.key} fill={chartTheme.status[d.key]} />)}
         </Bar>
       </BarChart>
@@ -58,7 +46,7 @@ function Distribution({ statuses }) {
   const data = STATUS_KEYS.map((k) => ({ key: k, name: label(k), value: statuses[k] || 0 }));
   const total = data.reduce((a, d) => a + d.value, 0);
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row">
+    <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col xl:flex-row">
       <div className="relative size-44 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -69,7 +57,7 @@ function Distribution({ statuses }) {
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
-          <span className="kpi">{total}</span><span className="text-xs text-slate-500">Total</span>
+          <span className="kpi">{total}</span><span className="text-xs text-2">Total</span>
         </div>
       </div>
       <ul className="w-full space-y-2.5 text-sm">
@@ -77,7 +65,7 @@ function Distribution({ statuses }) {
           <li key={d.key} className="flex items-center gap-2.5 border-b border-theme pb-2 last:border-0">
             <span className="size-2.5 rounded-full" style={{ background: chartTheme.status[d.key] }} aria-hidden="true" />
             <span className="flex-1">{d.name}</span>
-            <span className="tabular-nums text-slate-500">{d.value} ({total ? Math.round((d.value / total) * 100) : 0}%)</span>
+            <span className="tabular-nums text-2">{d.value} ({total ? Math.round((d.value / total) * 100) : 0}%)</span>
           </li>
         ))}
       </ul>
@@ -90,15 +78,35 @@ function SeverityChart({ severities }) {
   return (
     <ResponsiveContainer width="100%" height={200}>
       <BarChart data={data} layout="vertical" margin={{ top: 0, right: 12, left: 4, bottom: 0 }}>
-        <CartesianGrid horizontal={false} stroke={chartTheme.grid} strokeDasharray="4 4" />
+        <CartesianGrid horizontal={false} stroke={chartTheme.grid} />
         <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} />
         <YAxis type="category" dataKey="name" tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} width={64} />
         <Tooltip cursor={{ fill: 'var(--surface-2)' }} contentStyle={chartTheme.tooltip} itemStyle={{ color: 'var(--text-2)' }} />
-        <Bar dataKey="count" name="Open bugs" radius={[0, 8, 8, 0]} maxBarSize={26} isAnimationActive={false}>
+        <Bar dataKey="count" name="Open bugs" radius={[0, 6, 6, 0]} maxBarSize={20} isAnimationActive={false}>
           {data.map((d) => <Cell key={d.key} fill={chartTheme.status[d.key]} />)}
         </Bar>
       </BarChart>
     </ResponsiveContainer>
+  );
+}
+
+/** Share of executed test cases whose latest result is a pass (the same rule as Reports). */
+function PassRate({ statuses }) {
+  const executed = STATUS_KEYS.reduce((n, k) => n + (k === 'NOT_RUN' ? 0 : statuses[k] || 0), 0);
+  const rate = executed ? Math.round(((statuses.PASSED || 0) / executed) * 100) : 0;
+  const C = 2 * Math.PI * 42;
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-white/20 bg-[#1B1D4D]/80 p-3 pr-5">
+      <svg viewBox="0 0 100 100" className="size-[84px] shrink-0 -rotate-90" aria-hidden="true">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#fff" strokeOpacity=".16" strokeWidth="9" />
+        {rate > 0 && <circle cx="50" cy="50" r="42" fill="none" stroke="#6FE0B0" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(rate / 100) * C} ${C}`} />}
+      </svg>
+      <div>
+        <p className="kpi !text-white">{executed ? `${rate}%` : 'No runs'}</p>
+        <p className="text-[13px] font-medium text-white">Pass rate</p>
+        <p className="text-[13px] text-white/85">{executed} executed so far</p>
+      </div>
+    </div>
   );
 }
 
@@ -107,27 +115,31 @@ export default function Dashboard() {
   const { user, readOnly } = useApp();
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title !text-[28px]">Dashboard</h1>
-          <p className="mt-0.5 text-[15px] text-slate-500">Welcome back, {user.name.split(' ')[0]}! Here’s your testing overview.</p>
+      <section className="hero rounded-2xl px-5 py-6 shadow-[var(--shadow-md)] sm:px-8 sm:py-7">
+        <FlightBanner className="absolute inset-y-0 right-0 h-full w-full md:w-[78%]" wideOnly />
+        <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
+          <div className="max-w-md">
+            <h1 className="page-title !text-[28px] !leading-9 !text-white">Dashboard</h1>
+            <p className="mt-1 text-[15px] text-white/90">Welcome back, {user.name.split(' ')[0]}! Here’s your testing overview.</p>
+            {!readOnly && <Link to="/projects" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]"><Plus size={16} />New project</Link>}
+          </div>
+          {state.data && <PassRate statuses={state.data.statuses} />}
         </div>
-        {!readOnly && <Link to="/projects" className="btn-primary"><Plus size={16} />New project</Link>}
-      </div>
+      </section>
       <Async state={state}>{(d) => (
         <div className="space-y-5">
-          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
-            {STATS.map(([name, key, Icon, color]) => (
-              <div className="card card-hover flex items-center gap-4 !p-5" key={name} data-testid={`stat-${name}`} style={tint(color)}>
-                <IconBox icon={Icon} color={color} />
-                <div className="min-w-0"><p className="text-sm text-slate-500">{name}</p><p className="kpi">{d.totals[key]}</p></div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+            {STATS.map(([name, key, icon, color]) => (
+              <div className="card !p-4" key={name} data-testid={`stat-${name}`}>
+                <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium text-2">{name}</p><IconChip icon={icon} color={color} size={36} /></div>
+                <p className="kpi mt-1.5 !text-[30px]">{d.totals[key]}</p>
               </div>
             ))}
           </div>
 
           <div className="grid gap-5 lg:grid-cols-5">
             <section className="card !p-5 lg:col-span-3">
-              <CardTitle icon={ChartColumn} right={<span className="text-xs text-slate-500">Latest result of every test case</span>}>Test case status</CardTitle>
+              <CardTitle icon={ChartColumn} right={<span className="text-xs text-2">Latest result of every test case</span>}>Test case status</CardTitle>
               <StatusChart statuses={d.statuses} />
             </section>
             <section className="card !p-5 lg:col-span-2">
@@ -140,26 +152,25 @@ export default function Dashboard() {
             <section className="card !p-5 lg:col-span-2">
               <CardTitle icon={Activity} right={<Link to="/reports" className="flex items-center gap-1 text-xs font-medium text-brand hover:underline">View reports<ArrowRight size={13} /></Link>}>Recent activity</CardTitle>
               {d.activities.length === 0 ? (
-                <div className="py-8 text-center"><ClipboardList size={36} className="mx-auto text-slate-300" strokeWidth={1.5} /><p className="mt-2 font-medium">No recent activity</p>
-                  <p className="text-sm text-slate-500">Your project and testing activity will appear here.</p></div>
+                <EmptyState icon={ClipboardList}><p className="font-medium text-[color:var(--text)]">No recent activity</p>Your project and testing activity will appear here.</EmptyState>
               ) : (
                 <ul className="max-h-80 space-y-3 overflow-y-auto pr-1 text-sm">{d.activities.map((a) => (
                   <li key={a.id} className="flex gap-3">
                     <span className="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold" style={{ background: 'var(--brand-soft)', color: 'var(--nav-active-text)' }}>{a.user.name[0]}</span>
-                    <span className="min-w-0"><b className="font-medium">{a.user.name}</b> <span className="text-slate-500">· {a.project.key}</span><span className="block">{a.message}</span>
-                      <span className="block text-xs text-slate-500">{new Date(a.createdAt).toLocaleString()}</span></span>
+                    <span className="min-w-0"><b className="font-medium">{a.user.name}</b> <span className="text-2">· {a.project.key}</span><span className="block">{a.message}</span>
+                      <span className="block text-xs text-2">{new Date(a.createdAt).toLocaleString()}</span></span>
                   </li>
                 ))}</ul>
               )}
             </section>
-            <section className="card !p-5 lg:col-span-3">
+            <section className="card flex flex-col !p-5 lg:col-span-3">
               <CardTitle icon={Zap}>Quick actions</CardTitle>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3">
                 {ACTIONS.map(([to, title, hint, Icon, color]) => (
-                  <Link key={to} to={to} className="group rounded-xl border p-4 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]" style={tint(color, 12)}>
-                    <Icon size={22} style={{ color }} strokeWidth={1.9} />
-                    <p className="mt-3 text-sm font-semibold">{title}</p>
-                    <p className="text-xs text-slate-500">{hint}</p>
+                  <Link key={to} to={to} className="tile card-hover flex flex-col !p-4">
+                    <IconChip icon={Icon} color={color} />
+                    <p className="mt-3 text-sm font-semibold text-[color:var(--heading)]">{title}</p>
+                    <p className="text-[13px] text-2">{hint}</p>
                   </Link>
                 ))}
               </div>
@@ -170,7 +181,7 @@ export default function Dashboard() {
             <section className="card !p-0 self-start lg:col-span-3">
               <div className="flex items-center justify-between px-5 pb-3 pt-5"><h2 className="flex items-center gap-2 text-[15px] font-semibold"><FolderKanban size={18} className="text-brand" />Project-wise testing</h2>
                 <Link to="/projects" className="text-xs font-medium text-brand hover:underline">All projects</Link></div>
-              {d.projects.length === 0 ? <p className="px-5 pb-5 text-sm text-slate-500">No projects yet.</p> : (
+              {d.projects.length === 0 ? <p className="px-5 pb-5 text-sm text-2">No projects yet.</p> : (
                 <div className="overflow-x-auto">
                   <table className="w-full"><thead><tr>{['Project', 'Total', 'Passed', 'Failed'].map((h) => <th className="th" key={h}>{h}</th>)}</tr></thead>
                     <tbody>{d.projects.map((p) => (
@@ -181,7 +192,7 @@ export default function Dashboard() {
                     ))}</tbody></table>
                 </div>
               )}
-              <p className="border-t border-theme px-5 py-3 text-sm text-slate-500">API test runs: <b style={{ color: 'var(--st-passed)' }}>{d.api.passed} passed</b>, <b style={{ color: 'var(--st-failed)' }}>{d.api.failed} failed</b></p>
+              <p className="border-t border-theme px-5 py-3 text-sm text-2">API test runs: <b style={{ color: 'var(--st-passed)' }}>{d.api.passed} passed</b>, <b style={{ color: 'var(--st-failed)' }}>{d.api.failed} failed</b></p>
             </section>
             <section className="card !p-5 lg:col-span-2">
               <CardTitle icon={Bug} right={<Link to="/bugs" className="text-xs font-medium text-brand hover:underline">Open bugs</Link>}>Open bugs by severity</CardTitle>

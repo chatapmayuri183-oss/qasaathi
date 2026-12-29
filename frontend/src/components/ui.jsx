@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { CircleAlert, CircleCheck, Inbox } from 'lucide-react';
 import { api, label } from '../lib/api.js';
 import { navItem } from '../lib/nav.js';
 
@@ -25,15 +26,15 @@ export function UiProvider({ children }) {
           <p className="mb-4 text-sm">{question.message}</p>
           <div className="flex justify-end gap-2">
             <button className="btn" onClick={() => answer(false)}>Cancel</button>
-            <button className="btn-danger" onClick={() => answer(true)}>Confirm</button>
+            <button className="btn-danger-solid" onClick={() => answer(true)}>Confirm</button>
           </div>
         </Modal>
       )}
       <div className="fixed bottom-4 right-4 left-4 z-50 flex flex-col items-end gap-2 sm:left-auto" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} role="status" className="flex w-full max-w-sm items-start gap-2.5 rounded-xl border border-theme px-4 py-3 text-sm"
-            style={{ background: 'var(--card)', color: 'var(--text)', boxShadow: 'var(--shadow-lg)', borderLeft: `4px solid ${t.type === 'error' ? 'var(--danger)' : 'var(--success)'}`, animation: 'tp-toast .18s ease-out' }}>
-            <span aria-hidden="true" style={{ color: t.type === 'error' ? 'var(--danger)' : 'var(--success)' }}>{t.type === 'error' ? '⚠' : '✓'}</span>
+            style={{ background: 'var(--card)', color: 'var(--text)', boxShadow: 'var(--shadow-lg)', animation: 'tp-toast .18s ease-out' }}>
+            {t.type === 'error' ? <CircleAlert size={19} className="mt-px shrink-0 text-fail" aria-hidden="true" /> : <CircleCheck size={19} className="mt-px shrink-0 text-pass" aria-hidden="true" />}
             <span>{t.message}</span>
           </div>
         ))}
@@ -77,13 +78,13 @@ export function useLoad(path) {
 }
 
 export function Async({ state, empty, isEmpty, children }) {
-  if (state.error) return <div role="alert" className="card flex flex-wrap items-center gap-2 text-sm" style={{ color: 'var(--danger)' }}>{state.error} <button className="btn ml-auto" onClick={state.reload}>Retry</button></div>;
+  if (state.error) return <div role="alert" className="callout tone-fail flex flex-wrap items-center gap-2 text-fail">{state.error} <button className="btn ml-auto" onClick={state.reload}>Retry</button></div>;
   if (!state.data) return (
     <div className="card space-y-3" aria-busy="true"><span className="sr-only">Loading…</span>
       {[70, 90, 55].map((w) => <div key={w} className="h-3 animate-pulse rounded surface-2" style={{ width: `${w}%` }} />)}
     </div>
   );
-  if (isEmpty?.(state.data)) return <div className="card py-8 text-center text-sm text-slate-500">{empty}</div>;
+  if (isEmpty?.(state.data)) return <div className="card !p-0"><EmptyState>{empty}</EmptyState></div>;
   return children(state.data);
 }
 
@@ -97,7 +98,7 @@ export function PasswordInput({ className = 'input', ...props }) {
     <span className="relative block">
       <input {...props} type={show ? 'text' : 'password'} className={`${className} !pr-10`} />
       <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} title={show ? 'Hide password' : 'Show password'}
-        className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-slate-500 hover:text-[color:var(--text)]">
+        className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-2 hover:text-[color:var(--text)]">
         {show
           ? <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.7 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.2 3.3M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.6 4.8-1.4" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" /></svg>
           : <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}
@@ -133,36 +134,54 @@ export function Field({ name, label: text, as: Tag = 'input', options, ...props 
 
 export const formData = (event) => { event.preventDefault(); return Object.fromEntries(new FormData(event.currentTarget)); };
 
-// Status colours come from the design tokens, so they match in every theme and every page.
-const TONES = { green: ['var(--st-passed)', 'var(--st-passed-fill)'], red: ['var(--st-failed)', 'var(--st-failed-fill)'], amber: ['var(--st-blocked)', 'var(--st-blocked-fill)'],
-  blue: ['var(--st-progress)', 'var(--st-progress-fill)'], gray: ['var(--st-skipped)', 'var(--st-skipped-fill)'] };
-const TONE_OF = { PASSED: 'green', VERIFIED: 'green', CLOSED: 'green', ACTIVE: 'green', DONE: 'green', COMPLETED: 'green', COVERED: 'green',
-  FAILED: 'red', CRITICAL: 'red', REOPENED: 'red', P0: 'red', ERROR: 'red',
-  BLOCKED: 'amber', HIGH: 'amber', P1: 'amber', RETEST: 'amber', WARNING: 'amber',
-  IN_PROGRESS: 'blue', RUNNING: 'blue', QUEUED: 'blue', OPEN: 'blue', ASSIGNED: 'blue', FIXED: 'blue', NEW: 'blue' };
-export const Badge = ({ value }) => {
-  const [c, fill] = TONES[TONE_OF[value] || 'gray'];
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium"
-      style={{ color: c, background: `color-mix(in oklab, ${fill} 18%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${fill} 35%, transparent)` }}>
-      <span className="size-1.5 rounded-full" style={{ background: fill }} aria-hidden="true" />{/^P\d$/.test(value) ? value : label(value)}
-    </span>
-  );
-};
+// Status tones come from the design tokens, so they match in every theme and on every page.
+const TONE_OF = { PASSED: 'pass', VERIFIED: 'pass', CLOSED: 'pass', ACTIVE: 'pass', DONE: 'pass', COMPLETED: 'pass', COVERED: 'pass',
+  FAILED: 'fail', CRITICAL: 'fail', REOPENED: 'fail', P0: 'fail', ERROR: 'fail',
+  BLOCKED: 'warn', HIGH: 'warn', P1: 'warn', RETEST: 'warn', WARNING: 'warn',
+  IN_PROGRESS: 'info', RUNNING: 'info', QUEUED: 'info', OPEN: 'info', ASSIGNED: 'info', FIXED: 'info', NEW: 'info', MEDIUM: 'info', SKIPPED: 'skip' };
+export const Badge = ({ value }) => (
+  <span className={`tag tone-${TONE_OF[value] || 'neutral'}`}>
+    <span className="size-1.5 rounded-full" style={{ background: 'var(--tone-fill)' }} aria-hidden="true" />{/^P\d$/.test(value) ? value : label(value)}
+  </span>
+);
 
-/** Page title with the module's colour and an optional subtitle and actions. */
+/** Icon on a soft square in a module or status colour. */
+export const IconChip = ({ icon: Icon, color = 'var(--brand)', size = 40 }) => (
+  <span className="chip" style={{ width: size, height: size, '--chip': color }} aria-hidden="true"><Icon size={Math.round(size * 0.48)} strokeWidth={1.9} /></span>
+);
+
+/** Card heading: icon, title and an optional link or note on the right. */
+export const CardTitle = ({ icon: Icon, children, right }) => (
+  <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <h2 className="flex items-center gap-2.5 text-[15px] font-semibold">{Icon && <Icon size={18} className="text-brand" aria-hidden="true" />}{children}</h2>{right}
+  </div>
+);
+
+/** Chart legend words use the normal text colour; the dot beside them carries the series colour. */
+export const legendText = (value) => <span style={{ color: 'var(--text-2)' }}>{value}</span>;
+
+/** What to show when a list has nothing in it yet. */
+export const EmptyState = ({ icon: Icon = Inbox, children }) => (
+  <div className="flex flex-col items-center gap-3 px-4 py-8 text-center text-sm text-2"><IconChip icon={Icon} size={48} color="var(--module, var(--brand))" /><div className="max-w-sm">{children}</div></div>
+);
+
+const TitleChip = ({ icon: Icon, color }) => (
+  <span className="chip-solid size-11" style={{ '--chip-fill': color }} aria-hidden="true"><Icon size={21} /></span>
+);
+
+/** Page title with a module colour and an optional subtitle and actions. */
 export const PageHeader = ({ icon: Icon, color = 'var(--brand)', title, subtitle, children }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="flex min-w-0 items-center gap-3">
-      {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ color, background: `color-mix(in oklab, ${color} 12%, transparent)` }}><Icon size={20} /></span>}
-      <div className="min-w-0"><h1 className="page-title">{title}</h1>{subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}</div>
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex min-w-0 items-center gap-3.5">
+      {Icon && <TitleChip icon={Icon} color={color} />}
+      <div className="min-w-0"><h1 className="page-title">{title}</h1>{subtitle && <p className="text-sm text-2">{subtitle}</p>}</div>
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
   </div>
 );
 
 export const Pager = ({ data, onPage }) => (
-  <div className="flex items-center justify-between text-sm text-slate-500">
+  <div className="flex items-center justify-between text-sm text-2">
     <span>{data.total} total</span>
     <div className="flex items-center gap-2">
       <button className="btn" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}>Previous</button>
@@ -175,10 +194,9 @@ export const Pager = ({ data, onPage }) => (
 /** Page heading with the current module's icon and colour (from the navigation list). */
 export function ModuleTitle({ children, className = '' }) {
   const item = navItem(useLocation().pathname);
-  const Icon = item?.icon;
   return (
-    <h1 className={`page-title flex min-w-0 items-center gap-3 ${className}`}>
-      {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ color: item.color, background: `color-mix(in oklab, ${item.color} 12%, transparent)` }}><Icon size={20} aria-hidden="true" /></span>}
+    <h1 className={`page-title flex min-w-0 items-center gap-3.5 ${className}`}>
+      {item?.icon && <TitleChip icon={item.icon} color={item.color} />}
       <span className="min-w-0">{children}</span>
     </h1>
   );

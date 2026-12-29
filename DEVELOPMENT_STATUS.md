@@ -2,7 +2,7 @@
 
 Short tracker. The full module-by-module status, walkthrough and roadmap are in [PROJECT_GUIDE.md](PROJECT_GUIDE.md).
 
-_Last updated: 26 Dec 2026_
+_Last updated: 29 Dec 2026_
 
 ## Where we are
 **All 12 modules are built and tested** (26 Dec 2026), plus API docs, CI workflow and deployment files.
@@ -10,7 +10,7 @@ Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Wa
 
 ## Verified
 - 70 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
-- 27 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
+- 35 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
 - Production build succeeds; every page checked by screenshot; Word/Excel exports opened and checked
 
 ## Modules
@@ -28,6 +28,7 @@ Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Wa
 | 10 | Security Testing Lab | ✅ |
 | 11 | Reports & Analytics | ✅ |
 | 12 | Users & Settings (password reset, notifications) | ✅ |
+| + | Flightpath design system (docs/DESIGN_SYSTEM.md, /design-system) | ✅ |
 | + | API Docs (OpenAPI), CI, deployment config | ✅ |
 
 ## Waiting for input (non-blocking)

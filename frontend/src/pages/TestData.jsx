@@ -69,7 +69,7 @@ export default function TestData() {
   return (
     <div className="space-y-4">
       <ModuleTitle>Test Data Generator</ModuleTitle>
-      <p className="text-sm text-slate-500">Fictional data only: emails use reserved example domains and card numbers are public test numbers. The same seed always gives the same data, so a failing test can be reproduced.</p>
+      <p className="text-sm text-2">Fictional data only: emails use reserved example domains and card numbers are public test numbers. The same seed always gives the same data, so a failing test can be reproduced.</p>
 
       <section className="card space-y-3">
         <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium">Presets:</span>
@@ -113,21 +113,21 @@ export default function TestData() {
       {result && (
         <section className="card space-y-3" data-testid="data-preview">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto font-semibold">{result.name || 'Generated data'} — {result.rows.length} rows <span className="text-sm font-normal text-slate-500">(seed {result.seed})</span></h2>
+            <h2 className="mr-auto font-semibold">{result.name || 'Generated data'} — {result.rows.length} rows <span className="text-sm font-normal text-2">(seed {result.seed})</span></h2>
             <button className="btn" onClick={() => exportRows(result.rows, result.name || `${project.key}-test-data`, 'csv')}><FileSpreadsheet size={14} />CSV</button>
             <button className="btn" onClick={() => exportRows(result.rows, result.name || `${project.key}-test-data`, 'xlsx')}><FileSpreadsheet size={14} />Excel</button>
             <button className="btn" onClick={() => exportRows(result.rows, result.name || `${project.key}-test-data`, 'json')}><FileJson size={14} />JSON</button>
             <button className="btn" onClick={() => exportRows(result.rows, '', 'copy')}><Copy size={14} />Copy JSON</button>
           </div>
-          <div className="max-h-96 overflow-auto rounded-lg border border-slate-200 dark:border-slate-800">
+          <div className="max-h-96 overflow-auto rounded-lg border border-theme">
             <table className="w-full">
-              <thead className="sticky top-0 bg-white dark:bg-slate-900"><tr>{Object.keys(result.rows[0] || {}).map((c) => <th key={c} className="th">{c}</th>)}</tr></thead>
+              <thead className="sticky top-0"><tr>{Object.keys(result.rows[0] || {}).map((c) => <th key={c} className="th">{c}</th>)}</tr></thead>
               <tbody>{result.rows.slice(0, 100).map((r, i) => (
-                <tr key={i} className={r.expected === 'invalid' ? 'bg-red-50 dark:bg-red-950/40' : ''}>{Object.values(r).map((v, j) => <td key={j} className="td max-w-xs truncate font-mono text-xs" title={String(v)}>{String(v)}</td>)}</tr>
+                <tr key={i} className={r.expected === 'invalid' ? 'bg-[color-mix(in_oklab,var(--st-failed-fill)_10%,var(--card))]' : ''}>{Object.values(r).map((v, j) => <td key={j} className="td max-w-xs truncate font-mono text-xs" title={String(v)}>{String(v)}</td>)}</tr>
               ))}</tbody>
             </table>
           </div>
-          {result.rows.length > 100 && <p className="text-xs text-slate-500">Showing the first 100 rows. Exports include all {result.rows.length}.</p>}
+          {result.rows.length > 100 && <p className="text-xs text-2">Showing the first 100 rows. Exports include all {result.rows.length}.</p>}
           {!readOnly && !result.name && (
             <form onSubmit={save} className="flex flex-wrap items-center gap-2"><input className="input !w-72 max-w-full" name="name" placeholder="Name this data set *" aria-label="Data set name" required minLength={2} />
               <select className="input !w-auto max-w-full" aria-label="Save to project" value={saveTo} onChange={(e) => setSaveTo(e.target.value)}>
@@ -143,11 +143,11 @@ export default function TestData() {
       <section className="card space-y-2">
         <h2 className="font-semibold">Saved data sets</h2>
         <Async state={saved} isEmpty={(d) => !d.length} empty="No saved data sets yet.">{(sets) => (
-          <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">{sets.map((s) => (
+          <ul className="divide-y divide-[var(--divider)] text-sm">{sets.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-2 py-2">
               <span className="mr-auto"><b>{s.name}</b> · {s.count} rows · {s.fields.length} columns · seed {s.seed} · {s.createdBy.name}, {new Date(s.createdAt).toLocaleDateString()}</span>
-              <button className="btn" onClick={() => load(s)}>Open</button>
-              {!readOnly && <button className="btn-danger" onClick={async () => { if (await confirm(`Delete "${s.name}"?`)) { try { await api(`${base}/${s.id}`, { method: 'DELETE' }); saved.reload(); } catch (err) { toast(err.message, 'error'); } } }}>Delete</button>}
+              <button className="btn btn-sm" onClick={() => load(s)}>Open</button>
+              {!readOnly && <button className="btn-danger btn-sm" onClick={async () => { if (await confirm(`Delete "${s.name}"?`)) { try { await api(`${base}/${s.id}`, { method: 'DELETE' }); saved.reload(); } catch (err) { toast(err.message, 'error'); } } }}>Delete</button>}
             </li>
           ))}</ul>
         )}</Async>
@@ -168,7 +168,7 @@ function Boundaries({ base, readOnly, onExport }) {
   return (
     <section className="card space-y-3">
       <h2 className="font-semibold">Boundary value analysis</h2>
-      <p className="text-sm text-slate-500">Enter an allowed range to get the values worth testing: just outside, on and just inside each boundary, plus a middle value.</p>
+      <p className="text-sm text-2">Enter an allowed range to get the values worth testing: just outside, on and just inside each boundary, plus a middle value.</p>
       <form onSubmit={run} className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">Range of<select className="input !w-44" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} aria-label="Boundary kind">
           <option value="number">a number</option><option value="length">text length</option></select></label>
@@ -181,7 +181,7 @@ function Boundaries({ base, readOnly, onExport }) {
         <>
           <table className="w-full" data-testid="boundaries"><thead><tr>{['Case', form.kind === 'length' ? 'Length' : 'Value', 'Expected'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
             <tbody>{rows.map((r) => <tr key={r.label}><td className="td">{r.label}</td><td className="td font-mono text-xs">{form.kind === 'length' ? r.length : String(r.value)}</td>
-              <td className={`td ${r.expected === 'invalid' ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'}`}>{r.expected === 'invalid' ? 'Reject' : 'Accept'}</td></tr>)}</tbody></table>
+              <td className={`td ${r.expected === 'invalid' ? 'text-fail' : 'text-pass'}`}>{r.expected === 'invalid' ? 'Reject' : 'Accept'}</td></tr>)}</tbody></table>
           <button className="btn" onClick={() => onExport(rows, `boundaries-${form.kind}-${form.min}-${form.max}`, 'csv')}><FileSpreadsheet size={14} />CSV</button>
         </>
       )}

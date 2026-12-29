@@ -25,10 +25,10 @@ export default function Projects() {
       <Async state={projects} isEmpty={(d) => !d.length} empty="No projects yet. Create your first one.">{(list) => (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {list.map((p) => (
-            <article key={p.id} className={`card space-y-2 ${p.id === project?.id ? 'ring-2 ring-indigo-500' : ''}`}>
+            <article key={p.id} className={`card space-y-2 ${p.id === project?.id ? 'ring-2 ring-[var(--brand)]' : ''}`}>
               <div className="flex items-start justify-between gap-2"><h2 className="font-semibold">{p.key} — {p.name}</h2><Badge value={p.status} /></div>
-              <p className="text-sm text-slate-500">{p.description || 'No description'}</p>
-              <p className="text-xs text-slate-500">{p.type} · {p.environment} · {p._count.testCases} test cases · {p._count.bugs} bugs · {p._count.members} members</p>
+              <p className="text-sm text-2">{p.description || 'No description'}</p>
+              <p className="text-xs text-2">{p.type} · {p.environment} · {p._count.testCases} test cases · {p._count.bugs} bugs · {p._count.members} members</p>
               <div className="flex gap-2">
                 <button className="btn" onClick={() => selectProject(p.id)}>Open</button>
                 {!readOnly && <button className="btn" onClick={() => setEditing(p)}>Manage</button>}
@@ -79,7 +79,7 @@ function Manage({ id, onDeleted }) {
     <Async state={state}>{(p) => {
       const owner = user.role === 'ADMIN' || p.createdById === user.id;
       return (
-        <div className="mt-4 space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <div className="mt-4 space-y-3 border-t border-theme pt-4">
           <h3 className="font-semibold">Members</h3>
           {p.members.map((m) => (
             <div key={m.id} className="flex justify-between text-sm"><span>{m.name} ({m.email})</span>
@@ -87,7 +87,7 @@ function Manage({ id, onDeleted }) {
           ))}
           {owner && <form onSubmit={add('members', 'Member added')} className="flex gap-2"><input className="input" name="email" type="email" placeholder="Registered user's email *" aria-label="Member email" required /><button className="btn">Add member</button></form>}
           <h3 className="font-semibold">Test suites</h3>
-          {p.suites.length === 0 && <p className="text-sm text-slate-500">No suites yet.</p>}
+          {p.suites.length === 0 && <p className="text-sm text-2">No suites yet.</p>}
           {p.suites.map((s) => (
             <div key={s.id} className="flex justify-between text-sm"><span>{s.name} ({s._count.testCases} cases)</span>
               <button className="btn-danger" onClick={async () => (await confirm(`Delete suite "${s.name}"? Its test cases are kept.`)) && act(`/projects/${id}/suites/${s.id}`, { method: 'DELETE' }, 'Suite deleted')}>Delete</button></div>

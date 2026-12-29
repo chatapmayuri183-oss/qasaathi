@@ -63,7 +63,7 @@ export default function Bugs() {
               <tbody>{d.items.map((b) => (
                 <tr key={b.id}>
                   <td className="td whitespace-nowrap font-mono text-xs">{b.code}</td>
-                  <td className="td"><button className="text-left text-indigo-600 underline dark:text-indigo-400" onClick={() => setOpen(b.id)}>{b.title}</button></td>
+                  <td className="td"><button className="text-left link" onClick={() => setOpen(b.id)}>{b.title}</button></td>
                   <td className="td"><Badge value={b.severity} /></td><td className="td"><Badge value={b.priority} /></td>
                   <td className="td"><Badge value={b.status} /></td><td className="td">{b.assignee?.name || '—'}</td>
                 </tr>
@@ -120,7 +120,7 @@ function BugDetail({ path, members, readOnly, onClose }) {
         <div className="space-y-3 text-sm">
           <p className="font-semibold">{b.code} — {b.title}</p>
           <div className="flex flex-wrap gap-2"><Badge value={b.status} /><Badge value={b.severity} /><Badge value={b.priority} /></div>
-          <p className="text-slate-500">Reported by {b.createdBy.name}{b.testCase && ` · from ${b.testCase.code}`}</p>
+          <p className="text-2">Reported by {b.createdBy.name}{b.testCase && ` · from ${b.testCase.code}`}</p>
           {[['Description', b.description], ['Steps to reproduce', b.steps], ['Expected', b.expectedResult], ['Actual', b.actualResult]]
             .filter(([, v]) => v).map(([k, v]) => <div key={k}><b>{k}</b><p className="whitespace-pre-wrap">{v}</p></div>)}
           {!readOnly && <>
@@ -131,7 +131,7 @@ function BugDetail({ path, members, readOnly, onClose }) {
           </>}
           <Attachments path={path} bug={b} readOnly={readOnly} onChange={state.reload} />
           <h3 className="font-semibold">Comments</h3>
-          {b.comments.length === 0 && <p className="text-slate-500">No comments yet.</p>}
+          {b.comments.length === 0 && <p className="text-2">No comments yet.</p>}
           {b.comments.map((c) => <p key={c.id}><b>{c.author.name}:</b> {c.body}</p>)}
           {!readOnly && <>
             <form onSubmit={comment} className="flex gap-2"><input className="input" name="body" aria-label="Comment" placeholder="Add a comment *" required /><button className="btn">Comment</button></form>
@@ -169,22 +169,22 @@ function Attachments({ path, bug, readOnly, onChange }) {
       {bug.attachments.length > 0 && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="attachments">
           {bug.attachments.map((a) => (
-            <figure key={a.id} className="rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-800">
+            <figure key={a.id} className="tile text-xs">
               {a.mimeType.startsWith('image/')
                 ? <a href={`/api${path}/attachments/${a.id}`} target="_blank" rel="noreferrer"><img src={`/api${path}/attachments/${a.id}`} alt={a.fileName} className="h-24 w-full rounded object-cover" /></a>
-                : <div className="flex h-24 items-center justify-center rounded bg-slate-100 dark:bg-slate-800"><FileText size={32} /></div>}
+                : <div className="flex h-24 items-center justify-center rounded-lg surface-2 text-brand"><FileText size={32} /></div>}
               <figcaption className="mt-1 truncate" title={a.fileName}>{a.fileName}</figcaption>
-              <p className="text-slate-500">{fmtSize(a.size)} · {a.uploadedBy.name}</p>
+              <p className="text-2">{fmtSize(a.size)} · {a.uploadedBy.name}</p>
               <div className="mt-1 flex gap-1">
-                <a className="btn !px-2 !py-1" href={`/api${path}/attachments/${a.id}?download=1`} download={a.fileName} aria-label={`Download ${a.fileName}`}><Download size={12} /></a>
-                {!readOnly && <button className="btn-danger !px-2 !py-1" onClick={() => remove(a)} aria-label={`Delete ${a.fileName}`}><Trash2 size={12} /></button>}
+                <a className="btn btn-sm !px-2" href={`/api${path}/attachments/${a.id}?download=1`} download={a.fileName} aria-label={`Download ${a.fileName}`}><Download size={12} /></a>
+                {!readOnly && <button className="btn-danger btn-sm !px-2" onClick={() => remove(a)} aria-label={`Delete ${a.fileName}`}><Trash2 size={12} /></button>}
               </div>
             </figure>
           ))}
         </div>
       )}
       {!readOnly && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-2">
           <label className="btn cursor-pointer"><Paperclip size={14} />{busy ? 'Uploading…' : 'Attach files'}
             <input type="file" multiple className="sr-only" disabled={busy} aria-label="Attach files"
               accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,.txt,.log,.csv,.json,.md,.har,.xml"

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Compass, KeyRound, Lightbulb, Search, ShieldCheck, Users } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { PageHeader } from '../components/ui.jsx';
+import { PageHeader, IconChip } from '../components/ui.jsx';
 import { navItem } from '../lib/nav.js';
 
 /** Inline link to a page of the app, styled in that module's colour. */
@@ -13,7 +13,7 @@ const L = ({ to, children }) => {
 
 const MODULES = [
   { to: '/', summary: 'Your starting point: live totals, charts and recent activity across every project you can see.',
-    steps: [<>See totals for projects, test cases, passed, failed, blocked and open bugs.</>, <>The pass rate bar shows how executed tests are doing.</>,
+    steps: [<>See totals for projects, test cases, passed, failed, blocked and open bugs.</>, <>The pass rate ring shows how executed tests are doing.</>,
       <>Charts show the latest status of every test case and open bugs by severity.</>, <>Use <b>Jump to</b> to open the most used modules in one click.</>] },
   { to: '/projects', summary: 'Everything lives inside a project. The project key becomes the prefix of every ID, like SHOP-TC-001.',
     steps: [<>Create a project with a name and a short key.</>, <>Use <b>Manage</b> to add members by email and to create test suites.</>,
@@ -107,15 +107,14 @@ export default function Docs() {
         <div className="min-w-0 space-y-5">
           <label className="relative block">
             <span className="sr-only">Search the documentation</span>
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-2" />
             <input className="input !pl-9" type="search" placeholder="Search the documentation, e.g. traceability, k6, export" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
 
           {!term && (
             <section className="card relative overflow-hidden">
-              <span className="absolute inset-x-0 top-0 h-1" style={{ background: 'linear-gradient(90deg, var(--brand), var(--teal))' }} aria-hidden="true" />
               <h2 className="mb-1 flex items-center gap-2 text-[19px] font-semibold"><Compass size={20} className="text-brand" />Getting started</h2>
-              <p className="mb-3 text-sm text-slate-500">The typical testing flow, from requirement to report.</p>
+              <p className="mb-3 text-sm text-2">The typical testing flow, from requirement to report.</p>
               <ol className="space-y-2.5 text-sm">
                 {START.map((s, i) => (
                   <li key={i} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold" style={{ background: 'var(--brand-soft)', color: 'var(--nav-active-text)' }}>{i + 1}</span><span className="pt-0.5">{s}</span></li>
@@ -124,17 +123,17 @@ export default function Docs() {
             </section>
           )}
 
-          {shown.length === 0 && <div className="card py-8 text-center text-sm text-slate-500">Nothing matches “{q}”.</div>}
+          {shown.length === 0 && <div className="card py-8 text-center text-sm text-2">Nothing matches “{q}”.</div>}
           {shown.map(({ id, item: { to, label: text, icon: Icon, color }, summary, steps }) => (
             <section key={id} id={id} className="card scroll-mt-20">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg" style={{ color, background: `color-mix(in oklab, ${color} 12%, transparent)` }}><Icon size={18} /></span>
+                  <IconChip icon={Icon} color={color} size={38} />
                   <h2 className="text-[17px] font-semibold tracking-tight">{text}</h2>
                 </div>
                 <Link to={to} className="btn !py-1.5">Open {text}<ArrowRight size={14} /></Link>
               </div>
-              <p className="mt-2 text-sm text-slate-500">{summary}</p>
+              <p className="mt-2 text-sm text-2">{summary}</p>
               <ul className="mt-3 space-y-1.5 text-sm">
                 {steps.map((s, i) => <li key={i} className="flex gap-2.5"><span className="mt-2 size-1.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" /><span>{s}</span></li>)}
               </ul>
@@ -145,12 +144,12 @@ export default function Docs() {
             <div className="grid gap-4 lg:grid-cols-2">
               <section className="card">
                 <h2 className="mb-2 flex items-center gap-2 text-[17px] font-semibold"><Users size={18} style={{ color: 'var(--m-admin)' }} />Roles</h2>
-                <dl className="space-y-2 text-sm">{ROLES.map(([r, d]) => <div key={r}><dt className="font-medium">{r}</dt><dd className="text-slate-500">{d}</dd></div>)}</dl>
+                <dl className="space-y-2 text-sm">{ROLES.map(([r, d]) => <div key={r}><dt className="font-medium">{r}</dt><dd className="text-2">{d}</dd></div>)}</dl>
               </section>
               <section className="card space-y-3 text-sm">
                 <h2 className="flex items-center gap-2 text-[17px] font-semibold"><Lightbulb size={18} style={{ color: 'var(--warning)' }} />Good to know</h2>
-                <p className="flex gap-2"><KeyRound size={16} className="mt-0.5 shrink-0 text-slate-400" />Forgot your password? Use <b>Forgot password?</b> on the login page; links work once and expire after 1 hour.</p>
-                <p className="flex gap-2"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-slate-400" />Projects are private to their members. Other people’s projects never appear for you.</p>
+                <p className="flex gap-2"><KeyRound size={16} className="mt-0.5 shrink-0 text-2" />Forgot your password? Use <b>Forgot password?</b> on the login page; links work once and expire after 1 hour.</p>
+                <p className="flex gap-2"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-2" />Projects are private to their members. Other people’s projects never appear for you.</p>
                 <p>Appearance: switch Light, Dark or System from the sun or moon icon in the top bar, or on <L to="/settings" />.</p>
                 <p>Developers: the full REST API is on <L to="/api-docs" />.</p>
               </section>
@@ -160,7 +159,7 @@ export default function Docs() {
 
         <aside className="hidden xl:block" aria-label="On this page">
           <div className="sticky top-20 space-y-1">
-            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">On this page</p>
+            <p className="group-label mb-2 px-2">On this page</p>
             {modules.map(({ id, item: { label: text, icon: Icon, color } }) => (
               <a key={id} href={`#${id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-2 hover:bg-[var(--nav-hover)] hover:text-[color:var(--text)]">
                 <Icon size={14} style={{ color }} />{text}

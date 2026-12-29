@@ -44,14 +44,14 @@ export default function Documents() {
         <ModuleTitle className="mr-auto">Documents</ModuleTitle>
         <button className="btn" onClick={() => navigate('/ai-assistant', { state: { mode: 'documents' } })}><MessageSquareText size={16} />Ask your documents</button>
       </div>
-      <p className="text-sm text-slate-500">Upload requirement specs, user stories or test plans. TestPilot reads them, splits them into searchable chunks, and the AI assistant answers questions with citations, extracts requirements, or uses them to generate test cases.</p>
+      <p className="text-sm text-2">Upload requirement specs, user stories or test plans. TestPilot reads them, splits them into searchable chunks, and the AI assistant answers questions with citations, extracts requirements, or uses them to generate test cases.</p>
 
       {!readOnly && (
-        <label className={`card flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed py-8 text-center text-sm ${busy ? 'opacity-60' : 'hover:border-indigo-400'}`}
+        <label className={`card flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed py-8 text-center text-sm ${busy ? 'opacity-60' : 'hover:border-[var(--brand)] hover:bg-[var(--card-hover)]'}`}
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); send([...e.dataTransfer.files]); }}>
-          <Upload size={28} />
+          <span className="chip size-14" style={{ '--chip': 'var(--m-documents)' }}><Upload size={26} /></span>
           <span className="font-medium">{busy ? 'Reading documents…' : 'Drop files here or click to upload'}</span>
-          <span className="text-slate-500">PDF, Word (.docx), text (.txt) or Markdown (.md) · up to 10 MB each</span>
+          <span className="text-2">PDF, Word (.docx), text (.txt) or Markdown (.md) · up to 10 MB each</span>
           <input type="file" multiple className="sr-only" disabled={busy} aria-label="Upload documents" accept=".pdf,.docx,.txt,.md,.markdown"
             onChange={(e) => { send([...e.target.files]); e.target.value = ''; }} />
         </label>
@@ -59,29 +59,29 @@ export default function Documents() {
 
       <Async state={docs}>{({ documents, embeddings }) => (
         <>
-          <p className="text-xs text-slate-500" data-testid="search-mode">
+          <p className="text-xs text-2" data-testid="search-mode">
             Search: {embeddings.provider ? `hybrid (keywords + ${embeddings.model} embeddings)` : 'keyword ranking (BM25). Set EMBEDDINGS_PROVIDER for semantic search.'}
           </p>
-          {documents.length === 0 ? <div className="card text-center text-sm text-slate-500">No documents yet.</div> : (
+          {documents.length === 0 ? <div className="card text-center text-sm text-2">No documents yet.</div> : (
             <div className="card overflow-x-auto !p-0">
               <table className="w-full">
                 <thead><tr>{['Document', 'Status', 'Pages', 'Chunks', 'Size', 'Uploaded', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
                 <tbody>{documents.map((d) => (
                   <tr key={d.id}>
                     <td className="td"><span className="flex items-center gap-2"><FileText size={16} />{d.name}</span>
-                      {d.error && <span className="block text-xs text-red-600">{d.error}</span>}
-                      {d.embeddingError && <span className="block text-xs text-amber-700">{d.embeddingError}</span>}</td>
+                      {d.error && <span className="block text-xs text-fail">{d.error}</span>}
+                      {d.embeddingError && <span className="block text-xs text-warn">{d.embeddingError}</span>}</td>
                     <td className="td"><Badge value={d.status === 'READY' ? 'PASSED' : 'FAILED'} /></td>
                     <td className="td">{d.pages || '—'}</td>
                     <td className="td">{d.chunkCount}</td>
                     <td className="td whitespace-nowrap">{size(d.size)}</td>
                     <td className="td whitespace-nowrap text-xs">{d.uploadedBy.name}<br />{new Date(d.createdAt).toLocaleDateString()}</td>
                     <td className="td"><div className="flex flex-wrap gap-1">
-                      {d.status === 'READY' && <button className="btn" onClick={() => setViewing(d)}>View</button>}
-                      {d.status === 'READY' && <button className="btn" onClick={() => navigate('/ai-assistant', { state: { mode: 'documents', documentIds: [d.id] } })}>Ask</button>}
-                      {d.status === 'READY' && !readOnly && <button className="btn" onClick={() => setExtracting(d)}><ListChecks size={14} />Requirements</button>}
-                      <a className="btn" href={`/api${base}/${d.id}/download`} download>Download</a>
-                      {!readOnly && <button className="btn-danger" onClick={() => remove(d)}>Delete</button>}
+                      {d.status === 'READY' && <button className="btn btn-sm" onClick={() => setViewing(d)}>View</button>}
+                      {d.status === 'READY' && <button className="btn btn-sm" onClick={() => navigate('/ai-assistant', { state: { mode: 'documents', documentIds: [d.id] } })}>Ask</button>}
+                      {d.status === 'READY' && !readOnly && <button className="btn btn-sm" onClick={() => setExtracting(d)}><ListChecks size={14} />Requirements</button>}
+                      <a className="btn btn-sm" href={`/api${base}/${d.id}/download`} download>Download</a>
+                      {!readOnly && <button className="btn-danger btn-sm" onClick={() => remove(d)}>Delete</button>}
                     </div></td>
                   </tr>
                 ))}</tbody>
@@ -93,15 +93,15 @@ export default function Documents() {
 
       <section className="card space-y-2">
         <h2 className="font-semibold">Search inside documents</h2>
-        <p className="text-xs text-slate-500">See exactly which passages the assistant would use for a question — handy for testing retrieval quality.</p>
+        <p className="text-xs text-2">See exactly which passages the assistant would use for a question — handy for testing retrieval quality.</p>
         <form onSubmit={search} className="flex gap-2">
           <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. account lockout after failed attempts *" aria-label="Search documents" required />
           <button className="btn-primary"><Search size={16} />Search</button>
         </form>
-        {found && (found.results.length === 0 ? <p className="text-sm text-slate-500">No passage matches. Searched {found.searched} chunks.</p> : (
+        {found && (found.results.length === 0 ? <p className="text-sm text-2">No passage matches. Searched {found.searched} chunks.</p> : (
           <ol className="space-y-2 text-sm" data-testid="search-results">{found.results.map((r, i) => (
-            <li key={r.id} className="rounded-lg border border-slate-200 p-2 dark:border-slate-800">
-              <p className="text-xs text-slate-500">[{i + 1}] <b>{r.documentName}</b>{r.page ? ` · page ${r.page}` : ''}{r.heading ? ` · ${r.heading}` : ''} · score {r.score} ({r.method})</p>
+            <li key={r.id} className="tile">
+              <p className="text-xs text-2">[{i + 1}] <b>{r.documentName}</b>{r.page ? ` · page ${r.page}` : ''}{r.heading ? ` · ${r.heading}` : ''} · score {r.score} ({r.method})</p>
               <p className="whitespace-pre-wrap">{r.text.length > 500 ? `${r.text.slice(0, 500)}…` : r.text}</p>
             </li>
           ))}</ol>
@@ -120,10 +120,10 @@ function ViewChunks({ base, doc, onClose }) {
     <Modal title={doc.name} onClose={onClose}>
       <Async state={state}>{(d) => (
         <div className="max-h-[65vh] space-y-2 overflow-y-auto text-sm">
-          <p className="text-xs text-slate-500">{d.chunkCount} chunks · {d.characters.toLocaleString()} characters{d.embeddingModel ? ` · embedded with ${d.embeddingModel}` : ''}</p>
+          <p className="text-xs text-2">{d.chunkCount} chunks · {d.characters.toLocaleString()} characters{d.embeddingModel ? ` · embedded with ${d.embeddingModel}` : ''}</p>
           {d.chunks.map((c) => (
-            <div key={c.index} className="rounded-lg border border-slate-200 p-2 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Chunk {c.index + 1}{c.page ? ` · page ${c.page}` : ''}{c.heading ? ` · ${c.heading}` : ''}</p>
+            <div key={c.index} className="tile">
+              <p className="text-xs text-2">Chunk {c.index + 1}{c.page ? ` · page ${c.page}` : ''}{c.heading ? ` · ${c.heading}` : ''}</p>
               <p className="whitespace-pre-wrap">{c.text}</p>
             </div>
           ))}
@@ -163,17 +163,17 @@ function ExtractRequirements({ base, projectId, doc, onClose }) {
       )}
       {state.data && (
         <div className="space-y-3 text-sm">
-          {state.data.truncated && <p className="text-amber-700">The document is long, so only its first part was read.</p>}
+          {state.data.truncated && <p className="text-warn">The document is long, so only its first part was read.</p>}
           <div className="max-h-[55vh] space-y-2 overflow-y-auto" data-testid="extracted">
             {state.data.requirements.map((r, i) => (
-              <label key={i} className={`flex gap-2 rounded-lg border border-slate-200 p-2 dark:border-slate-800 ${chosen.has(i) ? '' : 'opacity-50'}`}>
+              <label key={i} className={`flex gap-2 tile ${chosen.has(i) ? '' : 'opacity-50'}`}>
                 <input type="checkbox" checked={chosen.has(i)} onChange={() => toggle(i)} aria-label={`Keep ${r.title}`} />
-                <span><b>{r.title}</b> <Badge value={r.priority} /> <span className="text-xs text-slate-500">{r.module}</span>
-                  {r.acceptanceCriteria && <span className="block whitespace-pre-wrap text-xs text-slate-500">{r.acceptanceCriteria}</span>}</span>
+                <span><b>{r.title}</b> <Badge value={r.priority} /> <span className="text-xs text-2">{r.module}</span>
+                  {r.acceptanceCriteria && <span className="block whitespace-pre-wrap text-xs text-2">{r.acceptanceCriteria}</span>}</span>
               </label>
             ))}
           </div>
-          <div className="flex justify-between"><span className="text-xs text-slate-500">{state.data.provider} · {state.data.model}</span>
+          <div className="flex justify-between"><span className="text-xs text-2">{state.data.provider} · {state.data.model}</span>
             <button className="btn-primary" disabled={!chosen.size} onClick={save}>Add {chosen.size} to Requirements</button></div>
         </div>
       )}

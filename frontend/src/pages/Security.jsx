@@ -6,11 +6,11 @@ import { useUi, ModuleTitle } from '../components/ui.jsx';
 
 const TABS = [['self', 'Self-assessment'], ['headers', 'Header checker'], ['sqli', 'SQL injection lab'], ['xss', 'XSS lab'], ['rate', 'Rate limits'], ['payloads', 'Payload library']];
 const STATUS = {
-  pass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300', fail: 'bg-red-600 text-white',
-  warn: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300', info: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  skipped: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  pass: 'tone-pass', fail: 'tone-fail',
+  warn: 'tone-warn', info: 'tone-info',
+  skipped: 'tone-neutral',
 };
-const Pill = ({ s }) => <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${STATUS[s]}`}>{s === 'warn' ? 'Warning' : s[0].toUpperCase() + s.slice(1)}</span>;
+const Pill = ({ s }) => <span className={`tag ${STATUS[s]}`}>{s === 'warn' ? 'Warning' : s[0].toUpperCase() + s.slice(1)}</span>;
 
 function useRun() {
   const { toast } = useUi();
@@ -27,9 +27,9 @@ export default function Security() {
   return (
     <div className="space-y-4">
       <ModuleTitle>Security Testing Lab</ModuleTitle>
-      <p className="text-sm text-slate-500">Attack demos run only against the built-in sandbox, which uses a throw-away database and an isolated page. Bursts of requests go only to the sandbox or to hosts an administrator approved. Never test systems you don't own.</p>
-      <div className="flex flex-wrap gap-1" role="tablist">
-        {TABS.map(([id, text]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'btn-primary' : 'btn'} onClick={() => setTab(id)}>{text}</button>)}
+      <p className="text-sm text-2">Attack demos run only against the built-in sandbox, which uses a throw-away database and an isolated page. Bursts of requests go only to the sandbox or to hosts an administrator approved. Never test systems you don't own.</p>
+      <div className="seg-group" role="tablist">
+        {TABS.map(([id, text]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'seg-on' : 'seg'} onClick={() => setTab(id)}>{text}</button>)}
       </div>
       {tab === 'self' && <SelfCheck />}
       {tab === 'headers' && <Headers />}
@@ -66,7 +66,7 @@ function SelfCheck() {
 function Headers() {
   const [url, setUrl] = useState('https://example.com');
   const [{ busy, data }, run] = useRun();
-  const color = { A: 'bg-emerald-600', B: 'bg-lime-600', C: 'bg-amber-500', D: 'bg-orange-600', F: 'bg-red-600' };
+  const color = { A: 'tone-pass', B: 'tone-pass', C: 'tone-warn', D: 'tone-warn', F: 'tone-fail' };
   return (
     <section className="card space-y-3">
       <p className="text-sm">Checks the HTTP security headers and cookie flags of any public website with one normal request (the same as opening it in a browser).</p>
@@ -77,8 +77,8 @@ function Headers() {
       {data && (
         <>
           <div className="flex items-center gap-4">
-            <span className={`flex h-16 w-16 items-center justify-center rounded-xl text-3xl font-bold text-white ${color[data.grade]}`} data-testid="grade">{data.grade}</span>
-            <div><p className="font-semibold">Score {data.score}/100</p><p className="break-all text-xs text-slate-500">{data.url} · HTTP {data.status}</p></div>
+            <span className={`tag h-16 w-16 justify-center !rounded-2xl font-display !text-3xl !font-semibold ${color[data.grade]}`} data-testid="grade">{data.grade}</span>
+            <div><p className="font-semibold">Score {data.score}/100</p><p className="break-all text-xs text-2">{data.url} · HTTP {data.status}</p></div>
           </div>
           <div className="overflow-x-auto"><table className="w-full">
             <thead><tr>{['Check', 'Result', 'Details', 'How to fix'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
@@ -95,8 +95,8 @@ function Headers() {
 
 function ModeSwitch({ mode, setMode, options }) {
   return (
-    <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Sandbox mode">
-      {options.map(([id, text]) => <button key={id} type="button" role="radio" aria-checked={mode === id} className={mode === id ? 'btn-primary' : 'btn'} onClick={() => setMode(id)}>{text}</button>)}
+    <div className="seg-group" role="radiogroup" aria-label="Sandbox mode">
+      {options.map(([id, text]) => <button key={id} type="button" role="radio" aria-checked={mode === id} className={mode === id ? 'seg-on' : 'seg'} onClick={() => setMode(id)}>{text}</button>)}
     </div>
   );
 }
@@ -120,7 +120,7 @@ function Sqli() {
           <input className="input font-mono" aria-label="Sandbox password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           <button className="btn-primary" disabled={login.busy}>Log in</button>
         </form>
-        {login.data && <SqlResult r={login.data} extra={login.data.loggedInAs ? <p className="font-semibold text-red-600" data-testid="sqli-login">Logged in as {login.data.loggedInAs}{mode === 'vulnerable' && form.password !== 'S3cr3t!Admin' ? ' — without knowing the password!' : ''}</p> : <p className="font-semibold text-emerald-700" data-testid="sqli-login">Login refused</p>} />}
+        {login.data && <SqlResult r={login.data} extra={login.data.loggedInAs ? <p className="font-semibold text-fail" data-testid="sqli-login">Logged in as {login.data.loggedInAs}{mode === 'vulnerable' && form.password !== 'S3cr3t!Admin' ? ' — without knowing the password!' : ''}</p> : <p className="font-semibold text-pass" data-testid="sqli-login">Login refused</p>} />}
       </section>
       <section className="card space-y-2">
         <h2 className="font-semibold">Data leak through search (UNION)</h2>
@@ -138,12 +138,12 @@ function SqlResult({ r, extra }) {
   return (
     <div className="space-y-2 text-sm">
       {extra}
-      <p className="text-xs text-slate-500">Query the database ran:</p>
-      <pre className="overflow-x-auto rounded-lg bg-slate-100 p-2 text-xs dark:bg-slate-950">{r.query}{r.params ? `\nparameters: ${JSON.stringify(r.params)}` : ''}</pre>
-      {r.error && <p className="text-red-600">{r.error} <span className="text-xs text-slate-500">(error messages like this also leak information)</span></p>}
+      <p className="text-xs text-2">Query the database ran:</p>
+      <pre className="code-block">{r.query}{r.params ? `\nparameters: ${JSON.stringify(r.params)}` : ''}</pre>
+      {r.error && <p className="text-fail">{r.error} <span className="text-xs text-2">(error messages like this also leak information)</span></p>}
       {r.rows.length > 0 && <table className="w-full" data-testid="sqli-rows"><thead><tr>{Object.keys(r.rows[0]).map((k) => <th key={k} className="th">{k}</th>)}</tr></thead>
         <tbody>{r.rows.map((row, i) => <tr key={i}>{Object.values(row).map((v, j) => <td key={j} className="td font-mono text-xs">{String(v)}</td>)}</tr>)}</tbody></table>}
-      {!r.rows.length && !r.error && <p className="text-xs text-slate-500">No rows returned.</p>}
+      {!r.rows.length && !r.error && <p className="text-xs text-2">No rows returned.</p>}
     </div>
   );
 }
@@ -170,10 +170,10 @@ function Xss() {
       </form>
       {src && (
         <>
-          <p className={`font-semibold ${fired ? 'text-red-600' : 'text-emerald-700'}`} data-testid="xss-result" role="status">
+          <p className={`font-semibold ${fired ? 'text-fail' : 'text-pass'}`} data-testid="xss-result" role="status">
             {fired ? 'Script executed: this page is vulnerable to XSS.' : 'No script ran (yet). Escaping or CSP stopped it.'}
           </p>
-          <iframe ref={frame} title="Sandbox shop search page" src={src} sandbox="allow-scripts" className="h-40 w-full rounded-lg border border-slate-300 bg-white dark:border-slate-700" />
+          <iframe ref={frame} title="Sandbox shop search page" src={src} sandbox="allow-scripts" className="h-40 w-full rounded-lg border border-theme bg-white" />
         </>
       )}
     </section>
@@ -196,8 +196,8 @@ function RateLimit() {
       {data && (
         <>
           <p className="font-semibold" data-testid="rate-result">{data.limited ? `Rate limit kicked in at request ${data.firstLimitedAt}${data.retryAfter ? ` (Retry-After: ${data.retryAfter}s)` : ''}.` : 'No rate limiting detected for this burst.'}</p>
-          <p className="text-xs text-slate-500">Status codes: {Object.entries(data.statuses).map(([k, v]) => `${k} × ${v}`).join(', ')}</p>
-          <div className="flex flex-wrap gap-1">{data.results.map((r, i) => <span key={i} title={`${r.ms} ms`} className={`rounded px-1.5 py-0.5 font-mono text-xs ${r.status === 429 ? 'bg-red-600 text-white' : r.status < 400 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{i + 1}:{r.status}</span>)}</div>
+          <p className="text-xs text-2">Status codes: {Object.entries(data.statuses).map(([k, v]) => `${k} × ${v}`).join(', ')}</p>
+          <div className="flex flex-wrap gap-1">{data.results.map((r, i) => <span key={i} title={`${r.ms} ms`} className={`tag !rounded-md !px-1.5 font-mono ${r.status === 429 ? 'tone-fail' : r.status < 400 ? 'tone-pass' : 'tone-warn'}`}>{i + 1}:{r.status}</span>)}</div>
         </>
       )}
     </section>
@@ -221,8 +221,8 @@ function Payloads() {
         <div key={group}><h2 className="mb-1 font-semibold">{group}</h2>
           <ul className="space-y-1">{items.map((p) => (
             <li key={p} className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-slate-100 px-2 py-1 text-xs dark:bg-slate-950" title={p}>{p === '' ? '(empty string)' : p.replace('\u0000', '\\u0000')}</code>
-              <button className="btn !px-2 !py-1" aria-label={`Copy ${group} payload`} onClick={async () => { await copyToClipboard({ text: p }); toast('Copied'); }}><Copy size={12} /></button>
+              <code className="flex-1 truncate px-2 py-1 text-xs" title={p}>{p === '' ? '(empty string)' : p.replace('\u0000', '\\u0000')}</code>
+              <button className="btn btn-sm !px-2" aria-label={`Copy ${group} payload`} onClick={async () => { await copyToClipboard({ text: p }); toast('Copied'); }}><Copy size={12} /></button>
             </li>
           ))}</ul>
         </div>

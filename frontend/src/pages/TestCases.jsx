@@ -83,19 +83,19 @@ export default function TestCases() {
               <tbody>{d.items.map((tc) => (
                 <tr key={tc.id}>
                   <td className="td whitespace-nowrap font-mono text-xs">{tc.code}</td>
-                  <td className="td">{tc.title}<span className="block text-xs text-slate-500">{tc.module}</span></td>
+                  <td className="td">{tc.title}<span className="block text-xs text-2">{tc.module}</span></td>
                   <td className="td">{label(tc.type)}</td>
                   <td className="td"><Badge value={tc.priority} /></td>
                   <td className="td"><Badge value={tc.status} /></td>
                   <td className="td">
                     {!readOnly ? (
                       <div className="flex gap-1">
-                        <button className="btn-primary" onClick={() => setRunning(tc.id)}>Run</button>
-                        <button className="btn" onClick={() => setEditing(tc)}>Edit</button>
-                        <button className="btn" onClick={() => act(() => api(`${base}/testcases/${tc.id}/duplicate`, { method: 'POST' }), 'Duplicated')}>Copy</button>
-                        <button className="btn-danger" onClick={async () => (await confirm(`Delete ${tc.code}?`)) && act(() => api(`${base}/testcases/${tc.id}`, { method: 'DELETE' }), 'Deleted')}>Delete</button>
+                        <button className="btn-soft btn-sm" onClick={() => setRunning(tc.id)}>Run</button>
+                        <button className="btn btn-sm" onClick={() => setEditing(tc)}>Edit</button>
+                        <button className="btn btn-sm" onClick={() => act(() => api(`${base}/testcases/${tc.id}/duplicate`, { method: 'POST' }), 'Duplicated')}>Copy</button>
+                        <button className="btn-danger btn-sm" onClick={async () => (await confirm(`Delete ${tc.code}?`)) && act(() => api(`${base}/testcases/${tc.id}`, { method: 'DELETE' }), 'Deleted')}>Delete</button>
                       </div>
-                    ) : <button className="btn" onClick={() => setRunning(tc.id)}>View</button>}
+                    ) : <button className="btn btn-sm" onClick={() => setRunning(tc.id)}>View</button>}
                   </td>
                 </tr>
               ))}</tbody>
@@ -115,7 +115,7 @@ export default function TestCases() {
                   {(projects.data || [project]).filter((p) => p.id === project.id || p.status !== 'ARCHIVED').map((p) => <option key={p.id} value={p.id}>{p.key} — {p.name}</option>)}
                 </select>
               )}
-              <span className="mt-1 block text-xs text-slate-500">The test case, its ID ({(editing.id ? project : target).key}-TC-…), suite and requirement link all belong to this project only.</span>
+              <span className="mt-1 block text-xs text-2">The test case, its ID ({(editing.id ? project : target).key}-TC-…), suite and requirement link all belong to this project only.</span>
             </label>
             <div className="sm:col-span-2"><Field name="title" label="Title" required minLength={3} defaultValue={editing.title} /></div>
             <Field name="module" label="Module" defaultValue={editing.module} />
@@ -181,7 +181,7 @@ function Execute({ base, id, onClose, readOnly }) {
             </div>
           </>}
           <h3 className="pt-2 font-semibold">Execution history</h3>
-          {tc.executions.length === 0 && <p className="text-slate-500">Not executed yet.</p>}
+          {tc.executions.length === 0 && <p className="text-2">Not executed yet.</p>}
           {tc.executions.map((x) => (
             <p key={x.id} className="flex gap-2"><Badge value={x.status} /><span>{x.executedBy.name} · {new Date(x.executedAt).toLocaleString()} {x.actualResult && `· ${x.actualResult}`}</span></p>
           ))}
