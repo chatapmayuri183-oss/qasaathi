@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../App.jsx';
+import { useOpenOnArrival } from '../lib/arrival.js';
 import { api, label } from '../lib/api.js';
 import { Async, Badge, Field, Modal, Pager, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
@@ -22,6 +23,7 @@ export default function TestCases() {
   const detail = useLoad(base);
   const [editing, setEditing] = useState(null);
   const [running, setRunning] = useState(null);
+  useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "Add test case" on the dashboard
   const set = (patch) => setQuery((q) => ({ ...q, page: 1, ...patch }));
   const suites = detail.data?.suites.map((s) => ({ value: s.id, label: s.name })) || [];
   const targetSuites = (editing?.id ? detail : targetDetail).data?.suites.map((s) => ({ value: s.id, label: s.name })) || [];

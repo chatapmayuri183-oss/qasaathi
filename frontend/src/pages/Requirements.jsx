@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { useApp } from '../App.jsx';
+import { useOpenOnArrival } from '../lib/arrival.js';
 import { api, label } from '../lib/api.js';
 import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
@@ -23,6 +24,7 @@ export default function Requirements() {
   const navigate = useNavigate();
   const base = `/projects/${project.id}/requirements`;
   const [tab, setTab] = useState('list');
+  useOpenOnArrival('tab', (t) => { if (t === 'rtm') setTab(t); }); // "Check coverage" on the dashboard
   const [query, setQuery] = useState({ search: '', status: '', priority: '' });
   const list = useLoad(`${base}?${new URLSearchParams(Object.entries(query).filter(([, v]) => v))}`);
   const rtm = useLoad(`${base}/rtm`);

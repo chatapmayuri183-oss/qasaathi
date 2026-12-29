@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Play, Plus, Sparkles, Webhook, XCircle, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Plus, Sparkles, XCircle, Zap } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { FlightBanner } from '../components/FlightArt.jsx';
 import { Async, CardTitle, EmptyState, IconChip, useLoad } from '../components/ui.jsx';
@@ -16,13 +16,13 @@ const STATS = [
   ['Open bugs', 'openBugs', Bug, 'var(--m-bugs)'],
 ];
 const STATUS_KEYS = ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'];
+// Each action opens the form or tab it names. A tile that only opens a page would repeat the sidebar.
+// "write" actions are hidden from viewers, who cannot use them.
 const ACTIONS = [
-  ['/projects', 'New project', 'Create a testing project', Plus, 'var(--m-projects)'],
-  ['/test-cases', 'Add test case', 'Write or import test cases', ClipboardCheck, 'var(--st-passed)'],
-  ['/api-testing', 'Test an API', 'Send a request with checks', Webhook, 'var(--m-api)'],
-  ['/automation', 'Run automation', 'Playwright scripts and reports', Play, 'var(--m-automation)'],
-  ['/ai-assistant', 'Ask the AI', 'Generate tests and documents', Sparkles, 'var(--m-ai)'],
-  ['/requirements', 'Check coverage', 'Traceability matrix', ClipboardList, 'var(--m-requirements)'],
+  { to: '/test-cases', state: { create: true }, title: 'Add test case', hint: 'Opens the new test case form', icon: ClipboardCheck, color: 'var(--st-passed)', write: true },
+  { to: '/bugs', state: { draft: {} }, title: 'Report a bug', hint: 'Opens the bug report form', icon: Bug, color: 'var(--m-bugs)', write: true },
+  { to: '/ai-assistant', state: { mode: 'chat' }, title: 'Ask the AI', hint: 'Starts a question about testing', icon: Sparkles, color: 'var(--m-ai)', write: true },
+  { to: '/requirements', state: { tab: 'rtm' }, title: 'Check coverage', hint: 'Opens the traceability matrix', icon: ClipboardList, color: 'var(--m-requirements)' },
 ];
 
 function Distribution({ statuses }) {
@@ -104,7 +104,7 @@ export default function Dashboard() {
           <div className="max-w-md">
             <h1 className="page-title !text-[28px] !leading-9 !text-white">Dashboard</h1>
             <p className="mt-1 text-[15px] text-white/90">Welcome back, {user.name.split(' ')[0]}! Here’s your testing overview.</p>
-            {!readOnly && <Link to="/projects" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]"><Plus size={16} />New project</Link>}
+            {!readOnly && <Link to="/projects" state={{ create: true }} className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]"><Plus size={16} />New project</Link>}
           </div>
           {state.data && <PassRate statuses={state.data.statuses} />}
         </div>
@@ -148,9 +148,9 @@ export default function Dashboard() {
             </section>
             <section className="card flex flex-col !p-5 lg:col-span-3">
               <CardTitle icon={Zap}>Quick actions</CardTitle>
-              <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3">
-                {ACTIONS.map(([to, title, hint, Icon, color]) => (
-                  <Link key={to} to={to} className="tile card-hover flex flex-col !p-4">
+              <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
+                {ACTIONS.filter((a) => !a.write || !readOnly).map(({ to, state: linkState, title, hint, icon: Icon, color }) => (
+                  <Link key={to} to={to} state={linkState} className="tile card-hover flex flex-col !p-4">
                     <IconChip icon={Icon} color={color} />
                     <p className="mt-3 text-sm font-semibold text-[color:var(--heading)]">{title}</p>
                     <p className="text-[13px] text-2">{hint}</p>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useOpenOnArrival } from '../lib/arrival.js';
 import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
 import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
@@ -7,6 +8,7 @@ export default function Projects() {
   const { projects, selectProject, readOnly, project } = useApp();
   const { toast } = useUi();
   const [editing, setEditing] = useState(null);
+  useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "New project" on the dashboard
 
   const save = async (e) => {
     const body = formData(e);
