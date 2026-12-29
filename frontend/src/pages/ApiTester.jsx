@@ -170,7 +170,7 @@ export default function ApiTester() {
             <ul className="space-y-1 text-sm">{items.filter((i) => i.collection === collection).map((item) => (
               <li key={item.id} className="flex items-center gap-1">
                 <button className="flex-1 truncate text-left hover:underline" onClick={() => { setReq({ method: item.method, url: item.url, query: item.query, headers: item.headers, body: item.body, assertions: item.assertions, extract: item.extract || [] }); setResponse(null); }}>
-                  <span className="text-xs text-2">{item.collection} · {item.method}</span><br />{item.name}</button>
+                  <span className="text-xs text-2">{item.method}</span><br />{item.name}</button>
                 <button className="btn-ghost btn-sm !px-2 hover:text-[color:var(--danger)]" aria-label={`Delete ${item.name}`} onClick={() => remove(item)}>✕</button>
               </li>
             ))}</ul>
