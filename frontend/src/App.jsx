@@ -1,6 +1,6 @@
 import { Suspense, createContext, lazy, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BookOpen, FolderKanban, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Home, LogOut, Menu, Monitor, Moon, Search, Settings as SettingsIcon, Sun } from 'lucide-react';
+import { Bell, FolderKanban, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Home, LogOut, Menu, Monitor, Moon, Search, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { Logo } from './components/Logo.jsx';
 import { api, label, store } from './lib/api.js';
 import { NAV_ITEMS, navFor, navItem } from './lib/nav.js';
@@ -130,7 +130,8 @@ function Shell({ user, setUser }) {
             <Breadcrumb />
             <span className="ml-auto" />
             <PageSearch role={user.role} />
-            <Link to="/docs" className="btn-ghost" title="Help and documentation" aria-label="Documentation"><CircleHelp size={19} /></Link>
+            <NavLink to="/docs" className="btn-ghost" title="Documentation" aria-label="Documentation"
+              style={({ isActive }) => (isActive ? { background: 'var(--nav-active-bg)', color: 'var(--brand)' } : undefined)}><CircleHelp size={19} /></NavLink>
             <ThemeSwitcher />
             <NotificationBell />
             <UserMenu user={user} onLogout={logout} />
@@ -267,7 +268,6 @@ function UserMenu({ user, onLogout }) {
           </div>
           <div className="py-1">
             <Link role="menuitem" to="/settings" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-[var(--nav-hover)]"><SettingsIcon size={16} />Settings</Link>
-            <Link role="menuitem" to="/docs" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-[var(--nav-hover)]"><BookOpen size={16} />Documentation</Link>
           </div>
           <div className="border-t border-theme pt-1">
             <button role="menuitem" onClick={onLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium hover:bg-[color-mix(in_oklab,var(--danger)_10%,transparent)]" style={{ color: 'var(--danger)' }}>

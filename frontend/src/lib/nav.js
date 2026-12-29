@@ -1,4 +1,4 @@
-// One list of modules, used by the sidebar and by the in-app documentation.
+// One list of pages. Each page has ONE permanent way in: the sidebar (NAV_GROUPS) or the top bar (TOP_BAR_PAGES).
 import {
   LayoutDashboard, FolderKanban, ClipboardList, ClipboardCheck, Bug, Webhook, Bot, Gauge, Sparkles, FileText,
   Database, ShieldCheck, ChartColumn, Users, BookOpen, FileCode2, Settings,
@@ -30,15 +30,19 @@ export const NAV_GROUPS = [
   ] },
   { title: 'Workspace', items: [
     { to: '/users', label: 'User Management', icon: Users, color: 'var(--m-admin)', admin: true },
-    { to: '/docs', label: 'Documentation', icon: BookOpen, color: 'var(--m-documents)' },
     { to: '/api-docs', label: 'API Docs', icon: FileCode2, color: 'var(--m-admin)' },
     { to: '/settings', label: 'Settings', icon: Settings, color: 'var(--m-admin)' },
   ] },
+];
+
+/** Opened from the top bar, so they are not repeated in the sidebar. Search and the documentation still list them. */
+export const TOP_BAR_PAGES = [
+  { to: '/docs', label: 'Documentation', icon: BookOpen, color: 'var(--m-documents)' }, // question mark icon
 ];
 
 export const navFor = (role) => NAV_GROUPS
   .map((g) => ({ ...g, items: g.items.filter((i) => !i.admin || role === 'ADMIN') }))
   .filter((g) => g.items.length);
 
-export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+export const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...TOP_BAR_PAGES];
 export const navItem = (to) => NAV_ITEMS.find((i) => i.to === to);
