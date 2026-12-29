@@ -14,11 +14,20 @@ Flightpath keeps the colours TestPilot already had (soft lavender by day, deep n
 | Buttons, cards, tables, tags, tabs | `frontend/src/styles/components.css` |
 | AI answers (Markdown) | `frontend/src/styles/markdown.css` |
 | React components | `frontend/src/components/ui.jsx`, `FlightArt.jsx` |
+| Logo | `frontend/src/components/Logo.jsx`, files in `frontend/public` |
 | Module icons and colours | `frontend/src/lib/nav.js` |
 | Chart colours | `frontend/src/lib/theme.js` |
 | Automatic checks | `e2e/design-system.spec.js` |
 
 To change a colour for the whole app, change it once in `tokens.css`: the first block is the light theme, `.dark` is the dark theme.
+
+## Logo
+
+A pilot's helmet: the helmet is the "Pilot", the green tick in the visor is the "Test" that passed, the tilted horizon is a release in flight, and the star is the AI.
+
+- Always use `<Logo />` or `<LogoMark size={...} />`. Do not draw the logo by hand in a page.
+- `logo.svg` has the full detail. Below 48 px the component switches to `favicon.svg`, a simpler drawing that stays clear.
+- Do not recolour, stretch or tilt it. The browser tab, phone and home screen icons are in `frontend/public`.
 
 ## Colour
 

@@ -29,6 +29,7 @@ Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Wa
 | 11 | Reports & Analytics | ✅ |
 | 12 | Users & Settings (password reset, notifications) | ✅ |
 | + | Flightpath design system (docs/DESIGN_SYSTEM.md, /design-system) | ✅ |
+| + | Helmet logo in the app, browser tab and phone icons | ✅ |
 | + | API Docs (OpenAPI), CI, deployment config | ✅ |
 
 ## Waiting for input (non-blocking)

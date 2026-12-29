@@ -74,3 +74,19 @@ test('design system page shows the live components', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('the helmet logo shows on the login page, in the app and in the browser tab', async ({ page, request }) => {
+  const loaded = () => page.getByTestId('logo-mark').evaluateAll((all) => all.length > 0 && all.every((i) => i.complete && i.naturalWidth > 0));
+  await page.goto('/login');
+  await expect.poll(loaded).toBe(true);
+  await login(page);
+  await expect(page.getByRole('link', { name: 'TestPilot AI home' }).filter({ visible: true }).getByTestId('logo-mark')).toBeVisible();
+  await expect.poll(loaded).toBe(true);
+  // A missing file would answer with the app's own HTML page, so check the type as well as the status.
+  for (const [path, type] of [['/favicon.svg', 'image/svg+xml'], ['/logo.svg', 'image/svg+xml'], ['/favicon.ico', 'image/'], ['/apple-touch-icon.png', 'image/png'], ['/icon-192.png', 'image/png'], ['/icon-512.png', 'image/png'], ['/icon-maskable-512.png', 'image/png'], ['/site.webmanifest', 'json']]) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()['content-type'], path).toContain(type);
+  }
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/favicon.svg');
+});

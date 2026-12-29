@@ -1,6 +1,7 @@
 import { Suspense, createContext, lazy, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, BookOpen, FolderKanban, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Home, LogOut, Menu, Monitor, Moon, Search, Settings as SettingsIcon, Sun } from 'lucide-react';
+import { Logo } from './components/Logo.jsx';
 import { api, label, store } from './lib/api.js';
 import { NAV_ITEMS, navFor, navItem } from './lib/nav.js';
 import { useTheme } from './lib/theme.js';
@@ -50,15 +51,6 @@ const Splash = () => (
   <div className="flex min-h-screen items-center justify-center">
     <div className="flex items-center gap-3 text-sm text-2"><Logo /><span className="animate-pulse">Loading…</span></div>
   </div>
-);
-
-export const Logo = ({ compact = false }) => (
-  <span className="flex items-center gap-2.5">
-    <span className="grid size-8 shrink-0 place-items-center rounded-lg text-white shadow-sm" style={{ background: 'linear-gradient(135deg, var(--brand-btn), var(--teal))' }} aria-hidden="true">
-      <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 13l5 5L20 7" /></svg>
-    </span>
-    {!compact && <span className="font-display text-[15px] font-semibold tracking-tight text-[color:var(--heading)]">TestPilot <span className="text-brand">AI</span></span>}
-  </span>
 );
 
 /** Closes a pop-up on outside click or Escape. */

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Bug, CircleCheck, CircleX, Download, Palette, Play, Plus, TriangleAlert } from 'lucide-react';
 import { ThemeSwitcher } from '../App.jsx';
 import { Badge, CardTitle, EmptyState, Field, IconChip, Modal, PageHeader, useUi } from '../components/ui.jsx';
+import { Logo, LogoMark } from '../components/Logo.jsx';
 import { FlightBanner } from '../components/FlightArt.jsx';
 import { NAV_ITEMS } from '../lib/nav.js';
 
@@ -28,6 +29,10 @@ export default function DesignSystem() {
   return (
     <>
       <PageHeader icon={Palette} color="var(--m-dashboard)" title="Flightpath design system" subtitle="Colours, type and components used across TestPilot AI, shown live."><ThemeSwitcher full /></PageHeader>
+
+      <Section title="Logo" note="A pilot's helmet with a passed test in the visor. Under 48 px the app uses a simpler drawing, so it stays clear.">
+        <div className="flex flex-wrap items-center gap-6"><LogoMark size={96} /><LogoMark size={64} /><LogoMark size={32} /><LogoMark size={16} /><Logo large /></div>
+      </Section>
 
       <Section title="Colour" note="Pages use these names, never raw colour codes. Switch the theme above: every name has a light and a dark value.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{SURFACES.map(([t, n]) => <Swatch key={t} token={t} name={n} />)}</div>
