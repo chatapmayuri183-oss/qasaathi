@@ -29,7 +29,7 @@ export default function Settings() {
                 <input type="checkbox" checked={prefs.email[key]} aria-label={`Email: ${text}`} onChange={async (e) => {
                   try { await api('/notifications/preferences', { method: 'PUT', body: { email: { [key]: e.target.checked } } }); notif.reload(); toast('Preferences saved'); }
                   catch (err) { toast(err.message, 'error'); }
-                }} />Email me when {text.charAt(0).toLowerCase() + text.slice(1)}</label>
+                }} />Email me when {text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}</label>
             ))}
           </>
         )}</Async>

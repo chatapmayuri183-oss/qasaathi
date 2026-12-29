@@ -291,13 +291,13 @@ function NotificationBell() {
     if (!open && data.unread) { await api('/notifications/read', { method: 'POST', body: {} }).catch(() => {}); setData((d) => ({ ...d, unread: 0 })); }
   };
   return (
-    <div className="relative" ref={ref}>
+    <div className="sm:relative" ref={ref}>
       <button className="btn-ghost relative" onClick={toggle} aria-label={`Notifications${data.unread ? `, ${data.unread} unread` : ''}`} aria-expanded={open}>
         <Bell size={18} />
         {data.unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold leading-[18px] text-white ring-2 ring-[var(--bg)]" style={{ background: 'var(--danger-btn)' }} data-testid="unread-count">{data.unread}</span>}
       </button>
       {open && (
-        <div className="pop absolute right-0 z-40 mt-2 w-[min(22rem,calc(100vw-1.5rem))] popover" role="dialog" aria-label="Notifications">
+        <div className="pop absolute inset-x-3 top-full z-40 mt-2 popover sm:left-auto sm:right-0 sm:w-88" role="dialog" aria-label="Notifications">
           <p className="border-b border-theme px-3 pb-2 pt-1.5 text-sm font-semibold">Notifications</p>
           {data.items.length === 0 ? <p className="px-3 py-6 text-center text-sm text-2">No notifications yet.</p> : (
             <ul className="max-h-96 space-y-0.5 overflow-y-auto pt-1">{data.items.map((n) => (
@@ -330,7 +330,7 @@ function PageSearch({ role }) {
   const items = NAV_ITEMS.filter((i) => (!i.admin || role === 'ADMIN') && (!term || i.label.toLowerCase().includes(term)));
   const go = (to) => { setOpen(false); setQ(''); navigate(to); };
   return (
-    <div className="relative ml-auto md:ml-0" ref={ref}>
+    <div className="ml-auto md:relative md:ml-0" ref={ref}>
       <button className="btn-ghost md:hidden" onClick={() => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 0); }} aria-label="Jump to page"><Search size={18} /></button>
       <label className="relative hidden md:block">
         <span className="sr-only">Jump to page</span>
@@ -346,7 +346,7 @@ function PageSearch({ role }) {
         <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-theme px-1.5 text-[10px] text-2">Ctrl K</kbd>
       </label>
       {open && (
-        <div className="pop absolute right-0 z-40 mt-2 w-[min(20rem,calc(100vw-1.5rem))] popover md:left-0 md:right-auto">
+        <div className="pop absolute inset-x-3 top-full z-40 mt-2 popover md:left-0 md:right-auto md:w-80">
           <input className="input mb-1.5 md:hidden" placeholder="Jump to a page…" value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }}
             onKeyDown={(e) => { if (e.key === 'Enter' && items[active]) go(items[active].to); }} aria-label="Jump to page" autoFocus />
           <ul id="page-search-list" role="listbox" className="max-h-80 overflow-y-auto">
