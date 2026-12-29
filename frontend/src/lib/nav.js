@@ -31,13 +31,13 @@ export const NAV_GROUPS = [
   { title: 'Workspace', items: [
     { to: '/users', label: 'User Management', icon: Users, color: 'var(--m-admin)', admin: true },
     { to: '/api-docs', label: 'API Docs', icon: FileCode2, color: 'var(--m-admin)' },
-    { to: '/settings', label: 'Settings', icon: Settings, color: 'var(--m-admin)' },
   ] },
 ];
 
 /** Opened from the top bar, so they are not repeated in the sidebar. Search and the documentation still list them. */
 export const TOP_BAR_PAGES = [
   { to: '/docs', label: 'Documentation', icon: BookOpen, color: 'var(--m-documents)' }, // question mark icon
+  { to: '/settings', label: 'Settings', icon: Settings, color: 'var(--m-admin)' }, // account menu
 ];
 
 export const navFor = (role) => NAV_GROUPS
