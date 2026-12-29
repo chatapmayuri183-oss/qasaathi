@@ -54,7 +54,7 @@ The assistant works with any one of these (all have a free option):
 1. Run `npm run setup:env`. It adds the AI settings to your existing `backend/.env` without changing anything else.
 2. Open `backend/.env` in VS Code and fill in the two lines for your provider. Never share or commit this file.
 3. Run `npm run ai:check`. It lists the models your key can use and sends one test request.
-4. Restart `npm run dev`. **Settings** shows "Connected to …" when it works.
+4. Restart `npm run dev`. The **AI QA Assistant** page shows the provider and model at the top right when it works.
 
 Providers retire models from time to time. If the app says the model is unknown, run `npm run ai:check` and put one of the listed models in `GROQ_MODEL` (or `GEMINI_MODEL`).
 

@@ -14,10 +14,10 @@ const L = ({ to, children }) => {
 const MODULES = [
   { to: '/', summary: 'Your starting point: live totals, charts and recent activity across every project you can see.',
     steps: [<>See totals for projects, test cases, passed, failed, blocked and open bugs.</>, <>The pass rate ring shows how executed tests are doing.</>,
-      <>Charts show the latest status of every test case and open bugs by severity.</>, <>Use <b>Jump to</b> to open the most used modules in one click.</>] },
+      <>Charts show the latest status of every test case and open bugs by severity.</>, <><b>Quick actions</b> open a form straight away: add a test case, report a bug, ask the AI or check coverage.</>] },
   { to: '/projects', summary: 'Everything lives inside a project. The project key becomes the prefix of every ID, like SHOP-TC-001.',
     steps: [<>Create a project with a name and a short key.</>, <>Use <b>Manage</b> to add members by email and to create test suites.</>,
-      <>Switch the active project from the box at the top of the screen.</>, <>Archive a project to make it read-only.</>] },
+      <>Switch the active project from the <b>Project</b> box at the top of each project page.</>, <>Archive a project to make it read-only.</>] },
   { to: '/requirements', summary: 'Requirements, linked tests and the traceability matrix (RTM) with coverage.',
     steps: [<>Add requirements by hand, import a CSV, or extract them from a document on <L to="/documents" />.</>,
       <>Use <b>Link tests</b> to connect test cases, or <b>AI tests</b> to have the <L to="/ai-assistant" /> write tests for one requirement.</>,

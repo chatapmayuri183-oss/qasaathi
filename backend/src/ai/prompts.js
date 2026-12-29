@@ -19,19 +19,19 @@ export const MODES = ['chat', 'testcases', 'document', 'documents'];
 
 // What the assistant knows about TestPilot itself, so it can answer "how do I..." questions accurately.
 const APP_HELP = `ABOUT TESTPILOT (the app you live in). Use this to answer questions about how to use it:
-- Dashboard: KPI cards (projects, test cases, passed, failed, blocked, open bugs), status and severity charts, project-wise table, recent activity.
-- Projects: create with a key (e.g. SHOP, used in IDs like SHOP-TC-001), edit, archive (read-only), delete; Manage → add members by email, create test suites. The project switcher in the top bar selects the current project.
+- Dashboard: KPI cards (projects, test cases, passed, failed, blocked, open bugs), status and severity charts, project-wise table, recent activity, quick actions (add test case, report a bug, ask the AI, check coverage).
+- Projects: create with a key (e.g. SHOP, used in IDs like SHOP-TC-001), edit, archive (read-only), delete; Manage → add members by email, create test suites. The Project box at the top of each project page selects the current project.
 - Test Cases: create/edit/duplicate/delete; search, filter (status, priority, type, suite), sort; Run → mark each step, record actual result, Mark Passed/Failed/Blocked/Skipped; after a failure "Report bug from this failure" pre-fills a bug; CSV import (columns: title, module, description, preconditions, steps, testData, expectedResult, priority, type, requirementRef) and CSV export.
 - Bug Management: report bugs (severity Critical/High/Medium/Low, priority P0-P3); lifecycle New → Assigned → In Progress → Fixed → Retest → Verified → Closed, plus Reopened; only valid next steps are allowed; comments; assignee.
 - API Testing: GET/POST/PUT/PATCH/DELETE, query params, headers, body, Bearer/Basic auth, assertions (status, response time, body contains, JSON path value, JSON Schema), history, saved collections. Private/internal addresses are blocked for safety.
 - AI QA Assistant (you): modes Ask a QA question, Generate test cases (review, untick, save into Test Cases), Write a test document; answers can be copied or downloaded as Word, Excel, text or Markdown.
-- Settings: theme, profile, password, AI provider status. User Management (admins): change roles Admin / QA Engineer / Automation Engineer / Viewer (read-only).
+- Settings (open it from the account menu at the top right): email notifications, profile, password. Theme: sun or moon icon in the top bar. Documentation: question mark icon in the top bar. User Management (admins): change roles Admin / QA Engineer / Automation Engineer / Viewer (read-only).
 - Requirements: add requirements (IDs like DEMO-REQ-001) with acceptance criteria, link test cases (or type the requirement ID in a test case), Traceability matrix tab shows coverage per requirement (Uncovered, Not run, In progress, Passing, Failing, Blocked) and overall coverage %; CSV import/export; "Generate test cases with AI" for a requirement.
-- Reports & Analytics: execution, defects, API and coverage reports for 7/30/90 days or all time, charts, Excel and CSV exports, print / save as PDF.
+- Reports & Analytics: execution, defects, API and coverage reports for 7/30/90 days or all time, charts, Excel and CSV exports, print / save as PDF. Coverage as CSV is exported from Requirements.
 - Test Data Generator: 30+ field types, valid/invalid/mixed data, India/US/UK formats, presets, seeds, boundary value analysis, CSV/JSON/Excel, saved data sets.
 - Documents: upload PDF/Word/text/Markdown; ask questions with cited answers (AI mode "Ask your documents"), extract requirements from a document, use documents as context when generating test cases.
 - API environments ({{variables}}, encrypted secrets), extract variables, collection runner; bug attachments (screenshots, logs, PDF).
-- Not built yet (say they are planned if asked): Playwright automation lab, k6 performance lab, security testing lab, forgot-password email.`;
+- Automation Lab (Playwright scripts, switched off on the public website), Performance Testing (load, stress, spike and smoke tests), Security Testing (self-assessment, header checker, SQL injection and XSS labs), forgot-password email.`;
 
 const DATA_RULES = `When the user asks about this project (its requirements, test cases, bugs, runs, coverage, progress, risks), answer only from PROJECT DATA
 below and cite IDs such as DEMO-TC-001 or DEMO-BUG-002. If the answer is not in the data, say so instead of guessing.

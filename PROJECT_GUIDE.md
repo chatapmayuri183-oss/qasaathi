@@ -193,7 +193,7 @@ pie showData
 flowchart TD
     L[Login · Register · Forgot password] -->|success| D
     RP[Reset password page<br/>from email or admin link] --> L
-    subgraph Shell["App shell: sidebar · project switcher · 🔔 notifications · user · Log out"]
+    subgraph Shell["App shell: sidebar · page search · ❔ documentation · theme · 🔔 notifications · account menu (Settings, Log out)"]
         D[Dashboard]
         PR[Projects]
         RQ[Requirements]
@@ -225,7 +225,9 @@ nobody can find out who has an account). Reset links work once and for 1 hour; `
 password and signs out other sessions.
 
 ### 6.3 Dashboard — `/`
-Six KPI cards, test status and open-bug severity charts, project table, recent activity — all live counts.
+Six KPI cards, one test case status chart, open-bug severity chart, project table, recent activity: all live counts.
+**New project** and the quick actions open the form or tab they name (add test case, report a bug, ask the AI, check
+coverage). Viewers see only the ones they can use.
 
 ### 6.4 Projects — `/projects`
 Create (key becomes the ID prefix: `SHOP-TC-001`, `SHOP-BUG-001`, `SHOP-REQ-001`), edit, archive (read-only), delete;
@@ -293,7 +295,7 @@ an isolated frame), **Rate limits** (finds where 429 starts), **Payload library*
 ### 6.15 Reports & Analytics — `/reports`
 Period (7/30/90 days, all time) → KPIs, execution trend, status, by module, most-failing tests, runs by tester, defect
 charts, oldest open bugs, defect density, API endpoints, requirement coverage. **Print / Save as PDF**,
-**Excel (all tables)**, CSV for executions, defects, API, coverage.
+**Excel (all tables)**, CSV for executions, defects and API. Coverage as CSV is **Export matrix CSV** on Requirements.
 
 ### 6.16 User Management — `/users` (admin)
 See when each user joined, last logged in and how often. Change roles; **Reset link** creates a one-time password link to pass on when email isn't set up.
@@ -302,10 +304,10 @@ See when each user joined, last logged in and how often. Change roles; **Reset l
 All endpoints grouped by area, filter box, **Try it** (calls the API as you), **OpenAPI JSON** download for Postman.
 
 ### 6.18 Settings — `/settings`
-Appearance (Light / Dark / System, also from the sun/moon icon in the top bar), AI status, **Notifications** (choose which events also come by email), profile, change password.
+Opened from the account menu. **Notifications** (choose which events also come by email), profile, change password.
 
 ### 6.19 Documentation — `/docs`
-Opened from **Docs** (book icon) in the top bar or the user menu. A walkthrough of every module with a search box and an "On this page" list; every module name is a link that opens that page. Top bar on every page: project switcher, Docs, theme, notifications, and the user menu (name, email, role, Settings, Documentation, Log out). Sidebar: grouped modules with coloured icons; **Collapse** shrinks it to icons on laptops; on phones and tablets ☰ opens it over part of the screen, closed with the ‹ arrow, Escape, a tap outside, or by choosing a page.
+Opened from the question mark icon in the top bar. A walkthrough of every module with a search box and an "On this page" list; every module name is a link that opens that page. **Rule: every page has one permanent link**, in the sidebar or in the top bar, never both. Top bar on every page: page search (Ctrl+K, lists every page), Documentation, theme (Light / Dark / System), notifications, and the account menu (name, email, role, Settings, Log out). Sidebar: grouped modules with coloured icons; **Collapse** shrinks it to icons on laptops; on phones and tablets ☰ opens it over part of the screen, closed with the ‹ arrow, Escape, a tap outside, or by choosing a page.
 
 ### 6.20 Design system — `/design-system`
 Live examples of every colour, font and component, in both themes. Not in the sidebar; open it by address. The rules are in docs/DESIGN_SYSTEM.md.
@@ -609,3 +611,4 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 29 Dec 2026 | Flightpath design system: one set of colours, type and components for every page, light and dark, with a guide (docs/DESIGN_SYSTEM.md) and a live page (/design-system). New login page and dashboard banner with a pass rate ring. Fixed: dashboard too wide at 1024 px, pale text, missing eye button on secret environment variables. 70 integration + 35 e2e tests. |
 | 29 Dec 2026 | New logo, a pilot's helmet with a passed test in the visor: login page, sidebar, phone top bar, loading screen, browser tab and phone home screen icons. One shared component (`Logo.jsx`) replaces two copies of the old tick. 36 e2e tests. |
 | 29 Dec 2026 | Login page simplified: one gradient over the whole page instead of two panels, no illustration, larger headline, shorter form titles. Password reset uses the same background. |
+| 29 Dec 2026 | Duplicates removed: one link each for Documentation and Settings, one theme switch, one AI status, one test status chart, one coverage CSV, no breadcrumb. Dashboard quick actions open the form they name. Fixed: page search and notifications were cut off on phones; the AI assistant said the Automation, Performance and Security labs were not built. 43 e2e tests, including one that fails if a page gets a second menu link. |

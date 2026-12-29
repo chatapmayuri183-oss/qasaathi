@@ -97,7 +97,7 @@ Use `--chart-1` to `--chart-5` in that order; the order was checked for colour-b
 
 ## Adding a page
 
-1. Add it to `frontend/src/lib/nav.js` with an icon and a `--m-*` colour (both themes).
+1. Add it once to `frontend/src/lib/nav.js` with an icon and a `--m-*` colour (both themes): in `NAV_GROUPS` for the sidebar, or `TOP_BAR_PAGES` for the top bar. A page has one permanent link. Then add it to `ADMIN_PAGES` in `e2e/no-duplicates.spec.js`.
 2. Start with `<ModuleTitle>`, then `card` sections.
 3. Check it in light and dark, on a phone and on a desktop.
 4. Add its path to `PAGES` in `e2e/design-system.spec.js`, then run `npx playwright test design-system`.
