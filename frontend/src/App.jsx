@@ -1,6 +1,6 @@
 import { Suspense, createContext, lazy, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, FolderKanban, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Home, LogOut, Menu, Monitor, Moon, Search, Settings as SettingsIcon, Sun } from 'lucide-react';
+import { Bell, FolderKanban, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, CircleHelp, LogOut, Menu, Monitor, Moon, Search, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { Logo } from './components/Logo.jsx';
 import { api, label, store } from './lib/api.js';
 import { NAV_ITEMS, navFor, navItem } from './lib/nav.js';
@@ -127,9 +127,8 @@ function Shell({ user, setUser }) {
             style={{ background: 'color-mix(in oklab, var(--topbar) 82%, transparent)', backdropFilter: 'saturate(1.5) blur(14px)' }}>
             <button className="btn-ghost lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><Menu size={20} /></button>
             <span className="lg:hidden"><Link to="/" aria-label="TestPilot AI home"><Logo compact /></Link></span>
-            <Breadcrumb />
-            <span className="ml-auto" />
             <PageSearch role={user.role} />
+            <span className="hidden md:ml-auto md:block" />
             <NavLink to="/docs" className="btn-ghost" title="Documentation" aria-label="Documentation"
               style={({ isActive }) => (isActive ? { background: 'var(--nav-active-bg)', color: 'var(--brand)' } : undefined)}><CircleHelp size={19} /></NavLink>
             <ThemeSwitcher />
@@ -314,17 +313,6 @@ function NotificationBell() {
   );
 }
 
-function Breadcrumb() {
-  const item = navItem(useLocation().pathname);
-  return (
-    <div aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-sm xl:flex">
-      <Link to="/" className="text-2 hover:text-[color:var(--text)]" aria-label="Dashboard"><Home size={16} /></Link>
-      {item && item.to !== '/' && <><ChevronRight size={14} className="text-2" /><span className="font-medium">{item.label}</span></>}
-      {item?.to === '/' && <><ChevronRight size={14} className="text-2" /><span className="font-medium">Overview</span></>}
-    </div>
-  );
-}
-
 /** Ctrl+K / ⌘K: jump to any page by typing part of its name. */
 function PageSearch({ role }) {
   const [open, setOpen] = useState(false);
@@ -342,7 +330,7 @@ function PageSearch({ role }) {
   const items = NAV_ITEMS.filter((i) => (!i.admin || role === 'ADMIN') && (!term || i.label.toLowerCase().includes(term)));
   const go = (to) => { setOpen(false); setQ(''); navigate(to); };
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative ml-auto md:ml-0" ref={ref}>
       <button className="btn-ghost md:hidden" onClick={() => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 0); }} aria-label="Jump to page"><Search size={18} /></button>
       <label className="relative hidden md:block">
         <span className="sr-only">Jump to page</span>
@@ -358,7 +346,7 @@ function PageSearch({ role }) {
         <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-theme px-1.5 text-[10px] text-2">Ctrl K</kbd>
       </label>
       {open && (
-        <div className="pop absolute right-0 z-40 mt-2 w-[min(20rem,calc(100vw-1.5rem))] popover">
+        <div className="pop absolute right-0 z-40 mt-2 w-[min(20rem,calc(100vw-1.5rem))] popover md:left-0 md:right-auto">
           <input className="input mb-1.5 md:hidden" placeholder="Jump to a page…" value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }}
             onKeyDown={(e) => { if (e.key === 'Enter' && items[active]) go(items[active].to); }} aria-label="Jump to page" autoFocus />
           <ul id="page-search-list" role="listbox" className="max-h-80 overflow-y-auto">
