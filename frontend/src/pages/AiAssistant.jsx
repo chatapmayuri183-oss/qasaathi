@@ -130,7 +130,7 @@ export default function AiAssistant() {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <ModuleTitle className="mr-auto">AI QA Assistant</ModuleTitle>
-        {status.data?.configured && <span className="text-xs text-2" data-testid="ai-provider">{status.data.label} · {status.data.model}</span>}
+        {status.data?.configured && <span className="text-xs text-2" data-testid="ai-provider">{status.data.label} · {status.data.model}{status.data.fallback && ` · fallback ${status.data.fallback.provider} (${status.data.fallback.model})`}</span>}
       </div>
       {status.data && !status.data.configured && <SetupCard reason={status.data.reason} />}
 

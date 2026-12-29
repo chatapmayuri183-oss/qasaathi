@@ -5,7 +5,6 @@ import { Async, Field, formData, useLoad, useUi, ModuleTitle } from '../componen
 export default function Settings() {
   const { user, setUser } = useApp();
   const { toast } = useUi();
-  const ai = useLoad('/ai/status');
   const notif = useLoad('/notifications/preferences');
   const profile = async (e) => {
     try { setUser(await api('/auth/me', { method: 'PATCH', body: formData(e) })); toast('Profile updated'); }
@@ -20,12 +19,6 @@ export default function Settings() {
     <>
       <ModuleTitle>Settings</ModuleTitle>
       <div className="grid max-w-5xl items-start gap-5 lg:grid-cols-2">
-      <section className="card space-y-1 text-sm"><h2 className="font-semibold">AI assistant</h2>
-        <Async state={ai}>{(s) => (s.configured
-          ? <p>Connected to <b>{s.label}</b>, model <code>{s.model}</code>{s.fallback && <> · fallback {s.fallback.provider} ({s.fallback.model})</>}.</p>
-          : <p className="text-warn">Not set up: {s.reason}.</p>)}</Async>
-        <p className="text-xs text-2">Keys live only in backend/.env on the server and are never sent to the browser.</p>
-      </section>
       <section className="card space-y-2 text-sm"><h2 className="font-semibold">Notifications</h2>
         <p className="text-xs text-2">You always see notifications under the bell. Choose which ones also come by email.</p>
         <Async state={notif}>{({ prefs, types, mail }) => (
