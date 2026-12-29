@@ -1,4 +1,4 @@
-import { ThemeSwitcher, useApp } from '../App.jsx';
+import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
 import { Async, Field, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
@@ -20,9 +20,6 @@ export default function Settings() {
     <>
       <ModuleTitle>Settings</ModuleTitle>
       <div className="grid max-w-5xl items-start gap-5 lg:grid-cols-2">
-      <section className="card space-y-2"><h2 className="font-semibold">Appearance</h2>
-        <p className="text-xs text-2">System follows your computer or phone setting. Your choice is saved in this browser.</p>
-        <ThemeSwitcher full /></section>
       <section className="card space-y-1 text-sm"><h2 className="font-semibold">AI assistant</h2>
         <Async state={ai}>{(s) => (s.configured
           ? <p>Connected to <b>{s.label}</b>, model <code>{s.model}</code>{s.fallback && <> · fallback {s.fallback.provider} ({s.fallback.model})</>}.</p>

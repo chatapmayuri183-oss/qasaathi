@@ -68,8 +68,8 @@ const MODULES = [
     steps: [<>See when each person joined and last logged in.</>, <>Change roles: Admin, QA Engineer, Automation Engineer or Viewer.</>, <><b>Reset link</b> creates a one-time link when email is not available.</>] },
   { to: '/api-docs', summary: 'Every REST endpoint, grouped by area, with a Try it button and an OpenAPI file for Postman.',
     steps: [<>Filter endpoints, try them as yourself, or download the OpenAPI JSON.</>] },
-  { to: '/settings', summary: 'Theme, AI status, email notification choices, profile and password.',
-    steps: [<>Choose Light, Dark or System appearance (also in the top bar).</>, <>Pick which notifications also arrive by email.</>, <>Change your name or password.</>] },
+  { to: '/settings', summary: 'Your email notification choices, profile and password.',
+    steps: [<>Open it from your name at the top right.</>, <>Pick which notifications also arrive by email.</>, <>Change your name or password.</>] },
 ];
 
 const START = [
@@ -150,7 +150,7 @@ export default function Docs() {
                 <h2 className="flex items-center gap-2 text-[17px] font-semibold"><Lightbulb size={18} style={{ color: 'var(--warning)' }} />Good to know</h2>
                 <p className="flex gap-2"><KeyRound size={16} className="mt-0.5 shrink-0 text-2" />Forgot your password? Use <b>Forgot password?</b> on the login page; links work once and expire after 1 hour.</p>
                 <p className="flex gap-2"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-2" />Projects are private to their members. Other people’s projects never appear for you.</p>
-                <p>Appearance: switch Light, Dark or System from the sun or moon icon in the top bar, or on <L to="/settings" />.</p>
+                <p>Appearance: switch Light, Dark or System from the sun or moon icon in the top bar. Your choice is saved in this browser.</p>
                 <p>Developers: the full REST API is on <L to="/api-docs" />.</p>
               </section>
             </div>
