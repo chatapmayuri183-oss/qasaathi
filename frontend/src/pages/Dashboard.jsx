@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Activity, AlertTriangle, ArrowRight, Bug, ChartColumn, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Play, Plus, Sparkles, Webhook, XCircle, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Play, Plus, Sparkles, Webhook, XCircle, Zap } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { FlightBanner } from '../components/FlightArt.jsx';
 import { Async, CardTitle, EmptyState, IconChip, useLoad } from '../components/ui.jsx';
@@ -25,28 +25,11 @@ const ACTIONS = [
   ['/requirements', 'Check coverage', 'Traceability matrix', ClipboardList, 'var(--m-requirements)'],
 ];
 
-function StatusChart({ statuses }) {
-  const data = STATUS_KEYS.map((k) => ({ key: k, name: label(k), count: statuses[k] || 0 }));
-  return (
-    <ResponsiveContainer width="100%" height={230}>
-      <BarChart data={data} margin={{ top: 6, right: 4, left: -14, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke={chartTheme.grid} />
-        <XAxis dataKey="name" tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={{ stroke: chartTheme.grid }} tickLine={false} interval={0} />
-        <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} width={40} />
-        <Tooltip cursor={{ fill: 'var(--surface-2)' }} contentStyle={chartTheme.tooltip} labelStyle={{ color: 'var(--text)', fontWeight: 600 }} itemStyle={{ color: 'var(--text-2)' }} />
-        <Bar dataKey="count" name="Test cases" radius={[6, 6, 0, 0]} maxBarSize={40} isAnimationActive={false}>
-          {data.map((d) => <Cell key={d.key} fill={chartTheme.status[d.key]} />)}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}
-
 function Distribution({ statuses }) {
   const data = STATUS_KEYS.map((k) => ({ key: k, name: label(k), value: statuses[k] || 0 }));
   const total = data.reduce((a, d) => a + d.value, 0);
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col xl:flex-row">
+    <div className="flex flex-col items-center gap-5 sm:flex-row sm:gap-8">
       <div className="relative size-44 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -139,12 +122,12 @@ export default function Dashboard() {
 
           <div className="grid gap-5 lg:grid-cols-5">
             <section className="card !p-5 lg:col-span-3">
-              <CardTitle icon={ChartColumn} right={<span className="text-xs text-2">Latest result of every test case</span>}>Test case status</CardTitle>
-              <StatusChart statuses={d.statuses} />
+              <CardTitle icon={PieIcon} right={<span className="text-xs text-2">Latest result of every test case</span>}>Test case status</CardTitle>
+              <Distribution statuses={d.statuses} />
             </section>
             <section className="card !p-5 lg:col-span-2">
-              <CardTitle icon={PieIcon}>Test case distribution</CardTitle>
-              <Distribution statuses={d.statuses} />
+              <CardTitle icon={Bug} right={<Link to="/bugs" className="text-xs font-medium text-brand hover:underline">Open bugs</Link>}>Open bugs by severity</CardTitle>
+              <SeverityChart severities={d.severities} />
             </section>
           </div>
 
@@ -177,28 +160,22 @@ export default function Dashboard() {
             </section>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-5">
-            <section className="card !p-0 self-start lg:col-span-3">
-              <div className="flex items-center justify-between px-5 pb-3 pt-5"><h2 className="flex items-center gap-2 text-[15px] font-semibold"><FolderKanban size={18} className="text-brand" />Project-wise testing</h2>
-                <Link to="/projects" className="text-xs font-medium text-brand hover:underline">All projects</Link></div>
-              {d.projects.length === 0 ? <p className="px-5 pb-5 text-sm text-2">No projects yet.</p> : (
-                <div className="overflow-x-auto">
-                  <table className="w-full"><thead><tr>{['Project', 'Total', 'Passed', 'Failed'].map((h) => <th className="th" key={h}>{h}</th>)}</tr></thead>
-                    <tbody>{d.projects.map((p) => (
-                      <tr key={p.id}><td className="td font-medium">{p.name}</td>
-                        <td className="td tabular-nums">{Object.values(p.statuses).reduce((a, b) => a + b, 0)}</td>
-                        <td className="td tabular-nums" style={{ color: 'var(--st-passed)' }}>{p.statuses.PASSED || 0}</td>
-                        <td className="td tabular-nums" style={{ color: 'var(--st-failed)' }}>{p.statuses.FAILED || 0}</td></tr>
-                    ))}</tbody></table>
-                </div>
-              )}
-              <p className="border-t border-theme px-5 py-3 text-sm text-2">API test runs: <b style={{ color: 'var(--st-passed)' }}>{d.api.passed} passed</b>, <b style={{ color: 'var(--st-failed)' }}>{d.api.failed} failed</b></p>
-            </section>
-            <section className="card !p-5 lg:col-span-2">
-              <CardTitle icon={Bug} right={<Link to="/bugs" className="text-xs font-medium text-brand hover:underline">Open bugs</Link>}>Open bugs by severity</CardTitle>
-              <SeverityChart severities={d.severities} />
-            </section>
-          </div>
+          <section className="card !p-0">
+            <div className="flex items-center justify-between px-5 pb-3 pt-5"><h2 className="flex items-center gap-2 text-[15px] font-semibold"><FolderKanban size={18} className="text-brand" />Project-wise testing</h2>
+              <Link to="/projects" className="text-xs font-medium text-brand hover:underline">All projects</Link></div>
+            {d.projects.length === 0 ? <p className="px-5 pb-5 text-sm text-2">No projects yet.</p> : (
+              <div className="overflow-x-auto">
+                <table className="w-full"><thead><tr>{['Project', 'Total', 'Passed', 'Failed'].map((h) => <th className="th" key={h}>{h}</th>)}</tr></thead>
+                  <tbody>{d.projects.map((p) => (
+                    <tr key={p.id}><td className="td font-medium">{p.name}</td>
+                      <td className="td tabular-nums">{Object.values(p.statuses).reduce((a, b) => a + b, 0)}</td>
+                      <td className="td tabular-nums" style={{ color: 'var(--st-passed)' }}>{p.statuses.PASSED || 0}</td>
+                      <td className="td tabular-nums" style={{ color: 'var(--st-failed)' }}>{p.statuses.FAILED || 0}</td></tr>
+                  ))}</tbody></table>
+              </div>
+            )}
+            <p className="border-t border-theme px-5 py-3 text-sm text-2">API test runs: <b style={{ color: 'var(--st-passed)' }}>{d.api.passed} passed</b>, <b style={{ color: 'var(--st-failed)' }}>{d.api.failed} failed</b></p>
+          </section>
         </div>
       )}</Async>
     </>
