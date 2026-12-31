@@ -39,12 +39,12 @@ export async function readiness(release) {
   const rules = { ...DEFAULT_RULES, ...release.rules };
   const on = (v) => v !== null && v !== false && v !== undefined;
   const checks = [
-    on(rules.executed) && { key: 'executed', label: `At least ${rules.executed}% of the tests have a result`, actual: `${pct(executed, tests.length)}%`, detail: `${executed} of ${tests.length}`, ok: tests.length > 0 && (executed / tests.length) * 100 >= rules.executed },
-    on(rules.passRate) && { key: 'passRate', label: `At least ${rules.passRate}% of the tests that were run passed`, actual: `${pct(counts.PASSED, executed)}%`, detail: `${counts.PASSED} of ${executed}`, ok: executed > 0 && (counts.PASSED / executed) * 100 >= rules.passRate },
+    on(rules.executed) && { key: 'executed', label: rules.executed === 100 ? 'Every test has a result' : `At least ${rules.executed}% of the tests have a result`, actual: `${pct(executed, tests.length)}%`, detail: `${executed} of ${tests.length}`, ok: tests.length > 0 && (executed / tests.length) * 100 >= rules.executed },
+    on(rules.passRate) && { key: 'passRate', label: rules.passRate === 100 ? 'Every test that was run passed' : `At least ${rules.passRate}% of the tests that were run passed`, actual: `${pct(counts.PASSED, executed)}%`, detail: `${counts.PASSED} of ${executed}`, ok: executed > 0 && (counts.PASSED / executed) * 100 >= rules.passRate },
     on(rules.p0Passed) && { key: 'p0Passed', label: 'Every P0 test passed', actual: `${p0Passed} of ${p0.length}`, detail: p0.length ? '' : 'There are no P0 tests in this release', ok: p0Passed === p0.length },
     on(rules.maxCritical) && { key: 'maxCritical', label: rules.maxCritical ? `At most ${rules.maxCritical} open critical bugs` : 'No open critical bugs', actual: String(severities.CRITICAL), detail: '', ok: severities.CRITICAL <= rules.maxCritical },
     on(rules.maxHigh) && { key: 'maxHigh', label: rules.maxHigh ? `At most ${rules.maxHigh} open high severity bugs` : 'No open high severity bugs', actual: String(severities.HIGH), detail: '', ok: severities.HIGH <= rules.maxHigh },
-    on(rules.coverage) && { key: 'coverage', label: `At least ${rules.coverage}% of the requirements have tests`, actual: `${rtm.summary.coveragePercent}%`, detail: `${rtm.summary.covered} of ${rtm.summary.total}`, ok: rtm.summary.total > 0 && rtm.summary.coveragePercent >= rules.coverage },
+    on(rules.coverage) && { key: 'coverage', label: rules.coverage === 100 ? 'Every requirement has a test' : `At least ${rules.coverage}% of the requirements have tests`, actual: `${rtm.summary.coveragePercent}%`, detail: `${rtm.summary.covered} of ${rtm.summary.total}`, ok: rtm.summary.total > 0 && rtm.summary.coveragePercent >= rules.coverage },
   ].filter(Boolean);
 
   return {

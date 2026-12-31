@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Copy, FileJson, FileSpreadsheet, Plus, Trash2, Wand2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { api } from '../lib/api.js';
+import { api, dateOnly } from '../lib/api.js';
 import { copyToClipboard, download, rowsToCsv, rowsToSheet, slug, tablesToXlsx } from '../lib/exporters.js';
 import { Async, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
@@ -145,7 +145,7 @@ export default function TestData() {
         <Async state={saved} isEmpty={(d) => !d.length} empty="No saved data sets yet.">{(sets) => (
           <ul className="divide-y divide-[var(--divider)] text-sm">{sets.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-2 py-2">
-              <span className="mr-auto"><b>{s.name}</b> · {s.count} rows · {s.fields.length} columns · seed {s.seed} · {s.createdBy.name}, {new Date(s.createdAt).toLocaleDateString()}</span>
+              <span className="mr-auto"><b>{s.name}</b> · {s.count} rows · {s.fields.length} columns · seed {s.seed} · {s.createdBy.name}, {dateOnly(s.createdAt)}</span>
               <button className="btn btn-sm" onClick={() => load(s)}>Open</button>
               {!readOnly && <button className="btn-danger btn-sm" onClick={async () => { if (await confirm(`Delete "${s.name}"?`)) { try { await api(`${base}/${s.id}`, { method: 'DELETE' }); saved.reload(); } catch (err) { toast(err.message, 'error'); } } }}>Delete</button>}
             </li>

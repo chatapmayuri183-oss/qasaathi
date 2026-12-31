@@ -72,7 +72,7 @@ test('red is kept for problems: a top priority and Log out are not red', async (
 
 test('text on the main pages uses only the agreed sizes', async ({ page }) => {
   await login(page);
-  for (const path of ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/documents', '/bugs', '/reports', '/settings', '/docs']) {
+  for (const path of ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/sessions', '/schedules', '/activity', '/documents', '/bugs', '/reports', '/settings', '/docs']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const odd = await page.evaluate(() => [...document.querySelectorAll('body *')]
@@ -81,4 +81,34 @@ test('text on the main pages uses only the agreed sizes', async ({ page }) => {
       .filter((s) => !/^(12|14|16|20|24|28)px /.test(s)));
     expect([...new Set(odd)], path).toEqual([]);
   }
+});
+
+test('new pages: the menu shows where you are, tabs sit under the title, and every page works in the dark theme', async ({ page }) => {
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !/40[134]/.test(m.text())) errors.push(m.text()); });
+  await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+  await login(page);
+  for (const [path, item] of [['/sessions', 'Test Runs'], ['/schedules', 'Test Runs'], ['/activity', 'Projects'], ['/test-cases', 'Test Cases']]) {
+    await page.goto(path);
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await expect(page.locator('aside a[aria-current="page"]')).toHaveText(item);
+  }
+  await page.goto('/schedules');
+  const add = page.getByRole('button', { name: 'New schedule' });
+  const tabs = page.getByRole('navigation', { name: 'Kinds of testing' });
+  expect((await box(tabs)).y).toBeGreaterThan((await box(add)).y + 20);
+  expect((await box(add)).x).toBeGreaterThan((await box(tabs)).x + 300);
+
+  // Regression: two parts of this form had the same key, so React could mix them up when the project changed.
+  await page.goto('/test-cases');
+  await page.getByRole('button', { name: 'New test case' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Title')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('activity shows results as words, and leaves names in quotes alone', async ({ page }) => {
+  await login(page);
+  await page.route('**/activity?*', (r) => r.fulfill({ json: { success: true, data: { total: 1, page: 1, pages: 1, pageSize: 25, items: [{ id: 'a', createdAt: '2026-12-31T10:00:00Z', user: { name: 'Asha' }, message: 'Executed DEMO-TC-001: NOT_RUN in "FAILED logins"' }] } } }));
+  await page.goto('/activity');
+  await expect(page.getByRole('cell', { name: 'Executed DEMO-TC-001: Not Run in "FAILED logins"' })).toBeVisible();
 });

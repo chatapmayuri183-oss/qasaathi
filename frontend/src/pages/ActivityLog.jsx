@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../App.jsx';
 import { useFilters } from '../lib/filters.js';
 import { Async, Pager, useLoad } from '../components/ui.jsx';
+import { dateTime, plainText } from '../lib/api.js';
 
 /** Who did what in this project, and when. For project leads. */
 export default function ActivityLog() {
@@ -12,7 +13,7 @@ export default function ActivityLog() {
   const members = useLoad(base).data?.members || [];
   return (
     <>
-      <Link className="link text-sm" to="/projects">← All projects</Link>
+      <Link className="link mb-1.5 inline-block text-sm" to="/projects">← All projects</Link>
       <div className="flex flex-wrap items-center gap-2"><h1 className="page-title mr-auto">Activity log of {project.key}</h1>{owner && <a className="btn" href={`/api${base}/activity?${search}&format=csv`} download>Export CSV</a>}</div>
       <p className="max-w-3xl text-sm text-2">Everything people did in this project. Nobody can change or remove a line.</p>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -24,7 +25,7 @@ export default function ActivityLog() {
       <Async state={state} isEmpty={(d) => !d.total} empty="Nothing matches.">{(d) => (
         <>
           <div className="card overflow-x-auto !p-0"><table className="stack w-full"><thead><tr>{['When', 'Who', 'What'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
-            <tbody>{d.items.map((a) => <tr key={a.id}><td className="td whitespace-nowrap">{new Date(a.createdAt).toLocaleString()}</td><td className="td">{a.user.name}</td><td className="td main">{a.message}</td></tr>)}</tbody></table></div>
+            <tbody>{d.items.map((a) => <tr key={a.id}><td className="td whitespace-nowrap">{dateTime(a.createdAt)}</td><td className="td">{a.user.name}</td><td className="td main">{plainText(a.message)}</td></tr>)}</tbody></table></div>
           <Pager data={d} onPage={(page) => set({ page })} />
         </>
       )}</Async>

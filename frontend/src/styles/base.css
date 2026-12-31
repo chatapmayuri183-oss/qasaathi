@@ -16,6 +16,13 @@
   main .grid > * { min-width: 0; }
   main pre, main code { overflow-wrap: anywhere; }
   /* Native controls follow the brand. */
+  input[type="checkbox"] {
+    appearance: none; border: 1px solid color-mix(in oklab, var(--border), var(--text-2) 55%); border-radius: 5px; background: var(--input) center / 12px no-repeat; cursor: pointer;
+    &:checked { border-color: var(--brand-btn); background-color: var(--brand-btn); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.3 5 8.8l4.5-5.3'/%3E%3C/svg%3E"); }
+    &:disabled { opacity: .5; cursor: not-allowed; }
+    @media (forced-colors: active) { appearance: auto; }
+  }
+  td > input[type="checkbox"], th > input[type="checkbox"] { display: block; }
   input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-btn); width: 1rem; height: 1rem; flex-shrink: 0; }
   input[type="file"]::file-selector-button {
     margin-right: .75rem; padding: .4rem .8rem; border-radius: var(--radius-lg); border: 1px solid var(--border);

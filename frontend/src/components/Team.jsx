@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../App.jsx';
-import { api } from '../lib/api.js';
+import { api, dateOnly } from '../lib/api.js';
 import CopyLink from './CopyLink.jsx';
 import { Field, formData, useUi } from './ui.jsx';
 
@@ -38,7 +38,7 @@ export default function Team({ project: p, act }) {
           </> : <span className="tag tone-neutral">{roleName(m.projectRole)}</span>}</div>
       ))}
       {p.invites.map((i) => (
-        <div key={i.id} className="flex flex-wrap items-center gap-2 text-sm"><span className="mr-auto min-w-0 break-words">{i.email}<span className="block text-xs text-2">Invited as a {roleName(i.role).toLowerCase()}. {new Date(i.expiresAt) < new Date() ? 'The invitation has expired.' : `Valid until ${new Date(i.expiresAt).toLocaleDateString()}.`}</span></span>
+        <div key={i.id} className="flex flex-wrap items-center gap-2 text-sm"><span className="mr-auto min-w-0 break-words">{i.email}<span className="block text-xs text-2">Invited as a {roleName(i.role).toLowerCase()}. {new Date(i.expiresAt) < new Date() ? 'The invitation has expired.' : `Valid until ${dateOnly(i.expiresAt)}.`}</span></span>
           <button className="btn btn-sm" onClick={async () => { try { setMade({ ...(await api(`${url}/members`, { method: 'POST', body: { email: i.email, role: i.role } })), email: i.email }); await act(null, null, 'New link created. The old one no longer works'); } catch (err) { toast(err.message, 'error'); } }}>New link</button>
           <button className="btn-danger btn-sm" onClick={() => act(`${url}/invites/${i.id}`, { method: 'DELETE' }, 'Invitation taken back')}>Take back</button></div>
       ))}

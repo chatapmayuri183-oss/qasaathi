@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../App.jsx';
-import { api } from '../lib/api.js';
+import { api, dateTime } from '../lib/api.js';
 import { Async, Field, Modal, formData, useLoad, useUi } from './ui.jsx';
 
 export const REVIEW = { IN_REVIEW: ['Waiting for review', 'tone-info'], APPROVED: ['Approved', 'tone-pass'], CHANGES: ['Changes asked for', 'tone-warn'], DRAFT: ['Not reviewed', 'tone-neutral'] };
@@ -32,7 +32,7 @@ export function Review({ base, tc, onChange }) {
       {mine && <div className="space-y-2"><Field label="Comment (needed when you ask for changes)" as="textarea" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
         <div className="flex flex-wrap gap-2"><button className="btn-primary" onClick={() => send({ action: 'APPROVE', note }, `${tc.code} approved`)}>Approve</button><button className="btn" onClick={() => send({ action: 'CHANGES', note }, 'Changes asked for')}>Ask for changes</button></div></div>}
       {tc.reviews.length > 0 && <details><summary className="cursor-pointer text-2">Earlier review steps ({tc.reviews.length})</summary>
-        <ul className="mt-1 space-y-1">{tc.reviews.map((r) => <li key={r.id}><b>{r.user.name}</b> {DID[r.action]} <span className="text-2">(version {r.version}, {new Date(r.createdAt).toLocaleString()})</span>{r.note && <span className="block whitespace-pre-wrap pl-3">{r.note}</span>}</li>)}</ul></details>}
+        <ul className="mt-1 space-y-1">{tc.reviews.map((r) => <li key={r.id}><b>{r.user.name}</b> {DID[r.action]} <span className="text-2">(version {r.version}, {dateTime(r.createdAt)})</span>{r.note && <span className="block whitespace-pre-wrap pl-3">{r.note}</span>}</li>)}</ul></details>}
     </section>
   );
 }
@@ -76,7 +76,7 @@ export function Versions({ base, tc, onClose, onChange }) {
         return (
           <div className="grid items-start gap-4 text-sm sm:grid-cols-[14rem_minmax(0,1fr)]">
             <ul className="max-h-96 space-y-1 overflow-y-auto">{list.map((x) => (
-              <li key={x.id}><button className={`tile w-full text-left ${x === v ? 'ring-2 ring-[var(--brand)]' : ''}`} aria-pressed={x === v} onClick={() => setPicked(x.version)}><b>Version {x.version}</b>{x.version === tc.version && ' (now)'}<span className="block text-xs text-2">{x.user?.name} · {new Date(x.createdAt).toLocaleString()}</span>{x.note && <span className="block text-xs">{x.note}</span>}</button></li>
+              <li key={x.id}><button className={`tile w-full text-left ${x === v ? 'ring-2 ring-[var(--brand)]' : ''}`} aria-pressed={x === v} onClick={() => setPicked(x.version)}><b>Version {x.version}</b>{x.version === tc.version && ' (now)'}<span className="block text-xs text-2">{x.user?.name} · {dateTime(x.createdAt)}</span>{x.note && <span className="block text-xs">{x.note}</span>}</button></li>
             ))}</ul>
             <div className="min-w-0 space-y-3" data-testid="version">
               <div className="flex flex-wrap items-center gap-2"><h3 className="mr-auto font-semibold">{before ? `What changed from version ${before.version} to ${v.version}` : `Version ${v.version}`}</h3>

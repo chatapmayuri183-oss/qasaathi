@@ -21,7 +21,7 @@ export default function Settings() {
     <>
       <ModuleTitle>Settings</ModuleTitle>
       <div className="grid max-w-5xl items-start gap-5 lg:grid-cols-2">
-      <section className="card space-y-2 text-sm"><h2 className="font-semibold">Notifications</h2>
+      <section className="card space-y-2 text-sm"><h2 className="text-base font-semibold">Notifications</h2>
         <p className="text-xs text-2">You always see notifications under the bell. Choose which ones also come by email.</p>
         <Async state={notif}>{({ prefs, types, mail }) => (
           <>
@@ -36,9 +36,9 @@ export default function Settings() {
           </>
         )}</Async>
       </section>
-      <form onSubmit={profile} className="card space-y-3"><h2 className="font-semibold">Profile</h2>
+      <form onSubmit={profile} className="card space-y-3"><h2 className="text-base font-semibold">Profile</h2>
         <Field name="name" label="Name" required minLength={2} defaultValue={user.name} /><button className="btn-primary">Save profile</button></form>
-      <form onSubmit={password} className="card space-y-3"><h2 className="font-semibold">Change password</h2>
+      <form onSubmit={password} className="card space-y-3"><h2 className="text-base font-semibold">Change password</h2>
         <Field name="currentPassword" label="Current password" type="password" required autoComplete="current-password" />
         <Field name="newPassword" label="New password (8+, letters and numbers)" type="password" required minLength={8} autoComplete="new-password" />
         <button className="btn-primary">Change password</button></form>

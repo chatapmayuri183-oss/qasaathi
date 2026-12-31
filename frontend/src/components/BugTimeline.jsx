@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { api, label } from '../lib/api.js';
+import { api, label, dateTime } from '../lib/api.js';
 import { useUi } from './ui.jsx';
 
 const FIELD = { title: 'title', status: 'status', resolution: 'reason for closing', severity: 'severity', priority: 'priority', module: 'module', environment: 'environment', assignee: 'assignee', description: 'description', steps: 'steps to reproduce', expectedResult: 'expected result', actualResult: 'actual result' };
@@ -12,7 +12,7 @@ const eventText = (e) => {
   if (LONG.includes(e.field)) return `changed the ${FIELD[e.field]}`;
   return <>changed the {FIELD[e.field] || e.field} from <b>{value(e.field, e.from)}</b> to <b>{value(e.field, e.to)}</b></>;
 };
-const when = (v) => new Date(v).toLocaleString();
+const when = (v) => dateTime(v);
 
 /** Comments and changes of a bug in one list, oldest first. */
 export default function BugTimeline({ path, bug, members, readOnly, onChange }) {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { formData, useLoad } from './ui.jsx';
+import { dateTime } from '../lib/api.js';
 
 /** The same bug in Jira: create it there, link an issue, or see its status. Shown only when the project uses Jira. */
 export default function JiraLink({ path, bug: b, readOnly, act }) {
@@ -16,7 +17,7 @@ export default function JiraLink({ path, bug: b, readOnly, act }) {
       {b.jiraKey ? <>
         <a className="link inline-flex items-center gap-1" href={b.jiraUrl} target="_blank" rel="noreferrer">{b.jiraKey}<ExternalLink size={13} aria-hidden="true" /></a>
         {b.jiraStatus && <span className="tag tone-neutral">{b.jiraStatus}</span>}
-        <span className="mr-auto text-xs text-2">checked {new Date(b.jiraCheckedAt).toLocaleString()}</span>
+        <span className="mr-auto text-xs text-2">checked {dateTime(b.jiraCheckedAt)}</span>
         {!readOnly && c?.connected && <button className="btn btn-sm" disabled={busy} onClick={() => run(`${path}/jira/refresh`, { method: 'POST' }, 'Jira status updated')}>Check status</button>}
         {!readOnly && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(`${path}/jira`, { method: 'DELETE' }, 'Link removed. The issue stays in Jira')}>Unlink</button>}
       </> : linking ? (

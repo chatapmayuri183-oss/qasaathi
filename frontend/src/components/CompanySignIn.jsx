@@ -21,7 +21,7 @@ export default function CompanySignIn() {
     try { await api(`/auth/sso/mine/${p.id}`, { method: 'DELETE' }); reload(); toast(`${p.name} is disconnected`); } catch (err) { toast(err.message, 'error'); }
   };
   return (
-    <section className="card space-y-3 text-sm" aria-label="Company sign-in"><h2 className="font-semibold">Company sign-in</h2>
+    <section className="card space-y-3 text-sm" aria-label="Company sign-in"><h2 className="text-base font-semibold">Company sign-in</h2>
       <p className="text-2">Log in with an account you already have. Your password keeps working.</p>
       {data.map((p) => <div key={p.id} className="flex flex-wrap items-center gap-2"><span className="mr-auto min-w-0 break-words"><b>{p.name}</b>{p.linked && <span className="text-2"> · {p.linked.email}</span>}</span>{p.linked ? <button className="btn btn-sm" onClick={() => remove(p)}>Disconnect</button> : <button className="btn btn-sm" onClick={() => link(p)}>Connect</button>}</div>)}
     </section>

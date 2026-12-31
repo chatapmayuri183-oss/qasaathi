@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom';
 import { Logo } from '../components/Logo.jsx';
 import Readiness from '../components/Readiness.jsx';
 import { Async, useLoad } from '../components/ui.jsx';
+import { dateTime, dateOnly } from '../lib/api.js';
 
 /** The read-only page behind a shared link. It needs no account and shows nothing else of the project. */
 export default function SharedRelease() {
@@ -13,7 +14,7 @@ export default function SharedRelease() {
       <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
         <Async state={state}>{(r) => (
           <>
-            <div><h1 className="page-title">{r.project.name}, release {r.release.name}</h1><p className="text-sm text-2">{r.release.targetDate && `Planned for ${new Date(r.release.targetDate).toLocaleDateString()}. `}Live numbers from {new Date(r.generatedAt).toLocaleString()}.</p></div>
+            <div><h1 className="page-title">{r.project.name}, release {r.release.name}</h1><p className="text-sm text-2">{r.release.targetDate && `Planned for ${dateOnly(r.release.targetDate)}. `}Live numbers from {dateTime(r.generatedAt)}.</p></div>
             <Readiness data={r} />
           </>
         )}</Async>

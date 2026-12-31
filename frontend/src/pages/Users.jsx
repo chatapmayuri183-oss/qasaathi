@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../App.jsx';
-import { api } from '../lib/api.js';
+import { api, dateTime, dateOnly } from '../lib/api.js';
 import { Async, Pager, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const EVENTS = {
@@ -21,7 +21,7 @@ function Events() {
           <div className="card overflow-x-auto !p-0"><table className="stack w-full">
             <thead><tr>{['When', 'Account', 'What happened', 'Details'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
             <tbody>{d.items.map((e) => (
-              <tr key={e.id}><td className="td whitespace-nowrap">{new Date(e.createdAt).toLocaleString()}</td>
+              <tr key={e.id}><td className="td whitespace-nowrap">{dateTime(e.createdAt)}</td>
                 <td className="td main">{e.user ? <>{e.user.name}<span className="block text-xs text-2">{e.user.email}</span></> : 'Deleted account'}</td>
                 <td className="td">{EVENTS[e.type] || e.type}</td><td className="td">{[e.detail, e.byName && `by ${e.byName}`].filter(Boolean).join(', ')}</td></tr>
             ))}</tbody></table></div>
@@ -66,8 +66,8 @@ export default function Users() {
                 <td className="td"><select className="input !w-52" aria-label={`Role of ${u.name}`} value={u.role} disabled={u.id === user.id} onChange={(e) => change(u.id, e.target.value)}>
                   <option value="ADMIN">Admin</option><option value="QA_ENGINEER">QA Engineer</option><option value="AUTOMATION_ENGINEER">Automation Engineer</option><option value="VIEWER">Viewer</option>
                 </select></td>
-                <td className="td whitespace-nowrap" data-label="Joined">{new Date(u.createdAt).toLocaleDateString()}</td>
-                <td className="td whitespace-nowrap" data-label="Last login">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : 'Never'}</td>
+                <td className="td whitespace-nowrap" data-label="Joined">{dateOnly(u.createdAt)}</td>
+                <td className="td whitespace-nowrap" data-label="Last login">{u.lastLoginAt ? dateTime(u.lastLoginAt) : 'Never'}</td>
                 <td className="td" data-label="Logins">{u.loginCount}</td>
                 <td className="td">{u.id !== user.id && <button className="btn btn-sm" onClick={() => resetLink(u)}>Reset link</button>}{u.id !== user.id && u.twoFactorOn && <button className="btn btn-sm mt-1" onClick={() => stopCodes(u)}>Switch off two-step login</button>}</td></tr>
             ))}</tbody>

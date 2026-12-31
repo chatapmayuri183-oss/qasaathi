@@ -114,7 +114,7 @@ export async function createRun(req, body) {
     await tx.testRunItem.createMany({ data: cases.map((c, i) => ({ runId: created.id, testCaseId: c.id, code: c.code, title: c.title, position: i, assigneeId: assigneeId || null })) });
     // Starting to test a planned release moves it to "Testing".
     if (data.releaseId) await tx.release.updateMany({ where: { id: data.releaseId, status: 'PLANNED' }, data: { status: 'TESTING' } });
-    await logActivity(tx, req, `Started ${created.code} "${created.name}" with ${cases.length} test cases`);
+    await logActivity(tx, req, `Started ${created.code} "${created.name}" with ${cases.length} test ${cases.length === 1 ? 'case' : 'cases'}`);
     return created;
   }, { timeout: 30_000 });
   await notify({ userId: assigneeId, actorId: req.user.id, type: 'runAssigned', message: `${cases.length} tests in ${run.code} "${run.name}" were assigned to you`, link: `/test-runs/${run.code}` });

@@ -7,7 +7,7 @@ import { CustomValues, useCustomFields } from './CustomFields.jsx';
 import { fillRow } from './DataTable.jsx';
 import CopyLink from './CopyLink.jsx';
 import { Paperclip } from 'lucide-react';
-import { api, label, store, upload } from '../lib/api.js';
+import { api, label, store, upload, dateTime } from '../lib/api.js';
 import { Async, Badge, Field, Modal, useLoad, useUi } from './ui.jsx';
 
 export const RESULTS = ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED'];
@@ -165,7 +165,7 @@ export default function ExecuteCase({ caseId, run, item, position, onNext, onClo
 function DataRows({ table, results, row, onRow, onResult }) {
   return (
     <div className="tile overflow-x-auto !p-0"><table className="w-full" aria-label="Data rows">
-      <thead><tr>{table.columns.map((c) => <th key={c} className="th">{c}</th>)}<th className="th">Result</th></tr></thead>
+      <thead><tr>{table.columns.map((c) => <th key={c} className="th">{c}</th>)}<th className="th">Test result</th></tr></thead>
       <tbody>{table.rows.map((r, i) => (
         <tr key={i} style={row === i ? { background: 'var(--surface-2)' } : undefined}>{r.map((v, c) => <td key={c} className="td">{c === 0 && onRow ? <button className="link text-left" aria-pressed={row === i} title="Show the steps with these values" onClick={() => onRow(row === i ? null : i)}>{v || '(empty)'}</button> : v || '(empty)'}</td>)}
           <td className="td">{onResult ? <select className="input !w-32" aria-label={`Result of data row ${i + 1}`} value={results[i] || 'NOT_RUN'} onChange={(e) => onResult(i, e.target.value)}>{STEP_RESULTS.map((v) => <option key={v} value={v}>{label(v)}</option>)}</select> : label(results?.[i] || 'NOT_RUN')}</td></tr>
@@ -178,7 +178,7 @@ function HistoryRow({ result: x, tc, path, canChange, onChange }) {
   const old = x.snapshot && x.caseVersion !== tc.version;
   return (
     <details className="tile">
-      <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1"><Badge value={x.status} /><span>{x.executedBy.name} · {new Date(x.executedAt).toLocaleString()}</span>
+      <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1"><Badge value={x.status} /><span>{x.executedBy.name} · {dateTime(x.executedAt)}</span>
         {x.source !== 'MANUAL' && <span className="tag tone-neutral">{SOURCES[x.source]}</span>}{where && <span className="text-2">{where}</span>}{x.attachments.length > 0 && <span className="flex items-center gap-1 text-2"><Paperclip size={13} aria-hidden="true" />{x.attachments.length} file{x.attachments.length === 1 ? '' : 's'}</span>}{old && <span className="tag tone-warn">Test case changed since</span>}</summary>
       <div className="mt-2 space-y-1">
         {x.actualResult && <p className="whitespace-pre-wrap"><b>Actual:</b> {x.actualResult}</p>}

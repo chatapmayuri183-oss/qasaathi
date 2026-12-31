@@ -94,7 +94,7 @@ npm run dev
 ```bash
 npm test               # 118 backend integration tests (uses a separate testpilot_test database)
 npx playwright install chromium   # first time only
-npm run test:e2e       # 70 Playwright end-to-end tests (database must be running: npm run db)
+npm run test:e2e       # 72 Playwright end-to-end tests (database must be running: npm run db)
 ```
 
 ## Project layout

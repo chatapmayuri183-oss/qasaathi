@@ -2,7 +2,7 @@ import { Suspense, createContext, lazy, useContext, useEffect, useRef, useState 
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, FolderKanban, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, CircleHelp, LogOut, Menu, Monitor, Moon, Search, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { Logo } from './components/Logo.jsx';
-import { api, findSession, label, store } from './lib/api.js';
+import { api, findSession, label, store, dateTime } from './lib/api.js';
 import { NAV_ITEMS, navFor, navItem } from './lib/nav.js';
 import { clearAllDrafts, rememberPage, takeRememberedPage } from './lib/drafts.js';
 import { projectKeyOf } from './lib/filters.js';
@@ -217,6 +217,7 @@ function BackToPage() {
 }
 
 function Sidebar({ user, collapsed = false, onToggle, onClose }) {
+  const current = navItem(useLocation().pathname)?.to; // also for pages inside another one, such as a release inside Test Runs
   const groups = navFor(user.role);
   return (
     <div className="flex h-full flex-col">
@@ -231,16 +232,12 @@ function Sidebar({ user, collapsed = false, onToggle, onClose }) {
             <ul className="space-y-0.5">
               {g.items.map(({ to, label: text, icon: Icon, color }) => (
                 <li key={to}>
-                  <NavLink to={to} end={to === '/'} title={collapsed ? text : undefined} aria-label={collapsed ? text : undefined}
+                  <Link to={to} aria-current={current === to ? 'page' : undefined} title={collapsed ? text : undefined} aria-label={collapsed ? text : undefined}
                     className={`group relative flex items-center gap-3 rounded-lg py-[7px] text-sm font-medium transition-colors hover:bg-[var(--nav-hover)] ${collapsed ? 'justify-center px-2' : 'px-3'}`}
-                    style={({ isActive }) => (isActive ? { background: 'var(--nav-active-bg)', color: 'var(--heading)', boxShadow: 'var(--shadow-sm), inset 3px 0 0 var(--mint-line)' } : { color: 'var(--text-2)' })}>
-                    {({ isActive }) => (
-                      <>
-                        <Icon size={18} strokeWidth={isActive ? 2.2 : 1.9} className="shrink-0" style={isActive ? { color } : undefined} />
-                        {!collapsed && <span className="truncate group-hover:text-[color:var(--text)]">{text}</span>}
-                      </>
-                    )}
-                  </NavLink>
+                    style={current === to ? { background: 'var(--nav-active-bg)', color: 'var(--heading)', boxShadow: 'var(--shadow-sm), inset 3px 0 0 var(--mint-line)' } : { color: 'var(--text-2)' }}>
+                    <Icon size={18} strokeWidth={current === to ? 2.2 : 1.9} className="shrink-0" style={current === to ? { color } : undefined} />
+                    {!collapsed && <span className="truncate group-hover:text-[color:var(--text)]">{text}</span>}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -355,7 +352,7 @@ function NotificationBell() {
               <li key={n.id}><button className={`w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--nav-hover)] ${n.read ? '' : 'font-medium'}`}
                 onClick={() => { setOpen(false); if (n.link) navigate(n.link); }}>
                 <span className="flex items-start gap-2">{!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: 'var(--brand)' }} />}<span>{n.message}
-                  <span className="block text-xs font-normal text-2">{new Date(n.createdAt).toLocaleString()}</span></span></span></button></li>
+                  <span className="block text-xs font-normal text-2">{dateTime(n.createdAt)}</span></span></span></button></li>
             ))}</ul>
           )}
         </div>

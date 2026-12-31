@@ -34,7 +34,7 @@ test('a schedule starts a test run, and the activity log shows it', async ({ pag
   const card = page.getByRole('article');
   await expect(card).toContainText('Mon, Tue, Wed, Thu, Fri, Sat at 07:15');
   await card.getByRole('button', { name: 'Run now' }).click();
-  await expect(card).toContainText(`${key}-RUN-001 is ready with 1 tests`);
+  await expect(card).toContainText(`${key}-RUN-001 is ready with 1 test`);
   await card.getByRole('button', { name: /More actions/ }).click();
   await page.getByRole('menuitem', { name: 'Pause' }).click();
   await expect(card).toContainText('Paused');

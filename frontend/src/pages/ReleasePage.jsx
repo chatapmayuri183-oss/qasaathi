@@ -4,7 +4,7 @@ import { useApp } from '../App.jsx';
 import CopyLink from '../components/CopyLink.jsx';
 import Readiness, { verdictOf } from '../components/Readiness.jsx';
 import { Async, Badge, Field, Modal, formData, useLoad, useUi } from '../components/ui.jsx';
-import { api } from '../lib/api.js';
+import { api, dateOnly } from '../lib/api.js';
 
 /** Is one release safe to ship: the rules, the results, the decision, and a read-only link for managers. */
 export default function ReleasePage() {
@@ -26,10 +26,10 @@ export default function ReleasePage() {
   return (
     <Async state={state}>{(r) => (
       <>
-        <Link className="link text-sm" to="/test-runs">← All test runs</Link>
+        <Link className="link mb-1.5 inline-block text-sm" to="/test-runs">← All test runs</Link>
         <div className="flex flex-wrap items-start gap-2">
           <div className="mr-auto min-w-0"><h1 className="page-title break-words">Release {r.release.name}</h1>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-2"><Badge value={r.release.status} />{r.release.targetDate && `planned for ${new Date(r.release.targetDate).toLocaleDateString()}`}</p></div>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-2"><Badge value={r.release.status} />{r.release.targetDate && `planned for ${dateOnly(r.release.targetDate)}`}</p></div>
           {!readOnly && <button className="btn-primary" onClick={() => setOpen('decision')}>{r.decision ? 'Change decision' : 'Decide'}</button>}
           {owner && !readOnly && <button className="btn" onClick={() => setOpen('rules')}>Rules</button>}
           {owner && !readOnly && <button className="btn" onClick={() => setOpen('share')}>Share</button>}

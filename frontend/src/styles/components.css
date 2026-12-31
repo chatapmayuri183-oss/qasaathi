@@ -91,7 +91,7 @@ select.input {
 @utility link { color: var(--brand); font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--brand) 35%, transparent); text-underline-offset: 3px; transition: text-decoration-color .15s; &:hover { text-decoration-color: currentColor; } }
 /* Small status label. Set the colour with tone-*. */
 @utility tag { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium; color: var(--tone); background: color-mix(in oklab, var(--tone-fill) 18%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone-fill) 45%, transparent); }
-@utility callout { @apply rounded-xl border px-4 py-3 text-sm; border-color: color-mix(in oklab, var(--tone-fill) 45%, var(--border)); background: color-mix(in oklab, var(--tone-fill) 11%, var(--card)); }
+@utility callout { --tone-fill: var(--st-notrun-fill); @apply rounded-xl border px-4 py-3 text-sm; border-color: color-mix(in oklab, var(--tone-fill) 45%, var(--border)); background: color-mix(in oklab, var(--tone-fill) 11%, var(--card)); }
 @utility tone-pass { --tone: var(--st-passed); --tone-fill: var(--st-passed-fill); }
 @utility tone-fail { --tone: var(--st-failed); --tone-fill: var(--st-failed-fill); }
 @utility tone-warn { --tone: var(--st-blocked); --tone-fill: var(--st-blocked-fill); }
@@ -122,7 +122,9 @@ tbody tr:hover { background: var(--card-hover); }
   table.stack > tbody > tr > td[data-label]::before { content: attr(data-label); font-size: 12px; color: var(--text-2); }
   table.stack > tbody > tr > td.main { display: block; flex-basis: 100%; }
   table.stack > tbody > tr > td.actions { flex-basis: 100%; }
-  table.stack > tbody > tr > td:empty { display: none; }
+  table.stack > tbody > tr > td:is(:empty, [data-empty]) { display: none; }
+  /* The main button of a page stays beside the title; the others go below it. */
+  main :has(> .page-title) > :is(.btn, .btn-ghost) { order: 1; }
 }
 
 /* ───────────────────────── Code ───────────────────────── */

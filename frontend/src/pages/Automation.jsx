@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Play, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { api } from '../lib/api.js';
+import { api, dateTime } from '../lib/api.js';
 import { Async, Badge, Modal, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const STATE_BADGE = { PASSED: 'PASSED', FAILED: 'FAILED', ERROR: 'FAILED', TIMEOUT: 'BLOCKED', QUEUED: 'NOT_RUN', RUNNING: 'NOT_RUN' };
@@ -106,7 +106,7 @@ export default function Automation() {
               <ul className="space-y-1 text-sm">{runs.map((r) => (
                 <li key={r.id}><button className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 text-left hover:bg-[var(--nav-hover)]" onClick={() => setRunId(r.id)}>
                   <Badge value={STATE_BADGE[r.state]} /><span>{r.scriptName}</span><span className="text-2">{r.passed} passed, {r.failed} failed</span>
-                  <span className="w-full text-xs text-2 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.durationMs ? `${(r.durationMs / 1000).toFixed(1)} s · ` : ''}{r.triggeredBy.name} · {new Date(r.createdAt).toLocaleString()}</span>
+                  <span className="w-full text-xs text-2 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.durationMs ? `${(r.durationMs / 1000).toFixed(1)} s · ` : ''}{r.triggeredBy.name} · {dateTime(r.createdAt)}</span>
                 </button></li>
               ))}</ul>
             )}</Async>

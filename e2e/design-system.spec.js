@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { login } from './helpers.js';
 
-const PAGES = ['/', '/projects', '/requirements', '/test-cases', '/test-data', '/documents', '/api-testing', '/automation', '/performance', '/security', '/bugs', '/reports', '/ai-assistant', '/settings', '/docs', '/api-docs', '/design-system'];
+const PAGES = ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/sessions', '/schedules', '/activity', '/test-data', '/documents', '/api-testing', '/automation', '/performance', '/security', '/bugs', '/reports', '/ai-assistant', '/settings', '/docs', '/api-docs', '/design-system'];
 
 // Regression: the dashboard was wider than the screen at 1024 px (the test case distribution list did not fit).
 for (const width of [375, 768, 1024, 1440]) {
   test(`every page fits a ${width} px screen and has no script errors`, async ({ page }) => {
+    test.setTimeout(90_000); // opens every page once
     const errors = [];
     page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`));
     await page.setViewportSize({ width, height: 900 });

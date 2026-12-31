@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { label } from '../lib/api.js';
+import { label, dateTime } from '../lib/api.js';
 import { download, tablesToXlsx } from '../lib/exporters.js';
 import { Async, Badge, useLoad, useUi, ModuleTitle, legendText } from '../components/ui.jsx';
 import { CoverageBadge } from './Requirements.jsx';
@@ -56,7 +56,7 @@ export default function Reports() {
       const e = r.execution; const d = r.defects;
       const blob = await tablesToXlsx([
         { name: 'Summary', columns: ['Metric', 'Value'], rows: [
-          ['Project', `${r.project.key} — ${r.project.name}`], ['Period', rangeName], ['Generated', new Date(r.range.generatedAt).toLocaleString()],
+          ['Project', `${r.project.key} — ${r.project.name}`], ['Period', rangeName], ['Generated', dateTime(r.range.generatedAt)],
           ['Test cases', e.totalCases], ['Executed', `${e.executed} (${e.executionPercent}%)`], ['Pass rate', `${e.passRate}%`], ['Runs in period', e.runsInRange],
           ['Open bugs', d.open], ['Average open bug age (days)', d.avgOpenAgeDays], ['Requirement coverage', `${r.coverage.coveragePercent}%`],
           ['API runs', r.api.runs], ['API pass rate', `${r.api.passRate}%`], ['API p95 (ms)', r.api.p95Ms]] },
@@ -151,7 +151,7 @@ export default function Reports() {
                   <Table columns={['Requirement', 'Title', 'Priority']} rows={r.coverage.failingRequirements.map((x) => [x.code, x.title, <Badge key="p" value={x.priority} />])} empty="No requirement has a failing test." /></div>
               </div>
             </Section>
-            <p className="text-xs text-2">Generated {new Date(r.range.generatedAt).toLocaleString()} by Plimsure.</p>
+            <p className="text-xs text-2">Generated {dateTime(r.range.generatedAt)} by Plimsure.</p>
           </div>
         );
       }}</Async>

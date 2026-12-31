@@ -104,7 +104,7 @@ export default function TestCases() {
         {!readOnly && <button className="btn" onClick={() => setImporting(true)}>Import Excel or CSV</button>}
         {!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New test case</button>}
       </div>
-      <FilterBar columns="sm:grid-cols-3 lg:grid-cols-6" active={['status', 'priority', 'type', 'suiteId', 'review', 'custom'].filter((k) => query[k]).length}
+      <FilterBar columns="sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]" active={['status', 'priority', 'type', 'suiteId', 'review', 'custom'].filter((k) => query[k]).length}
         search={<input className="input" placeholder="Search title, ID, module" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
         {[['status', 'status', all('All statuses', STATUSES)], ['priority', 'priority', all('All priorities', PRIORITIES.map((p) => ({ value: p, label: p })))],
           ...(project.reviewCases ? [['review', 'review', all('Any review', Object.entries(REVIEW).map(([value, [text]]) => ({ value, label: text })))]] : []),
@@ -194,7 +194,7 @@ export default function TestCases() {
             <Field name="preconditions" label="Preconditions" as="textarea" defaultValue={editing.preconditions} />
             <StepsEditor steps={editing.steps} expected={editing.stepExpected} shared={shared.data || []} />
             <DataTable value={editing.dataTable} />
-            <CustomInputs key={formProject} fields={formFields} values={editing.custom} />
+            <CustomInputs key={`fields-${formProject}`} fields={formFields} values={editing.custom} />
             <div className="sm:col-span-2"><Field name="expectedResult" label="Expected result" as="textarea" required defaultValue={editing.expectedResult} /></div>
             <div className="text-right sm:col-span-2"><button className="btn-primary">Save test case</button></div>
           </form>

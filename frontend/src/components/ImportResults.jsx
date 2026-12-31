@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../App.jsx';
-import { api } from '../lib/api.js';
+import { api, dateTime } from '../lib/api.js';
 import { Badge, Field, Modal, formData, useLoad, useUi } from './ui.jsx';
 
 const post = async (path, xml) => {
@@ -125,7 +125,7 @@ function FromCi({ releases }) {
       {!owner ? <p className="text-2">Ask a project lead to create a token.</p> : <>
         <form onSubmit={add} className="flex gap-2"><input className="input" name="name" aria-label="Token name" placeholder="Token name, for example GitHub Actions *" required minLength={2} maxLength={60} /><button className="btn">Create token</button></form>
         {made && <div className="callout space-y-1" role="status"><p>Copy this token now. It is not shown again.</p><input className="input font-mono !text-xs" readOnly aria-label="New token" value={made.token} onFocus={(e) => e.target.select()} /></div>}
-        <ul className="space-y-1">{tokens.data?.map((t) => <li key={t.id} className="flex items-center gap-2"><b>{t.name}</b><span className="mr-auto text-xs text-2">{t.lastUsedAt ? `last used ${new Date(t.lastUsedAt).toLocaleString()}` : 'never used'}</span><button className="btn-danger btn-sm" onClick={() => remove(t)}>Delete</button></li>)}</ul>
+        <ul className="space-y-1">{tokens.data?.map((t) => <li key={t.id} className="flex items-center gap-2"><b>{t.name}</b><span className="mr-auto text-xs text-2">{t.lastUsedAt ? `last used ${dateTime(t.lastUsedAt)}` : 'never used'}</span><button className="btn-danger btn-sm" onClick={() => remove(t)}>Delete</button></li>)}</ul>
       </>}
       <h3 className="font-semibold">2. Save it in GitHub</h3>
       <p>In your repository open Settings, Secrets and variables, Actions. Add a secret with the name <code>PLIMSURE_TOKEN</code>.</p>

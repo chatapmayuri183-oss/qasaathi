@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CasePicker } from '../components/ImportResults.jsx';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../App.jsx';
-import { api, label } from '../lib/api.js';
+import { api, label, dateTime } from '../lib/api.js';
 import { Play, Settings2 } from 'lucide-react';
 import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle, PasswordInput } from '../components/ui.jsx';
 import { store } from '../lib/api.js';
@@ -176,7 +176,7 @@ export default function ApiTester() {
               <ul className="space-y-1 text-sm">{items.map((r) => (
                 <li key={r.id}><button className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 text-left hover:bg-[var(--nav-hover)]" onClick={() => setRunResult(r)}>
                   <Badge value={r.passed === r.total ? 'PASSED' : 'FAILED'} /><b>{r.collection}</b><span>{r.passed}/{r.total} passed</span>
-                  <span className="w-full text-xs text-2 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.environment || 'no environment'} · {r.durationMs} ms · {new Date(r.createdAt).toLocaleString()}</span></button></li>
+                  <span className="w-full text-xs text-2 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.environment || 'no environment'} · {r.durationMs} ms · {dateTime(r.createdAt)}</span></button></li>
               ))}</ul>
             )}</Async>
           </section>
@@ -219,7 +219,7 @@ export default function ApiTester() {
       {managing && <Environments base={base} list={environments} onClose={() => setManaging(false)} />}
       {runResult && (
         <Modal title={`Run: ${runResult.collection} — ${runResult.passed}/${runResult.total} passed`} onClose={() => setRunResult(null)}>
-          <p className="mb-2 text-sm text-2">{runResult.environment ? `Environment ${runResult.environment}` : 'No environment'} · {runResult.durationMs} ms · {new Date(runResult.createdAt).toLocaleString()}</p>
+          <p className="mb-2 text-sm text-2">{runResult.environment ? `Environment ${runResult.environment}` : 'No environment'} · {runResult.durationMs} ms · {dateTime(runResult.createdAt)}</p>
           {runResult.testCases?.length > 0 && <p className="mb-2 text-sm" role="status">Test cases updated: {runResult.testCases.map((t) => `${t.code} ${label(t.status).toLowerCase()}`).join(', ')}{runResult.testRun && ` in ${runResult.testRun.code}`}.</p>}
           <div className="max-h-[60vh] space-y-2 overflow-y-auto" data-testid="run-results">
             {runResult.results.map((r, i) => (

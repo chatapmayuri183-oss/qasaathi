@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, FileText, ListChecks, MessageSquareText, Search, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { api, upload } from '../lib/api.js';
+import { api, upload, dateOnly } from '../lib/api.js';
 import { Async, Badge, Modal, RowMenu, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const size = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
@@ -76,7 +76,7 @@ export default function Documents() {
                     <td className="td" data-label="Pages">{d.pages || '—'}</td>
                     <td className="td" data-label="Passages">{d.chunkCount}</td>
                     <td className="td whitespace-nowrap">{size(d.size)}</td>
-                    <td className="td whitespace-nowrap text-xs">{d.uploadedBy.name}<br />{new Date(d.createdAt).toLocaleDateString()}</td>
+                    <td className="td whitespace-nowrap text-xs">{d.uploadedBy.name}<br />{dateOnly(d.createdAt)}</td>
                     <td className="td actions"><div className="flex gap-1">
                       {d.status === 'READY' && <button className="btn-soft btn-sm" onClick={() => setViewing(d)}>View</button>}
                       <RowMenu label={d.name} items={[

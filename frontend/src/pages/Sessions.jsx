@@ -5,7 +5,7 @@ import { useApp } from '../App.jsx';
 import { ACCEPT, fileNameOf } from '../components/Attachments.jsx';
 import CopyLink from '../components/CopyLink.jsx';
 import StepsEditor, { readSteps } from '../components/StepsEditor.jsx';
-import { api, upload } from '../lib/api.js';
+import { api, upload, dateTime } from '../lib/api.js';
 import { Async, Badge, Field, Modal, RowMenu, formData, useLoad, useUi } from '../components/ui.jsx';
 import { RunTabs } from './TestRuns.jsx';
 
@@ -49,10 +49,10 @@ function SessionList() {
       <Async state={state} isEmpty={(d) => !d.length} empty="No sessions yet. Start one, write down what you want to find out, and test.">{(list) => (
         <div className="grid gap-3 lg:grid-cols-2">{list.map((s) => (
           <article key={s.id} className="card space-y-2 text-sm">
-            <div className="flex items-start justify-between gap-2"><h2 className="min-w-0 font-semibold"><Link className="link break-words" to={`/sessions/${s.code}`}>{s.charter}</Link></h2><StateTag s={s} /></div>
+            <div className="flex items-start justify-between gap-2"><h2 className="min-w-0 text-base font-semibold"><Link className="link break-words" to={`/sessions/${s.code}`}>{s.charter}</Link></h2><StateTag s={s} /></div>
             <p className="text-xs text-2">{[s.code, s.area, s.release && `release ${s.release.name}`, s.build && `build ${s.build}`].filter(Boolean).join(' · ')}</p>
             <p>{Math.round(s.elapsedSec / 60)} of {s.minutes} min · {count(s.notes, 'note')} · {count(s.bugs, 'bug')} · {count(s.cases, 'test case')}</p>
-            <p className="text-xs text-2">{s.createdBy.name}, {new Date(s.createdAt).toLocaleString()}</p>
+            <p className="text-xs text-2">{s.createdBy.name}, {dateTime(s.createdAt)}</p>
           </article>
         ))}</div>
       )}</Async>
@@ -115,7 +115,7 @@ function SessionPage({ code }) {
   return (
     <Async state={state}>{() => (
       <>
-        <Link className="link text-sm" to="/sessions">← All exploratory sessions</Link>
+        <Link className="link mb-1.5 inline-block text-sm" to="/sessions">← All exploratory sessions</Link>
         <div className="flex flex-wrap items-start gap-2">
           <div className="mr-auto min-w-0 max-w-3xl"><h1 className="page-title break-words">{s.charter}</h1>
             <p className="flex flex-wrap items-center gap-2 text-sm text-2"><StateTag s={s} />{[s.code, s.area, s.release && `release ${s.release.name}`, s.build && `build ${s.build}`, s.environment, s.createdBy.name].filter(Boolean).join(' · ')}</p></div>
@@ -141,9 +141,9 @@ function SessionPage({ code }) {
           {s.notes.length === 0 && <p className="text-2">Nothing noted yet.</p>}
           <ol className="space-y-3">{s.notes.map((n) => (
             <li key={n.id} className="tile space-y-2"><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs text-2">{clock(n.atSec)}</span><span className={`tag ${TONE[n.kind]}`}>{KINDS.find((k) => k.value === n.kind).label}</span><span className="mr-auto text-xs text-2">{n.user.name}</span>
-              {!bugsReadOnly && !n.bug && !readOnly && <button className="btn btn-sm" onClick={() => setForm({ what: 'bug', note: n })}>Report bug</button>}
-              {!readOnly && !n.testCase && <button className="btn btn-sm" onClick={() => setForm({ what: 'case', note: n })}>Make test case</button>}
-              {!readOnly && (n.userId === user.id || owner) && <RowMenu label="this note" items={[{ label: 'Change', icon: Pencil, onClick: () => setForm({ what: 'note', note: n }) }, { label: 'Delete', icon: Trash2, danger: true, onClick: async () => (await confirm('Delete this note and its files?', 'Delete')) && act(`/notes/${n.id}`, { method: 'DELETE' }, 'Note deleted') }]} />}</div>
+              {!readOnly && <div className="flex items-center gap-2 empty:hidden max-sm:w-full">{!bugsReadOnly && !n.bug && <button className="btn btn-sm" onClick={() => setForm({ what: 'bug', note: n })}>Report bug</button>}
+              {!n.testCase && <button className="btn btn-sm" onClick={() => setForm({ what: 'case', note: n })}>Make test case</button>}
+              {(n.userId === user.id || owner) && <RowMenu label="this note" items={[{ label: 'Change', icon: Pencil, onClick: () => setForm({ what: 'note', note: n }) }, { label: 'Delete', icon: Trash2, danger: true, onClick: async () => (await confirm('Delete this note and its files?', 'Delete')) && act(`/notes/${n.id}`, { method: 'DELETE' }, 'Note deleted') }]} />}</div>}</div>
               <p className="break-words whitespace-pre-wrap">{n.text}</p>
               {n.files.length > 0 && <div className="flex flex-wrap gap-2">{n.files.map((f) => <a key={f.id} href={`/api${url}/notes/${n.id}/files/${f.id}`} target="_blank" rel="noreferrer" className="link text-xs">{f.mimeType.startsWith('image/') ? <img src={`/api${url}/notes/${n.id}/files/${f.id}`} alt={f.fileName} className="h-24 rounded border border-theme object-cover" /> : f.fileName}</a>)}</div>}
               {n.bug && <p className="flex flex-wrap items-center gap-2"><Badge value={n.bug.status} /><Link className="link" to={`/bugs/${n.bug.code}`}>{n.bug.code}</Link>{n.bug.title}</p>}

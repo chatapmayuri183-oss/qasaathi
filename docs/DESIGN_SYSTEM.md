@@ -93,6 +93,7 @@ All three are bundled with the app under the SIL Open Font License. Titles and l
 | `FilterBar` | Search box and filters above a list. On a phone the filters open from one button |
 | `table.stack` | Makes each table row a card on a phone. Give cells a `data-label`; add `main` or `actions` for a full line |
 | `WakingNotice` | Shown while the free server starts after a quiet spell |
+| `dateTime`, `dateOnly` (`lib/api.js`) | Every date on screen: "Dec 31, 2026, 1:08 PM". The month is a word, so nobody mixes up day and month |
 | `ModuleTitle`, `CardTitle`, `IconChip`, `EmptyState` | Headings, icons and empty lists |
 
 ## Space, corners and movement

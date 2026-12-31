@@ -38,6 +38,14 @@ export async function findSession({ every = 3000, giveUpAfter = 120_000 } = {}) 
   }
 }
 
+/** "Dec 31, 2026, 1:08 PM" and "Dec 31, 2026", in the reader's own language and time. The month is a word, so nobody reads 1/2 as the wrong day. */
+export const dateTime = (v) => new Date(v).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+export const dateOnly = (v) => new Date(v).toLocaleDateString(undefined, { dateStyle: 'medium' });
+
+/** Activity lines keep results in capitals (PASSED, NOT_RUN); people read "Passed" and "Not Run". Names in quotes stay as written. */
+export const plainText = (s) => s.split('"').map((part, i) => (i % 2 ? part : part.replace(/\b[A-Z]{3,}(_[A-Z]+)*\b(?!-)/g, (w) => (RESULT_WORDS.has(w) ? label(w) : w)))).join('"');
+const RESULT_WORDS = new Set(['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN', 'ASSIGNED', 'IN_PROGRESS', 'FIXED', 'RETEST', 'VERIFIED', 'CLOSED', 'REOPENED', 'CRITICAL', 'HIGH', 'MEDIUM']);
+
 const ACRONYMS = { qa: 'QA', ui: 'UI', api: 'API' };
 export const label = (v) => String(v || '').toLowerCase().split('_')
   .map((w) => ACRONYMS[w] || w[0]?.toUpperCase() + w.slice(1)).join(' ');

@@ -6,7 +6,7 @@ import ImportResults from '../components/ImportResults.jsx';
 import ExecuteCase from '../components/ExecuteCase.jsx';
 import { suiteOptions } from '../components/Suites.jsx';
 import { RunProgress } from '../components/RunProgress.jsx';
-import { api, label } from '../lib/api.js';
+import { api, label, dateOnly } from '../lib/api.js';
 import { useOpenOnArrival } from '../lib/arrival.js';
 import { useFilters } from '../lib/filters.js';
 import { Async, Badge, Field, FilterBar, Modal, RowMenu, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
@@ -14,13 +14,13 @@ import { Async, Badge, Field, FilterBar, Modal, RowMenu, formData, useLoad, useU
 const STATUSES = ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'];
 const TYPES = ['FUNCTIONAL', 'POSITIVE', 'NEGATIVE', 'BOUNDARY', 'EDGE', 'REGRESSION', 'SMOKE', 'SANITY', 'UI'];
 const RELEASE_STATUSES = ['PLANNED', 'TESTING', 'RELEASED', 'CANCELLED'];
-const day = (v) => (v ? new Date(v).toLocaleDateString() : '');
+const day = (v) => (v ? dateOnly(v) : '');
 
 /** Test runs follow written test cases; exploratory sessions do not. Both are kinds of testing, so they share one page. */
 export const RunTabs = ({ on, children }) => (
   <div className="flex flex-wrap items-center gap-2">
     <ModuleTitle className="mr-auto">Test Runs</ModuleTitle>{children}
-    <nav className="seg-group max-w-full basis-full overflow-x-auto sm:max-w-fit" aria-label="Kinds of testing">{[['runs', '/test-runs', 'Test runs'], ['sessions', '/sessions', 'Exploratory sessions'], ['schedules', '/schedules', 'Schedules']].map(([id, to, text]) => <Link key={id} to={to} aria-current={on === id ? 'page' : undefined} className={on === id ? 'seg-on' : 'seg'}>{text}</Link>)}</nav>
+    <div className="order-2 basis-full"><nav className="seg-group max-w-full overflow-x-auto" aria-label="Kinds of testing">{[['runs', '/test-runs', 'Test runs'], ['sessions', '/sessions', 'Exploratory sessions'], ['schedules', '/schedules', 'Schedules']].map(([id, to, text]) => <Link key={id} to={to} aria-current={on === id ? 'page' : undefined} className={on === id ? 'seg-on' : 'seg'}>{text}</Link>)}</nav></div>
   </div>
 );
 
@@ -50,7 +50,7 @@ function RunList() {
       </RunTabs>
       <p className="max-w-3xl text-sm text-2">A test run is one round of testing for one build or release. Its results stay on their own, so testing version 2 never overwrites the results of version 1.</p>
       {releases.data?.some((r) => r.status === 'TESTING') && (
-        <div className="callout flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"><b>Is it safe to ship?</b>
+        <div className="callout tone-info flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"><b>Is it safe to ship?</b>
           {releases.data.filter((r) => r.status === 'TESTING').slice(0, 6).map((r) => <Link key={r.id} className="link" to={`/releases/${project.key}/${r.id}`}>Release {r.name}</Link>)}</div>
       )}
       <div className="grid gap-2 sm:grid-cols-3">
@@ -62,7 +62,7 @@ function RunList() {
           {list.map((r) => (
             <article key={r.id} className="card space-y-3">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0"><h2 className="font-semibold"><Link className="link" to={`/test-runs/${r.code}`}>{r.name}</Link></h2>
+                <div className="min-w-0"><h2 className="text-base font-semibold"><Link className="link" to={`/test-runs/${r.code}`}>{r.name}</Link></h2>
                   <p className="text-xs text-2">{[r.code, r.release && `release ${r.release.name}`, r.build && `build ${r.build}`, r.environment].filter(Boolean).join(' · ')}</p></div>
                 <Badge value={r.state} />
               </div>
@@ -231,7 +231,7 @@ function RunPage({ code }) {
       const allPicked = visible.length > 0 && visible.every((i) => picked.includes(i.id));
       return (
         <>
-          <Link className="link text-sm" to="/test-runs">← All test runs</Link>
+          <Link className="link mb-1.5 inline-block text-sm" to="/test-runs">← All test runs</Link>
           <div className="flex flex-wrap items-start gap-2">
             <div className="mr-auto min-w-0"><h1 className="page-title break-words">{run.name}</h1>
               <p className="flex flex-wrap items-center gap-2 text-sm text-2"><Badge value={run.state} />{run.release && <Link className="link" to={`/releases/${project.key}/${run.release.id}`}>Release {run.release.name}</Link>}{[run.code, run.build && `build ${run.build}`, run.environment, `started by ${run.createdBy.name} on ${day(run.createdAt)}`].filter(Boolean).join(' · ')}</p></div>
@@ -262,9 +262,9 @@ function RunPage({ code }) {
                   <td className="td whitespace-nowrap font-mono text-xs">{i.code}</td>
                   <td className="td main">{i.title}{i.missing ? <span className="block text-xs text-2">This test case was deleted</span> : i.module && <span className="block text-xs text-2">{i.module}</span>}</td>
                   <td className="td">{i.priority && <Badge value={i.priority} />}</td>
-                  <td className="td" data-label="Assigned to">{i.assignee?.name || '—'}</td>
+                  <td className="td" data-empty={i.assignee ? undefined : ''} data-label="Assigned to">{i.assignee?.name || '—'}</td>
                   <td className="td"><Badge value={i.status} /></td>
-                  <td className="td" data-label="Open bugs">{i.openBugs.length === 0 && '—'}{i.openBugs.map((b) => <Link key={b.id} className="link mr-2 whitespace-nowrap text-xs" to={`/bugs/${b.code}`}>{b.code}</Link>)}</td>
+                  <td className="td" data-empty={i.openBugs.length ? undefined : ''} data-label="Open bugs">{i.openBugs.length === 0 && '—'}{i.openBugs.map((b) => <Link key={b.id} className="link mr-2 whitespace-nowrap text-xs" to={`/bugs/${b.code}`}>{b.code}</Link>)}</td>
                   <td className="td actions whitespace-nowrap">{!i.missing && <button className={open ? 'btn-soft btn-sm' : 'btn btn-sm'} onClick={() => setCurrent(i.id)}>{!open ? 'View' : i.status === 'NOT_RUN' ? 'Run' : 'Run again'}</button>}
                     {open && i.status === 'NOT_RUN' && <button className="btn-ghost btn-sm ml-1" aria-label={`Remove ${i.code} from this run`} title="Remove from this run" onClick={() => act(`/items/${i.id}`, { method: 'DELETE' }, `${i.code} removed from the run`)}>✕</button>}</td>
                 </tr>

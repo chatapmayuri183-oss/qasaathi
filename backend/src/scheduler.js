@@ -48,7 +48,7 @@ export async function runSchedule(schedule) {
     } else {
       const date = new Intl.DateTimeFormat('en-GB', { timeZone: schedule.timezone, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date());
       const run = await createRun(req, { name: `${schedule.name} ${date}`.slice(0, 150), assigneeId: target.assigneeId || undefined, releaseId: target.releaseId || undefined, select: target.select || { mode: 'all' } });
-      await prisma.schedule.update({ where: { id: schedule.id }, data: { lastResult: 'STARTED', lastMessage: `${run.code} is ready with ${run.total} tests` } });
+      await prisma.schedule.update({ where: { id: schedule.id }, data: { lastResult: 'STARTED', lastMessage: `${run.code} is ready with ${run.total} ${run.total === 1 ? 'test' : 'tests'}` } });
       if (target.assigneeId !== user.id) await notify({ userId: user.id, type: 'runAssigned', message: `${run.code} "${run.name}" was started by your schedule`, link: `/test-runs/${run.code}` });
     }
   } catch (error) {

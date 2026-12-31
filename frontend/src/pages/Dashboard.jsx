@@ -6,7 +6,7 @@ import { useApp } from '../App.jsx';
 import { WaterlineBanner } from '../components/WaterlineArt.jsx';
 import { FirstSteps, MyWork, ReleaseProgress } from '../components/MyWork.jsx';
 import { Async, CardTitle, EmptyState, IconChip, useLoad } from '../components/ui.jsx';
-import { label } from '../lib/api.js';
+import { label, dateTime, plainText } from '../lib/api.js';
 import { chartTheme } from '../lib/theme.js';
 
 const STATS = [
@@ -150,8 +150,8 @@ export default function Dashboard() {
                 <ul className="max-h-80 space-y-3 overflow-y-auto pr-1 text-sm">{d.activities.map((a) => (
                   <li key={a.id} className="flex gap-3">
                     <span className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold" style={{ background: 'var(--brand-soft)', color: 'var(--nav-active-text)' }}>{a.user.name[0]}</span>
-                    <span className="min-w-0"><b className="font-medium">{a.user.name}</b> <span className="text-2">· {a.project.key}</span><span className="block">{a.message}</span>
-                      <span className="block text-xs text-2">{new Date(a.createdAt).toLocaleString()}</span></span>
+                    <span className="min-w-0"><b className="font-medium">{a.user.name}</b> <span className="text-2">· {a.project.key}</span><span className="block">{plainText(a.message)}</span>
+                      <span className="block text-xs text-2">{dateTime(a.createdAt)}</span></span>
                   </li>
                 ))}</ul>
               )}

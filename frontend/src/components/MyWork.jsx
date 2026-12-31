@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Circle, ListChecks, ListTodo, Rocket } from 'lucide-react';
+import { CheckCircle2, Circle, Compass, ListChecks, ListTodo, Rocket } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { api, label } from '../lib/api.js';
+import { api, label, dateOnly } from '../lib/api.js';
 import { Badge, CardTitle, useLoad, useUi } from './ui.jsx';
 import { RunProgress } from './RunProgress.jsx';
 import { verdictOf } from './Readiness.jsx';
@@ -46,7 +46,7 @@ export function ReleaseProgress({ releases, openRuns }) {
         {releases.map((r) => (
           <article key={r.id} className="tile space-y-2 !p-4 text-sm"><div className="flex flex-wrap items-center gap-2"><Link className="link mr-auto font-semibold" to={`/releases/${r.project}/${r.id}`}>{r.project} release {r.name}</Link><span className={`tag ${r.ready ? 'tone-pass' : r.started ? 'tone-warn' : 'tone-neutral'}`}>{verdictOf(r)}</span></div>
             <RunProgress counts={r.counts} compact />
-            <p className="text-xs text-2">{r.targetDate && `Planned for ${new Date(r.targetDate).toLocaleDateString()}. `}{r.started && r.missing.length > 0 && `Missing: ${r.missing.slice(0, 2).map((m) => m.toLowerCase().replace(/p0/, 'P0')).join('; ')}${r.missing.length > 2 ? `; and ${r.missing.length - 2} more` : ''}.`}</p></article>
+            <p className="text-xs text-2">{r.targetDate && `Planned for ${dateOnly(r.targetDate)}. `}{r.started && r.missing.length > 0 && `Missing: ${r.missing.slice(0, 2).map((m) => m.toLowerCase().replace(/p0/, 'P0')).join('; ')}${r.missing.length > 2 ? `; and ${r.missing.length - 2} more` : ''}.`}</p></article>
         ))}
         {openRuns.map((r) => (
           <article key={r.id} className="tile space-y-2 !p-4 text-sm"><Link className="link font-semibold" to={`/test-runs/${r.code}`}>{r.name}</Link><p className="text-xs text-2">{r.code}{r.build && ` · build ${r.build}`} · open test run</p><RunProgress counts={r.counts} compact /></article>
@@ -93,7 +93,7 @@ function Guide({ onHide }) {
   };
   return (
     <section className="card !p-5" aria-label="First steps">
-      <div className="mb-4 flex flex-wrap items-center gap-2"><h2 className="mr-auto text-base font-semibold">First steps <span className="font-normal text-2">({done === STEPS.length ? 'all done' : `${done} of ${STEPS.length} done`})</span></h2>
+      <div className="mb-4 flex flex-wrap items-center gap-2"><h2 className="mr-auto flex items-center gap-2.5 text-base font-semibold"><Compass size={18} className="text-brand" aria-hidden="true" />First steps <span className="font-normal text-2">({done === STEPS.length ? 'all done' : `${done} of ${STEPS.length} done`})</span></h2>
         {!data.project && <button className="btn-soft btn-sm" disabled={busy} onClick={sample}>{busy ? 'Creating…' : 'Try with a sample project'}</button>}
         <button className="btn-ghost btn-sm" onClick={onHide}>Hide this guide</button></div>
       <ol className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">{STEPS.map(([key, title, hint, go]) => (

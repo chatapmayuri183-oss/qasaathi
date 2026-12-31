@@ -556,7 +556,7 @@ testpilot-ai/
 | Level | Tool | Files | Tests | Result |
 |---|---|---|---|---|
 | Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (23) | 118 | ✅ all pass |
-| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (24) | 70 | ✅ all pass |
+| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (24) | 72 | ✅ all pass |
 | Real tools inside tests | Playwright worker runs, k6 v2.4 runs, PDF/Word parsing, Excel/Word files opened and checked | | | ✅ |
 | CI | GitHub Actions | `.github/workflows/ci.yml` | all of the above | ready |
 

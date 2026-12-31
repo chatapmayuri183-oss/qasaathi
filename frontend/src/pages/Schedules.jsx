@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { suiteOptions } from '../components/Suites.jsx';
-import { api } from '../lib/api.js';
+import { api, dateTime } from '../lib/api.js';
 import { Async, Field, Modal, RowMenu, formData, useLoad, useUi } from '../components/ui.jsx';
 import { RunTabs } from './TestRuns.jsx';
 
@@ -34,15 +34,15 @@ export default function Schedules() {
           const [text, tone] = RESULT[s.lastResult] || [];
           return (
             <article key={s.id} className="card space-y-2 text-sm">
-              <div className="flex items-start gap-2"><h2 className="mr-auto min-w-0 break-words font-semibold">{s.name}</h2>{!s.enabled && <span className="tag tone-neutral">Paused</span>}
+              <div className="flex items-start gap-2"><h2 className="mr-auto min-w-0 break-words text-base font-semibold">{s.name}</h2>{!s.enabled && <span className="tag tone-neutral">Paused</span>}
                 {mine && <RowMenu label={s.name} items={[
                   { label: s.enabled ? 'Pause' : 'Continue', icon: s.enabled ? Pause : Play, onClick: () => act(`/${s.id}`, { method: 'PATCH', body: { enabled: !s.enabled } }, s.enabled ? 'Schedule paused' : 'Schedule continues') },
                   { label: 'Change', icon: Pencil, onClick: () => setEditing(s) },
                   { label: 'Delete', icon: Trash2, danger: true, onClick: async () => (await confirm(`Delete the schedule “${s.name}”? Its earlier results are kept.`, 'Delete')) && act(`/${s.id}`, { method: 'DELETE' }, 'Schedule deleted') },
                 ]} />}</div>
               <p>{KINDS[s.kind]}{s.target.collection && <>: <b>{s.target.collection}</b></>}</p>
-              <p className="text-2">{daysText(s.days)} at {s.time} ({s.timezone.replace(/_/g, ' ')}){s.enabled && s.nextRunAt && `. Next: ${new Date(s.nextRunAt).toLocaleString()}`}</p>
-              {s.lastRunAt && <p className="flex flex-wrap items-center gap-2">{text && <span className={`tag ${tone}`}>{text}</span>}<span>{s.lastMessage}</span><span className="text-xs text-2">{new Date(s.lastRunAt).toLocaleString()}</span></p>}
+              <p className="text-2">{daysText(s.days)} at {s.time} ({s.timezone.replace(/_/g, ' ')}){s.enabled && s.nextRunAt && `. Next: ${dateTime(s.nextRunAt)}`}</p>
+              {s.lastRunAt && <p className="flex flex-wrap items-center gap-2">{text && <span className={`tag ${tone}`}>{text}</span>}<span>{s.lastMessage}</span><span className="text-xs text-2">{dateTime(s.lastRunAt)}</span></p>}
               <div className="flex flex-wrap items-center gap-2"><span className="mr-auto text-xs text-2">Made by {s.createdBy.name}</span>{mine && <button className="btn btn-sm" disabled={busy === s.id} onClick={() => runNow(s)}>{busy === s.id ? 'Running…' : 'Run now'}</button>}</div>
             </article>
           );
