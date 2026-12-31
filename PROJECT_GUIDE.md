@@ -112,7 +112,7 @@ flowchart LR
     U([Tester in a browser])
 
     subgraph FE["Frontend · React + Vite + Tailwind · :5173"]
-        P[27 pages + notification bell]
+        P[29 pages + notification bell]
         AC[api.js · upload · exporters<br/>Word / Excel / CSV / text]
     end
 
