@@ -3,6 +3,7 @@ import { XMLParser } from 'fast-xml-parser';
 import { prisma } from '../db.js';
 import { HttpError } from './http.js';
 import { snapshotOf } from './results.js';
+import { expandSteps } from './caseContent.js';
 
 export const MAX_TESTS = 5000;
 export const SOURCES = { API: 'API collection', AUTOMATION: 'Automation Lab', CI: 'CI' };
@@ -85,10 +86,11 @@ export async function recordAutomated({ project, userId, tests, source, run = nu
     }
     const groups = new Map();
     for (const t of matched) if (t.testCase) groups.set(t.testCase.id, [...(groups.get(t.testCase.id) || []), t]);
+    const full = new Map((await expandSteps(project.id, [...groups.values()].map((g) => g[0].testCase), tx)).map((c) => [c.id, c]));
     const results = [...groups.values()].map((group) => {
       const failed = group.filter((t) => t.status === 'FAILED');
       const status = failed.length ? 'FAILED' : group.some((t) => t.status === 'PASSED') ? 'PASSED' : 'SKIPPED';
-      return { testCase: group[0].testCase, status, actualResult: failed.map((t) => `${t.name}: ${t.message || 'failed'}`).join('\n\n').slice(0, 5000) };
+      return { testCase: full.get(group[0].testCase.id), status, actualResult: failed.map((t) => `${t.name}: ${t.message || 'failed'}`).join('\n\n').slice(0, 5000) };
     });
     const unmatched = matched.filter((t) => !t.testCase).map(({ key, name, group, status }) => ({ key, name, group, status }));
     if (!results.length) return { run: null, results: [], unmatched };

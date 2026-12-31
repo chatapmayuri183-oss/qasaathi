@@ -32,6 +32,7 @@ const selection = z.object({
   types: z.array(z.enum(TYPES)).optional(),
   fromRunId: z.string().optional(),
   statuses: z.array(z.enum(RUN_STATUSES)).optional(),
+  approvedOnly: z.boolean().optional(),
 });
 
 const checkRelease = async (req, releaseId) => {
@@ -65,7 +66,7 @@ export async function countsByRun(runIds) {
 }
 
 async function chooseCases(req, select) {
-  const where = { projectId: req.project.id, archivedAt: null };
+  const where = { projectId: req.project.id, archivedAt: null, ...(select.approvedOnly && { reviewState: 'APPROVED' }) };
   if (select.mode === 'ids') where.id = { in: select.ids || [] };
   if (select.mode === 'filter') {
     if (select.suiteId) Object.assign(where, await suiteFilter(req.project.id, select.suiteId));

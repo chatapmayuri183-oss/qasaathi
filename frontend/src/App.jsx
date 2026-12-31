@@ -24,6 +24,7 @@ const ApiDocs = lazy(() => import('./pages/ApiDocs.jsx'));
 const Docs = lazy(() => import('./pages/Docs.jsx'));
 const TestCases = lazy(() => import('./pages/TestCases.jsx'));
 const TestRuns = lazy(() => import('./pages/TestRuns.jsx'));
+const Sessions = lazy(() => import('./pages/Sessions.jsx'));
 const ReleasePage = lazy(() => import('./pages/ReleasePage.jsx'));
 const Invite = lazy(() => import('./pages/Invite.jsx'));
 const SharedRelease = lazy(() => import('./pages/SharedRelease.jsx'));
@@ -140,7 +141,7 @@ function Shell({ user, setUser }) {
     <AppContext.Provider value={{ user, setUser, project, projects, selectProject, canCreate: user.role !== 'VIEWER', readOnly: !['LEAD', 'TESTER'].includes(project?.myRole), bugsReadOnly: !project || project.myRole === 'VIEWER', owner: project?.myRole === 'LEAD' }}>
       <div className="min-h-screen lg:flex">
         {/* Laptop and desktop: sidebar always visible, can shrink to icons. */}
-        <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-theme print:!hidden lg:block ${collapsed ? 'w-[76px]' : 'w-[248px]'} transition-[width] duration-200`}
+        <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-theme print:!hidden lg:block ${collapsed ? 'w-[76px]' : 'w-[264px]'} transition-[width] duration-200`}
           style={{ background: 'var(--sidebar)' }} aria-label="Main navigation">
           <Sidebar user={user} collapsed={collapsed} onToggle={toggleCollapsed} />
         </aside>
@@ -150,7 +151,7 @@ function Shell({ user, setUser }) {
           <div className="fixed inset-0 z-40 lg:hidden print:hidden" role="dialog" aria-modal="true" aria-label="Main navigation">
             <button className="absolute inset-0 h-full w-full cursor-default bg-[rgb(14_14_44/.5)] backdrop-blur-[2px]" style={{ animation: 'tp-fade .15s ease-out' }}
               onClick={() => setDrawer(false)} aria-hidden="true" tabIndex={-1} />
-            <aside className="absolute inset-y-0 left-0 border-r border-theme shadow-2xl" style={{ background: 'var(--sidebar)', width: 'min(300px, max(55vw, 248px))', animation: 'tp-slide-in .2s ease-out' }}>
+            <aside className="absolute inset-y-0 left-0 border-r border-theme shadow-2xl" style={{ background: 'var(--sidebar)', width: 'min(300px, max(55vw, 264px))', animation: 'tp-slide-in .2s ease-out' }}>
               <Sidebar user={user} onClose={() => setDrawer(false)} />
             </aside>
           </div>
@@ -183,6 +184,7 @@ function Shell({ user, setUser }) {
               <Route path="/performance" element={needsProject(<Performance />)} />
               <Route path="/test-cases/:code?" element={needsProject(<TestCases />)} />
               <Route path="/test-runs/:code?" element={needsProject(<TestRuns />)} />
+              <Route path="/sessions/:code?" element={needsProject(<Sessions />)} />
               <Route path="/releases/:key/:id" element={needsProject(<ReleasePage />)} />
               <Route path="/bugs/:code?" element={needsProject(<Bugs />)} />
               <Route path="/api-testing" element={needsProject(<ApiTester />)} />

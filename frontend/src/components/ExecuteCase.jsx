@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../App.jsx';
 import Attachments, { ACCEPT, fileNameOf } from './Attachments.jsx';
+import { Review, Versions } from './CaseHistory.jsx';
+import { CustomValues, useCustomFields } from './CustomFields.jsx';
+import { fillRow } from './DataTable.jsx';
 import CopyLink from './CopyLink.jsx';
 import { Paperclip } from 'lucide-react';
 import { api, label, store, upload } from '../lib/api.js';
@@ -12,6 +15,7 @@ const SOURCES = { API: 'API collection', AUTOMATION: 'Automation Lab', CI: 'Auto
 const STEP_RESULTS = ['NOT_RUN', ...RESULTS];
 const KEYS = { p: 'PASSED', f: 'FAILED', b: 'BLOCKED', s: 'SKIPPED' };
 const typing = (el) => ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName);
+const failedRows = (table, results) => { const bad = (table.rows || []).filter((_, i) => results[i] === 'FAILED'); return bad.length ? `\n\nFails with:\n${bad.map((r) => table.columns.map((c, i) => `${c}: ${r[i] || '(empty)'}`).join(', ')).join('\n')}` : ''; };
 const stepsText = (steps) => steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
 
 /**
@@ -24,7 +28,11 @@ export default function ExecuteCase({ caseId, run, item, position, onNext, onClo
   const state = useLoad(`${base}/testcases/${caseId}`);
   const { toast } = useUi();
   const navigate = useNavigate();
+  const fields = useCustomFields(project.id, 'CASE');
   const [steps, setSteps] = useState({});
+  const [rows, setRows] = useState({}); // result of each data row
+  const [row, setRow] = useState(0); // the row whose values are shown in the steps
+  const [versions, setVersions] = useState(false);
   const [actual, setActual] = useState('');
   const [build, setBuild] = useState(store.get(`build-${project.id}`) || '');
   const [environment, setEnvironment] = useState(project.environment);
@@ -40,11 +48,11 @@ export default function ExecuteCase({ caseId, run, item, position, onNext, onClo
   const record = async (status) => {
     if (busy || !tc || saved) return;
     if (status === 'FAILED' && !actual.trim()) { setNeedActual(true); actualRef.current?.focus(); return; }
-    if (status === 'PASSED' && Object.values(steps).some((s) => s === 'FAILED' || s === 'BLOCKED')) { toast('A test cannot pass while a step is failed or blocked', 'error'); return; }
+    if (status === 'PASSED' && [...Object.values(steps), ...Object.values(rows)].some((s) => s === 'FAILED' || s === 'BLOCKED')) { toast('A test cannot pass while a step or a data row is failed or blocked', 'error'); return; }
     setBusy(true);
     try {
       const url = run ? `${base}/runs/${run.id}/items/${item.id}/execute` : `${base}/testcases/${caseId}/execute`;
-      const result = await api(url, { method: 'POST', body: { status, actualResult: actual, stepResults: tc.steps.map((_, i) => steps[i] || 'NOT_RUN'), ...(!run && { build, environment }) } });
+      const result = await api(url, { method: 'POST', body: { status, actualResult: actual, stepResults: tc.steps.map((_, i) => steps[i] || 'NOT_RUN'), rowResults: (tc.dataTable.rows || []).map((_, i) => rows[i] || 'NOT_RUN'), ...(!run && { build, environment }) } });
       if (!run) store.set(`build-${project.id}`, build);
       let left = 0;
       for (const file of files) { try { await upload(`${base}/testcases/results/${result.id}/attachments`, file, fileNameOf(file)); } catch (err) { left += 1; toast(err.message, 'error'); } }
@@ -72,7 +80,7 @@ export default function ExecuteCase({ caseId, run, item, position, onNext, onClo
 
   const reportBug = () => navigate('/bugs', { state: { draft: {
     title: `${tc.code} failed: ${tc.title}`.slice(0, 200), module: tc.module, testCaseId: tc.id, executionId: saved.id,
-    steps: stepsText(tc.steps), expectedResult: tc.expectedResult, actualResult: actual, environment: saved.environment,
+    steps: stepsText(tc.steps) + failedRows(tc.dataTable, rows), expectedResult: tc.expectedResult, actualResult: actual, environment: saved.environment,
     description: saved.build ? `Found in build ${saved.build}` : '',
   } } });
   const retest = async (bug) => {
@@ -87,18 +95,21 @@ export default function ExecuteCase({ caseId, run, item, position, onNext, onClo
     <Modal title={run ? `${run.code} · test ${position}` : 'Execute test case'} onClose={onClose} dirty={!saved && (!!actual.trim() || files.length > 0)}>
       <Async state={state}>{() => (
         <div className="space-y-3 text-sm" onPaste={locked || saved ? undefined : (e) => { const pasted = [...e.clipboardData.files]; if (pasted.length) { e.preventDefault(); setFiles((f) => [...f, ...pasted].slice(0, 10)); } }}>
-          <div className="flex flex-wrap items-center gap-2"><p className="mr-auto font-semibold">{tc.code} — {tc.title}</p>{!run && <CopyLink path={`/test-cases/${tc.code}`} />}</div>
+          <div className="flex flex-wrap items-center gap-2"><p className="mr-auto font-semibold">{tc.code} — {tc.title}</p><button className="btn btn-sm" onClick={() => setVersions(true)}>Version {tc.version}</button>{!run && <CopyLink path={`/test-cases/${tc.code}`} />}</div>
           {tc.archivedAt && <p className="callout">This test case is archived. Restore it to run it again.</p>}
           {tc.preconditions && <p className="whitespace-pre-wrap"><b>Preconditions:</b> {tc.preconditions}</p>}
           {tc.testData && <p className="whitespace-pre-wrap"><b>Test data:</b> {tc.testData}</p>}
           {tc.requirements?.length > 0 && <p><b>Requirements:</b> {tc.requirements.map((r) => `${r.code} ${r.title}`).join(', ')}</p>}
+          <CustomValues fields={fields} values={tc.custom} />
+          {project.reviewCases && !run && <Review base={base} tc={tc} onChange={state.reload} />}
+          {tc.dataTable.rows?.length > 0 && <DataRows table={tc.dataTable} results={rows} row={row} onRow={setRow} onResult={!locked && !saved ? (i, v) => { setRows({ ...rows, [i]: v }); setRow(i); } : undefined} />}
           {tc.steps.map((s, i) => (
-            <div key={i} className="flex items-center justify-between gap-2"><span className="min-w-0 break-words">{i + 1}. {s}{tc.stepExpected[i] && <span className="block pl-4 text-2">Expected: {tc.stepExpected[i]}</span>}</span>
+            <div key={i} className="flex items-center justify-between gap-2"><span className="min-w-0 break-words">{tc.stepShared[i] && tc.stepShared[i] !== tc.stepShared[i - 1] && <span className="block text-xs text-2">Shared steps: {tc.stepShared[i]}</span>}{i + 1}. {fillRow(s, tc.dataTable, row)}{tc.stepExpected[i] && <span className="block pl-4 text-2">Expected: {fillRow(tc.stepExpected[i], tc.dataTable, row)}</span>}</span>
               {!locked && !saved && <select className="input !w-32 shrink-0" aria-label={`Result of step ${i + 1}`} value={steps[i] || 'NOT_RUN'} onChange={(e) => setSteps({ ...steps, [i]: e.target.value })}>
                 {STEP_RESULTS.map((v) => <option key={v} value={v}>{label(v)}</option>)}
               </select>}</div>
           ))}
-          <p className="whitespace-pre-wrap"><b>Expected:</b> {tc.expectedResult}</p>
+          <p className="whitespace-pre-wrap"><b>Expected:</b> {fillRow(tc.expectedResult, tc.dataTable, row)}</p>
 
           {!locked && !saved && <>
             {run
@@ -142,9 +153,22 @@ export default function ExecuteCase({ caseId, run, item, position, onNext, onClo
           <h3 className="pt-2 font-semibold">Execution history</h3>
           {tc.executions.length === 0 && <p className="text-2">Not executed yet.</p>}
           {tc.executions.map((x) => <HistoryRow key={x.id} result={x} tc={tc} path={`${base}/testcases/results/${x.id}`} canChange={!readOnly && x.run?.state !== 'CLOSED'} onChange={state.reload} />)}
+          {versions && <Versions base={base} tc={tc} onClose={() => setVersions(false)} onChange={state.reload} />}
         </div>
       )}</Async>
     </Modal>
+  );
+}
+
+/** The rows of test data with the result of each. Choosing a row fills its values into the steps. */
+function DataRows({ table, results, row, onRow, onResult }) {
+  return (
+    <div className="tile overflow-x-auto !p-0"><table className="w-full" aria-label="Data rows">
+      <thead><tr>{table.columns.map((c) => <th key={c} className="th">{c}</th>)}<th className="th">Result</th></tr></thead>
+      <tbody>{table.rows.map((r, i) => (
+        <tr key={i} style={row === i ? { background: 'var(--surface-2)' } : undefined}>{r.map((v, c) => <td key={c} className="td">{c === 0 && onRow ? <button className="link text-left" aria-pressed={row === i} title="Show the steps with these values" onClick={() => onRow(row === i ? null : i)}>{v || '(empty)'}</button> : v || '(empty)'}</td>)}
+          <td className="td">{onResult ? <select className="input !w-32" aria-label={`Result of data row ${i + 1}`} value={results[i] || 'NOT_RUN'} onChange={(e) => onResult(i, e.target.value)}>{STEP_RESULTS.map((v) => <option key={v} value={v}>{label(v)}</option>)}</select> : label(results?.[i] || 'NOT_RUN')}</td></tr>
+      ))}</tbody></table></div>
   );
 }
 
@@ -161,6 +185,7 @@ function HistoryRow({ result: x, tc, path, canChange, onChange }) {
           {old && <p className="text-2">These are the steps as they were tested (version {x.caseVersion}; now version {tc.version}).</p>}
           {x.snapshot.steps.map((s, i) => <p key={i} className="flex items-start justify-between gap-2"><span>{i + 1}. {s}{x.snapshot.stepExpected?.[i] && <span className="block pl-4 text-2">Expected: {x.snapshot.stepExpected[i]}</span>}</span><span className="shrink-0 text-2">{label(x.stepResults[i] || 'NOT_RUN')}</span></p>)}
           <p className="whitespace-pre-wrap"><b>Expected:</b> {x.snapshot.expectedResult}</p>
+          {x.snapshot.dataTable && <DataRows table={x.snapshot.dataTable} results={x.rowResults} />}
         </>}
         {(x.attachments.length > 0 || canChange) && <Attachments path={path} files={x.attachments} what="result" readOnly={!canChange} onChange={onChange} />}
       </div>

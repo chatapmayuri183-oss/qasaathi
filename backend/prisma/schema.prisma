@@ -90,6 +90,11 @@ model User {
 
   invitesSent      ProjectInvite[]
   ciTokens         CiToken[]
+  reviewsToDo      TestCase[]            @relation("caseReviewer")
+  caseVersions     CaseVersion[]
+  caseReviews      CaseReview[]
+  sessions         ExploreSession[]
+  sessionNotes     SessionNote[]
   memberships      ProjectMember[]
   projects         Project[]             @relation("createdProjects")
   testCases        TestCase[]
@@ -129,6 +134,8 @@ model Project {
   bugCounter  Int           @default(0)
   reqCounter  Int           @default(0)
   runCounter  Int           @default(0)
+  sesCounter  Int           @default(0)
+  reviewCases Boolean       @default(false) // test cases are reviewed by a second person
   createdById String
   createdBy   User          @relation("createdProjects", fields: [createdById], references: [id])
   createdAt   DateTime      @default(now())
@@ -138,6 +145,9 @@ model Project {
   ciTokens          CiToken[]
   testLinks         TestLink[]
   jira              JiraConnection?
+  sharedSteps       SharedStep[]
+  customFields      CustomField[]
+  sessions          ExploreSession[]
   members           ProjectMember[]
   suites            TestSuite[]
   testCases         TestCase[]
@@ -199,6 +209,10 @@ model TestCase {
   preconditions  String    @default("")
   steps          Json      @default("[]")
   stepExpected   Json      @default("[]") // expected result of each step, in the same order as steps
+  dataTable      Json      @default("{}") // { columns: [], rows: [[]] }: the test runs once for every row
+  custom         Json      @default("{}") // { custom field id: value }
+  reviewState    String? // IN_REVIEW, APPROVED or CHANGES; empty means draft
+  reviewerId     String?
   testData       String    @default("")
   expectedResult String
   actualResult   String    @default("")
@@ -215,6 +229,10 @@ model TestCase {
 
   project      Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   suite        TestSuite?      @relation(fields: [suiteId], references: [id], onDelete: SetNull)
+  reviewer     User?           @relation("caseReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  versions     CaseVersion[]
+  reviews      CaseReview[]
+  fromNotes    SessionNote[]
   createdBy    User            @relation(fields: [createdById], references: [id])
   executions   TestExecution[]
   bugs         Bug[]
@@ -234,6 +252,7 @@ model TestExecution {
   actualResult String                @default("")
   stepResults  Json                  @default("[]")
   // What was tested, kept with the result so later edits to the test case never change it.
+  rowResults   Json                  @default("[]") // result of each data row
   snapshot     Json?
   caseVersion  Int?
   build        String                @default("")
@@ -276,6 +295,7 @@ model Bug {
   jiraUrl        String?
   jiraStatus     String?
   jiraCheckedAt  DateTime?
+  custom         Json      @default("{}")
   archivedAt     DateTime?
   createdById    String
   createdAt      DateTime  @default(now())
@@ -288,6 +308,7 @@ model Bug {
   execution   TestExecution?  @relation(fields: [executionId], references: [id], onDelete: SetNull)
   duplicateOf Bug?            @relation("duplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
   duplicates  Bug[]           @relation("duplicates")
+  fromNotes   SessionNote[]
   comments    BugComment[]
   attachments BugAttachment[]
   events      BugEvent[]
@@ -662,22 +683,23 @@ enum ReleaseStatus {
 
 /// A version of the product being tested, for example "1.1".
 model Release {
-  id           String        @id @default(cuid())
+  id           String           @id @default(cuid())
   projectId    String
   name         String
-  description  String        @default("")
+  description  String           @default("")
   targetDate   DateTime?
-  status       ReleaseStatus @default(PLANNED)
-  rules        Json          @default("{}") // what must be true before this release is ready
-  shareToken   String?       @unique // read-only page for people without an account
+  status       ReleaseStatus    @default(PLANNED)
+  rules        Json             @default("{}") // what must be true before this release is ready
+  shareToken   String?          @unique // read-only page for people without an account
   decision     String? // GO or NO_GO, chosen by a person
-  decisionNote String        @default("")
+  decisionNote String           @default("")
   decidedAt    DateTime?
   decidedById  String?
-  decidedBy    User?         @relation("releaseDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  decidedBy    User?            @relation("releaseDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  project      Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sessions     ExploreSession[]
   runs         TestRun[]
 
   @@unique([projectId, name])
@@ -781,4 +803,121 @@ model JiraConnection {
   issueType  String   @default("Bug")
   updatedAt  DateTime @updatedAt
   project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+/// Steps used by many test cases, for example "Log in". A test case refers to them with the step "@shared:<id>".
+model SharedStep {
+  id           String   @id @default(cuid())
+  projectId    String
+  name         String
+  steps        Json     @default("[]")
+  stepExpected Json     @default("[]")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, name])
+}
+
+/// A field the team added to its test cases or bugs.
+model CustomField {
+  id        String   @id @default(cuid())
+  projectId String
+  entity    String // CASE or BUG
+  name      String
+  type      String // TEXT, NUMBER, SELECT, CHECKBOX or DATE
+  options   Json     @default("[]")
+  required  Boolean  @default(false)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, entity, name])
+}
+
+/// How a test case looked at each version, so changes can be compared and taken back.
+model CaseVersion {
+  id         String   @id @default(cuid())
+  testCaseId String
+  version    Int
+  data       Json
+  note       String   @default("")
+  userId     String
+  createdAt  DateTime @default(now())
+  testCase   TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@unique([testCaseId, version])
+}
+
+model CaseReview {
+  id         String   @id @default(cuid())
+  testCaseId String
+  version    Int
+  action     String // REQUESTED, APPROVED or CHANGES
+  note       String   @default("")
+  userId     String
+  createdAt  DateTime @default(now())
+  testCase   TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@index([testCaseId, createdAt])
+}
+
+/// Exploratory testing: a goal, a time box, and what was noticed on the way.
+model ExploreSession {
+  id           String        @id @default(cuid())
+  projectId    String
+  code         String
+  charter      String // what this session wants to find out
+  area         String        @default("")
+  minutes      Int           @default(60)
+  build        String        @default("")
+  environment  String        @default("")
+  releaseId    String?
+  state        String        @default("RUNNING") // RUNNING, PAUSED or DONE
+  elapsedSec   Int           @default(0) // time before the last start
+  runningSince DateTime?
+  summary      String        @default("")
+  createdById  String
+  createdAt    DateTime      @default(now())
+  endedAt      DateTime?
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  release      Release?      @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  createdBy    User          @relation(fields: [createdById], references: [id])
+  notes        SessionNote[]
+
+  @@unique([projectId, code])
+}
+
+model SessionNote {
+  id         String         @id @default(cuid())
+  sessionId  String
+  kind       String         @default("NOTE") // NOTE, PROBLEM, QUESTION or IDEA
+  text       String
+  atSec      Int            @default(0)
+  bugId      String?
+  testCaseId String?
+  userId     String
+  createdAt  DateTime       @default(now())
+  session    ExploreSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  bug        Bug?           @relation(fields: [bugId], references: [id], onDelete: SetNull)
+  testCase   TestCase?      @relation(fields: [testCaseId], references: [id], onDelete: SetNull)
+  user       User           @relation(fields: [userId], references: [id])
+  files      SessionFile[]
+
+  @@index([sessionId])
+}
+
+model SessionFile {
+  id        String      @id @default(cuid())
+  noteId    String
+  fileName  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime    @default(now())
+  note      SessionNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@index([noteId])
 }

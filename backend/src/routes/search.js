@@ -14,13 +14,14 @@ router.get('/', async (req, res) => {
   const match = (fields) => ({ AND: q.split(/\s+/).slice(0, 6).map((w) => ({ OR: fields.map((f) => ({ [f]: { contains: w, mode: 'insensitive' } })) })) });
   const find = (model, type, path, fields, where = {}) => model.findMany({
     where: { project, ...where, ...match(fields) }, take: TAKE, orderBy: { createdAt: 'desc' },
-    select: { code: true, [fields[1]]: true, project: { select: { key: true } }, ...(type !== 'Test run' && { status: true }) },
+    select: { code: true, [fields[1]]: true, project: { select: { key: true } }, ...(!['Test run', 'Session'].includes(type) && { status: true }) },
   }).then((rows) => rows.map((r) => ({ type, code: r.code, title: r[fields[1]], status: r.status || null, project: r.project.key, link: `/${path}/${r.code}` })));
   const lists = await Promise.all([
     find(prisma.testCase, 'Test case', 'test-cases', ['code', 'title', 'module'], { archivedAt: null }),
     find(prisma.bug, 'Bug', 'bugs', ['code', 'title', 'module'], { archivedAt: null }),
     find(prisma.requirement, 'Requirement', 'requirements', ['code', 'title', 'module']),
     find(prisma.testRun, 'Test run', 'test-runs', ['code', 'name', 'build']),
+    find(prisma.exploreSession, 'Session', 'sessions', ['code', 'charter', 'area']),
   ]);
   const exact = (r) => (r.code.toLowerCase() === q.toLowerCase() ? 0 : 1);
   return ok(res, lists.flat().sort((a, b) => exact(a) - exact(b)));

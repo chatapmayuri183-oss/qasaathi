@@ -5,6 +5,7 @@ import { prisma } from '../db.js';
 import { config } from '../config.js';
 import { logActivity, ownerOrAdmin } from '../middleware/auth.js';
 import { notify } from '../notify.js';
+import { checkCustom, customFilter, customSchema } from '../utils/caseContent.js';
 import { connectionOf, jira, readIssue } from '../utils/jira.js';
 import { HttpError, ok, parse, paging } from '../utils/http.js';
 
@@ -39,6 +40,7 @@ const schema = z.object({
   assigneeId: link,
   testCaseId: link,
   executionId: link,
+  custom: customSchema,
 });
 
 const words = (v) => v.toLowerCase().replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
@@ -97,6 +99,7 @@ router.get('/', async (req, res) => {
   const where = {
     projectId: req.project.id,
     archivedAt: req.query.archived === '1' ? { not: null } : null,
+    ...customFilter(req.query.custom),
     ...(STATUSES.includes(status) && { status }),
     ...(SEVERITIES.includes(severity) && { severity }),
     ...(PRIORITIES.includes(priority) && { priority }),
@@ -112,9 +115,11 @@ router.get('/', async (req, res) => {
   ok(res, { items, total, page, pageSize });
 });
 
-router.post('/', async (req, res) => {
-  const data = parse(schema, req.body);
+/** Also used by exploratory sessions. */
+export async function createBug(req, body) {
+  const data = parse(schema, body);
   await checkLinks(req, data);
+  data.custom = await checkCustom(req.project.id, 'BUG', data.custom);
   const bug = await prisma.$transaction(async (tx) => {
     const { bugCounter } = await tx.project.update({ where: { id: req.project.id }, data: { bugCounter: { increment: 1 } } });
     const created = await tx.bug.create({
@@ -134,8 +139,9 @@ router.post('/', async (req, res) => {
     return created;
   });
   await notify({ userId: bug.assigneeId, actorId: req.user.id, type: 'bugAssigned', message: `${bug.code} "${bug.title}" was assigned to you`, link: `/bugs/${bug.code}` });
-  ok(res, bug, 'Bug reported', 201);
-});
+  return bug;
+}
+router.post('/', async (req, res) => ok(res, await createBug(req, req.body), 'Bug reported', 201));
 
 /** Changes several bugs at once. A bug that cannot make the asked move is left as it is and counted as skipped. */
 router.post('/bulk', async (req, res) => {
@@ -167,6 +173,7 @@ router.patch('/:id', async (req, res) => {
   const bug = await find(req);
   const data = parse(schema.partial().extend({ status: z.enum(STATUSES).optional(), resolution: z.enum(RESOLUTIONS).optional(), duplicateOf: z.string().trim().max(40).optional() }), req.body);
   await checkLinks(req, data);
+  if (data.custom) data.custom = await checkCustom(req.project.id, 'BUG', data.custom);
   const { duplicateOf, ...changes } = data;
   if (data.resolution && data.resolution !== 'FIXED') {
     // Closing without a fix: allowed from any open status, with the reason recorded.

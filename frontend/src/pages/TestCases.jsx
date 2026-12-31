@@ -3,6 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Archive, Copy, Pencil } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { BulkBar, BulkSelect, pickAll, pickOne } from '../components/BulkBar.jsx';
+import { REVIEW, ReviewTag, reviewers } from '../components/CaseHistory.jsx';
+import { CustomInputs, customFilters, readCustom, useCustomFields } from '../components/CustomFields.jsx';
+import DataTable, { readTable } from '../components/DataTable.jsx';
+import SharedSteps from '../components/SharedSteps.jsx';
 import StepsEditor, { readSteps } from '../components/StepsEditor.jsx';
 import Suites, { suiteOptions } from '../components/Suites.jsx';
 import ExecuteCase from '../components/ExecuteCase.jsx';
@@ -18,7 +22,7 @@ const PRIORITIES = ['P0', 'P1', 'P2', 'P3'];
 const all = (text, list) => [{ value: '', label: text }, ...list];
 
 export default function TestCases() {
-  const { project, projects, readOnly, owner } = useApp();
+  const { project, projects, readOnly, owner, user } = useApp();
   const { code: running } = useParams(); // /test-cases/SHOP-TC-001 opens that test case
   const navigate = useNavigate();
   const { toast, confirm } = useUi();
@@ -26,13 +30,18 @@ export default function TestCases() {
   const [targetId, setTargetId] = useState(project.id); // project a NEW test case is created in
   const target = projects.data?.find((p) => p.id === targetId) || project;
   const targetDetail = useLoad(`/projects/${target.id}`);
-  const [query, set, params] = useFilters({ search: '', status: '', priority: '', type: '', suiteId: '', archived: '', sort: 'createdAt', order: 'desc', page: 1 });
+  const [query, set, params] = useFilters({ search: '', status: '', priority: '', type: '', suiteId: '', review: '', custom: '', archived: '', sort: 'createdAt', order: 'desc', page: 1 });
   const list = useLoad(`${base}/testcases?${params}`);
   const detail = useLoad(base);
   const [editing, setEditing] = useState(null);
   const [importing, setImporting] = useState(false);
   const openCase = (code) => navigate({ pathname: `/test-cases${code ? `/${code}` : ''}`, search: window.location.search });
   useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "Add test case" on the dashboard
+  const formProject = editing?.id ? project.id : target.id;
+  const shared = useLoad(`/projects/${formProject}/shared-steps`);
+  const formFields = useCustomFields(formProject, 'CASE');
+  const ownFilters = customFilters(useCustomFields(project.id, 'CASE'));
+  const [sharing, setSharing] = useState(false);
   const suites = suiteOptions(detail.data?.suites);
   const targetSuites = suiteOptions((editing?.id ? detail : targetDetail).data?.suites);
   const [picked, setPicked] = useState([]);
@@ -47,8 +56,8 @@ export default function TestCases() {
   const warn = (tc) => tc.warnings?.forEach((text) => toast(`Please check: ${text}.`, 'error'));
 
   const save = async (e) => {
-    const body = formData(e);
-    Object.assign(body, readSteps(body.steps));
+    const body = readCustom(formData(e), formFields);
+    Object.assign(body, readSteps(body.steps), { dataTable: readTable(body.dataTable) });
     if (editing.id) {
       let changed;
       if (await act(async () => { changed = await api(`${base}/testcases/${editing.id}`, { method: 'PATCH', body }); }, 'Test case saved')) { warn(changed); setEditing(null); }
@@ -64,6 +73,13 @@ export default function TestCases() {
   };
 
   const bulk = async (body, message) => { if (await act(() => api(`${base}/testcases/bulk`, { method: 'POST', body: { ids: picked, ...body } }), message)) { setPicked([]); detail.reload(); } };
+  const review = async (body) => {
+    let result;
+    if (await act(async () => { result = await api(`${base}/testcases/bulk-review`, { method: 'POST', body: { ids: picked, ...body } }); })) {
+      toast(`${result.done} test case${result.done === 1 ? '' : 's'} ${body.action === 'APPROVE' ? 'approved' : 'sent for review'}${result.skipped.length ? `. ${result.skipped[0]}${result.skipped.length > 1 ? `, and ${result.skipped.length - 1} more were left out` : ''}` : ''}`, result.done ? 'success' : 'error');
+      setPicked([]);
+    }
+  };
   const addToRun = async (id) => {
     if (id === 'new') return navigate('/test-runs', { state: { create: { ids: picked } } });
     let added;
@@ -84,12 +100,15 @@ export default function TestCases() {
       <div className="flex flex-wrap items-center gap-2">
         <ModuleTitle className="mr-auto">Test Cases</ModuleTitle>
         <a className="btn" href={`/api${base}/testcases/export?${params}`} download>Export CSV</a>
+        <button className="btn" onClick={() => setSharing(true)}>Shared steps</button>
         {!readOnly && <button className="btn" onClick={() => setImporting(true)}>Import Excel or CSV</button>}
         {!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New test case</button>}
       </div>
-      <FilterBar columns="sm:grid-cols-3 lg:grid-cols-6" active={['status', 'priority', 'type', 'suiteId'].filter((k) => query[k]).length}
+      <FilterBar columns="sm:grid-cols-3 lg:grid-cols-6" active={['status', 'priority', 'type', 'suiteId', 'review', 'custom'].filter((k) => query[k]).length}
         search={<input className="input" placeholder="Search title, ID, module" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
         {[['status', 'status', all('All statuses', STATUSES)], ['priority', 'priority', all('All priorities', PRIORITIES.map((p) => ({ value: p, label: p })))],
+          ...(project.reviewCases ? [['review', 'review', all('Any review', Object.entries(REVIEW).map(([value, [text]]) => ({ value, label: text })))]] : []),
+          ...(ownFilters.length ? [['custom', 'your own fields', all('All own fields', ownFilters)]] : []),
           ['type', 'type', all('All types', TYPES)], ['suiteId', 'suite', all('All suites', [...suites, { value: 'none', label: 'Not in a suite' }])]].map(([name, text, options]) => (
           <select key={name} className="input" aria-label={`Filter by ${text}`} value={query[name]} onChange={(e) => set({ [name]: e.target.value })}>
             {options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? label(o)}</option>)}
@@ -109,6 +128,7 @@ export default function TestCases() {
         <BulkSelect label="Move to suite…" options={[{ value: 'none', label: 'No suite' }, ...suites]} onChoose={(v) => bulk({ suiteId: v === 'none' ? null : v }, 'Moved')} />
         <BulkSelect label="Priority…" options={PRIORITIES.map((p) => ({ value: p, label: p }))} onChoose={(priority) => bulk({ priority }, 'Priority changed')} />
         <BulkSelect label="Type…" options={TYPES.map((t) => ({ value: t, label: label(t) }))} onChoose={(type) => bulk({ type }, 'Type changed')} />
+        {project.reviewCases && <BulkSelect label="Review…" options={[{ value: 'APPROVE', label: 'Approve' }, ...reviewers(detail.data?.members, user).map((m) => ({ value: m.id, label: `Ask ${m.name}` }))]} onChoose={(v) => review(v === 'APPROVE' ? { action: 'APPROVE' } : { action: 'REQUEST', reviewerId: v })} />}
         <button className="btn btn-sm" onClick={async () => (await confirm(`Archive ${picked.length} test cases? Their results are kept and you can restore them.`, 'Archive')) && bulk({ archive: true }, 'Archived')}>Archive</button>
       </BulkBar>}
       <Async state={list} isEmpty={(d) => !d.total} empty={query.archived ? 'Nothing is archived.' : 'No test cases match.'}>{(d) => (
@@ -123,7 +143,7 @@ export default function TestCases() {
                   <td className="td main"><button className="link text-left" onClick={() => openCase(tc.code)}>{tc.title}</button><span className="block text-xs text-2">{tc.module}</span></td>
                   <td className="td" data-label="Type">{label(tc.type)}</td>
                   <td className="td"><Badge value={tc.priority} /></td>
-                  <td className="td"><Badge value={tc.status} /></td>
+                  <td className="td"><Badge value={tc.status} />{project.reviewCases && <span className="mt-1 block"><ReviewTag state={tc.reviewState} /></span>}</td>
                   <td className="td actions">
                     {query.archived && !readOnly ? (
                       <div className="flex gap-1">
@@ -172,12 +192,15 @@ export default function TestCases() {
             <Field name="testData" label="Test data" defaultValue={editing.testData} />
             <Field name="description" label="Description" as="textarea" defaultValue={editing.description} />
             <Field name="preconditions" label="Preconditions" as="textarea" defaultValue={editing.preconditions} />
-            <StepsEditor steps={editing.steps} expected={editing.stepExpected} />
+            <StepsEditor steps={editing.steps} expected={editing.stepExpected} shared={shared.data || []} />
+            <DataTable value={editing.dataTable} />
+            <CustomInputs key={formProject} fields={formFields} values={editing.custom} />
             <div className="sm:col-span-2"><Field name="expectedResult" label="Expected result" as="textarea" required defaultValue={editing.expectedResult} /></div>
             <div className="text-right sm:col-span-2"><button className="btn-primary">Save test case</button></div>
           </form>
         </Modal>
       )}
+      {sharing && <SharedSteps base={base} readOnly={readOnly} onClose={() => { setSharing(false); shared.reload(); list.reload(); }} />}
       {importing && <ImportCases base={base} onClose={() => setImporting(false)} onDone={() => { setImporting(false); list.reload(); }} />}
       {running && <ExecuteCase key={running} caseId={running} onClose={() => { openCase(null); list.reload(); }} />}
     </>

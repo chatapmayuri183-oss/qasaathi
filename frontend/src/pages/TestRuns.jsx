@@ -16,6 +16,14 @@ const TYPES = ['FUNCTIONAL', 'POSITIVE', 'NEGATIVE', 'BOUNDARY', 'EDGE', 'REGRES
 const RELEASE_STATUSES = ['PLANNED', 'TESTING', 'RELEASED', 'CANCELLED'];
 const day = (v) => (v ? new Date(v).toLocaleDateString() : '');
 
+/** Test runs follow written test cases; exploratory sessions do not. Both are kinds of testing, so they share one page. */
+export const RunTabs = ({ on, children }) => (
+  <div className="flex flex-wrap items-center gap-2">
+    <ModuleTitle className="mr-auto">Test Runs</ModuleTitle>{children}
+    <nav className="seg-group basis-full sm:max-w-fit" aria-label="Kinds of testing">{[['runs', '/test-runs', 'Test runs'], ['sessions', '/sessions', 'Exploratory sessions']].map(([id, to, text]) => <Link key={id} to={to} aria-current={on === id ? 'page' : undefined} className={on === id ? 'seg-on' : 'seg'}>{text}</Link>)}</nav>
+  </div>
+);
+
 export default function TestRuns() {
   const { code } = useParams();
   return code ? <RunPage key={code} code={code} /> : <RunList />;
@@ -35,12 +43,11 @@ function RunList() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <ModuleTitle className="mr-auto">Test Runs</ModuleTitle>
+      <RunTabs on="runs">
         <button className="btn" onClick={() => setManaging(true)}>Releases</button>
         {!readOnly && <button className="btn" onClick={() => setImporting(true)}>Import automated results</button>}
         {!readOnly && <button className="btn-primary" onClick={() => setCreating({})}>New test run</button>}
-      </div>
+      </RunTabs>
       <p className="max-w-3xl text-sm text-2">A test run is one round of testing for one build or release. Its results stay on their own, so testing version 2 never overwrites the results of version 1.</p>
       {releases.data?.some((r) => r.status === 'TESTING') && (
         <div className="callout flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"><b>Is it safe to ship?</b>
@@ -77,6 +84,7 @@ function NewRun({ base, releases, preset, onReleases, onClose, onDone }) {
   const { project } = useApp();
   const { toast } = useUi();
   const detail = useLoad(base);
+  const [approvedOnly, setApprovedOnly] = useState(false);
   const [mode, setMode] = useState(preset.fromRunId ? 'run' : preset.ids ? 'ids' : 'all');
   const [filter, setFilter] = useState({ suiteId: '', module: '', priorities: [], types: [] });
   const [statuses, setStatuses] = useState(preset.statuses || ['FAILED', 'BLOCKED', 'NOT_RUN']);
@@ -87,11 +95,12 @@ function NewRun({ base, releases, preset, onReleases, onClose, onDone }) {
   const [busy, setBusy] = useState(false);
 
   const select = useMemo(() => {
-    if (mode === 'filter') return { mode, priorities: filter.priorities, types: filter.types, ...(filter.suiteId && { suiteId: filter.suiteId }), ...(filter.module.trim() && { module: filter.module.trim() }) };
-    if (mode === 'run') return { mode, fromRunId, statuses };
-    if (mode === 'ids') return { mode, ids: preset.ids };
-    return { mode: 'all' };
-  }, [mode, filter, fromRunId, statuses, preset.ids]);
+    const only = approvedOnly && { approvedOnly: true };
+    if (mode === 'filter') return { mode, ...only, priorities: filter.priorities, types: filter.types, ...(filter.suiteId && { suiteId: filter.suiteId }), ...(filter.module.trim() && { module: filter.module.trim() }) };
+    if (mode === 'run') return { mode, ...only, fromRunId, statuses };
+    if (mode === 'ids') return { mode, ...only, ids: preset.ids };
+    return { mode: 'all', ...only };
+  }, [approvedOnly, mode, filter, fromRunId, statuses, preset.ids]);
   useEffect(() => {
     if (mode === 'run' && (!fromRunId || !statuses.length)) { setCount(null); return undefined; }
     let live = true;
@@ -139,6 +148,7 @@ function NewRun({ base, releases, preset, onReleases, onClose, onDone }) {
             <Field label="Earlier run" options={[{ value: '', label: 'Choose a run' }, ...(runs.data?.map((r) => ({ value: r.id, label: `${r.code} ${r.name}` })) || [])]} value={fromRunId} onChange={(e) => setFromRunId(e.target.value)} />
             <div className="flex flex-wrap gap-3">{STATUSES.map((s) => <Check key={s} on={statuses.includes(s)} onChange={() => setStatuses(toggle(statuses, s))}>{label(s)}</Check>)}</div>
           </div>}
+          {project.reviewCases && <Check on={approvedOnly} onChange={() => setApprovedOnly(!approvedOnly)}>Only approved test cases</Check>}
           <p role="status" className={count === 0 ? 'text-warn' : 'text-2'}>{count === null ? ' ' : count === 0 ? 'No test cases match this choice.' : <><b>{count}</b> test case{count === 1 ? '' : 's'} will be in this run.</>}</p>
         </fieldset>
         <div className="text-right sm:col-span-2"><button className="btn-primary" disabled={busy || !count}>Start test run</button></div>

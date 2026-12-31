@@ -11,7 +11,7 @@ import { verdictOf } from './Readiness.jsx';
 export function MyWork() {
   const { data } = useLoad('/dashboard/my-work');
   if (!data) return null;
-  const nothing = !data.runs.length && !data.bugs.length && !data.retest.length;
+  const nothing = !data.runs.length && !data.bugs.length && !data.retest.length && !data.reviews.length;
   const bugRow = (b, action) => (
     <li key={b.code} className="flex items-start gap-2"><Badge value={b.severity} /><div className="min-w-0 flex-1"><Link className="link" to={`/bugs/${b.code}`}>{b.title}</Link><p className="text-xs text-2">{b.code}</p></div>{action}</li>
   );
@@ -19,7 +19,7 @@ export function MyWork() {
     <section className="card !p-5" aria-label="My work">
       <CardTitle icon={ListTodo} right={<span className="text-xs text-2">From all your projects</span>}>My work</CardTitle>
       {nothing ? <p className="text-sm text-2">Nothing is waiting for you. Tests and bugs assigned to you will appear here.</p> : (
-        <div className="grid gap-x-8 gap-y-5 text-sm lg:grid-cols-3">
+        <div className={`grid gap-x-8 gap-y-5 text-sm ${data.reviews.length ? 'md:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3'}`}>
           <div><h3 className="mb-2 font-semibold">Tests to run ({data.runs.reduce((n, r) => n + r.left, 0)})</h3>
             {data.runs.length === 0 ? <p className="text-2">None.</p> : <ul className="space-y-2">{data.runs.map((r) => (
               <li key={r.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><Link className="link" to={`/test-runs/${r.code}?who=me`}>{r.name}</Link><p className="text-xs text-2">{r.code}{r.build && ` · build ${r.build}`}</p></div><span className="whitespace-nowrap">{r.left} of {r.total} left</span></li>
@@ -28,6 +28,8 @@ export function MyWork() {
             {data.bugs.length === 0 ? <p className="text-2">None.</p> : <ul className="max-h-64 space-y-2 overflow-y-auto">{data.bugs.map((b) => bugRow(b, <span className="text-xs text-2">{label(b.status)}</span>))}</ul>}</div>
           <div><h3 className="mb-2 font-semibold">Fixes to check ({data.retest.length})</h3>
             {data.retest.length === 0 ? <p className="text-2">None.</p> : <ul className="max-h-64 space-y-2 overflow-y-auto">{data.retest.map((b) => bugRow(b, b.testCase && !b.testCase.archivedAt && <Link className="btn-soft btn-sm" to={`/test-cases/${b.testCase.code}`}>Run {b.testCase.code}</Link>))}</ul>}</div>
+          {data.reviews.length > 0 && <div><h3 className="mb-2 font-semibold">Test cases to review ({data.reviews.length})</h3>
+            <ul className="max-h-64 space-y-2 overflow-y-auto">{data.reviews.map((t) => <li key={t.code}><Link className="link" to={`/test-cases/${t.code}`}>{t.title}</Link><p className="text-xs text-2">{t.code}</p></li>)}</ul></div>}
         </div>
       )}
     </section>

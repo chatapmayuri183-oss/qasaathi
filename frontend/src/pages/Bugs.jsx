@@ -5,6 +5,7 @@ import Attachments, { ACCEPT } from '../components/Attachments.jsx';
 import BugTimeline from '../components/BugTimeline.jsx';
 import { BulkBar, BulkSelect, pickAll, pickOne } from '../components/BulkBar.jsx';
 import JiraLink from '../components/JiraLink.jsx';
+import { CustomInputs, CustomValues, customFilters, readCustom, useCustomFields } from '../components/CustomFields.jsx';
 import CopyLink from '../components/CopyLink.jsx';
 import { api, label, upload } from '../lib/api.js';
 import { useFilters } from '../lib/filters.js';
@@ -28,9 +29,11 @@ export default function Bugs() {
   const location = useLocation();
   const navigate = useNavigate();
   const base = `/projects/${project.id}`;
-  const [query, set, search] = useFilters({ search: '', status: '', severity: '', archived: '', sort: 'createdAt', page: 1 });
+  const [query, set, search] = useFilters({ search: '', status: '', severity: '', custom: '', archived: '', sort: 'createdAt', page: 1 });
   const list = useLoad(`${base}/bugs?${search}`);
   const detail = useLoad(base);
+  const fields = useCustomFields(project.id, 'BUG');
+  const ownFilters = customFilters(fields);
   const [creating, setCreating] = useState(location.state?.draft || null);
   const jira = useLoad(`${base}/jira`);
   const setOpen = (code) => navigate({ pathname: `/bugs${code ? `/${code}` : ''}`, search: window.location.search });
@@ -49,7 +52,7 @@ export default function Bugs() {
     const form = new FormData(e.currentTarget);
     const files = form.getAll('files').filter((f) => f.size);
     form.delete('files');
-    const body = { ...formData(e), testCaseId: creating.testCaseId || null, executionId: creating.executionId || null };
+    const body = { ...readCustom(formData(e), fields), testCaseId: creating.testCaseId || null, executionId: creating.executionId || null };
     const toJira = body.toJira; delete body.files; delete body.toJira;
     try {
       const bug = await api(`${base}/bugs`, { method: 'POST', body });
@@ -67,13 +70,14 @@ export default function Bugs() {
         <ModuleTitle>Bug Management</ModuleTitle>
         {!readOnly && <button className="btn-primary" onClick={() => setCreating({})}>Report bug</button>}
       </div>
-      <FilterBar columns="sm:grid-cols-4" active={['status', 'severity'].filter((k) => query[k]).length}
+      <FilterBar columns="sm:grid-cols-4" active={['status', 'severity', 'custom'].filter((k) => query[k]).length}
         search={<input className="input" placeholder="Search bugs" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
         {[['status', 'All statuses', STATUSES], ['severity', 'All severities', SEVERITIES]].map(([name, text, values]) => (
           <select key={name} className="input" aria-label={`Filter by ${name}`} value={query[name]} onChange={(e) => set({ [name]: e.target.value })}>
             <option value="">{text}</option>{values.map((v) => <option key={v} value={v}>{label(v)}</option>)}
           </select>
         ))}
+        {ownFilters.length > 0 && <select className="input" aria-label="Filter by your own fields" value={query.custom} onChange={(e) => set({ custom: e.target.value })}><option value="">All own fields</option>{ownFilters.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>}
         <select className="input" aria-label="Sort by" value={query.sort} onChange={(e) => set({ sort: e.target.value })}>
           <option value="createdAt">Newest first</option><option value="severity">Severity</option><option value="priority">Priority</option><option value="status">Status</option>
         </select>
@@ -109,7 +113,7 @@ export default function Bugs() {
       {creating && (
         <Modal title="Report bug" draft={`bug-new-${project.id}-${creating.testCaseId || creating.title || ''}`} onClose={closeCreate}>
           <form onSubmit={create} className="grid gap-3 sm:grid-cols-2">
-            <BugFields bug={{ environment: project.environment, ...creating }} members={members} />
+            <BugFields bug={{ environment: project.environment, ...creating }} members={members} fields={fields} />
             <label className="text-sm sm:col-span-2"><span className="mb-1 block font-medium">Attachments (screenshots, logs, PDF · up to 5 MB each)</span>
               <input type="file" name="files" multiple accept={ACCEPT} className="text-sm" /></label>
             {jira.data?.connected && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="toJira" value="1" />Also create an issue in Jira ({jira.data.projectKey})</label>}
@@ -117,13 +121,13 @@ export default function Bugs() {
           </form>
         </Modal>
       )}
-      {open && <BugDetail key={open} path={`${base}/bugs/${open}`} members={members} readOnly={readOnly} onClose={() => { setOpen(null); list.reload(); }} />}
+      {open && <BugDetail key={open} path={`${base}/bugs/${open}`} members={members} fields={fields} readOnly={readOnly} onClose={() => { setOpen(null); list.reload(); }} />}
     </>
   );
 }
 
 /** The fields of the report and edit forms. */
-const BugFields = ({ bug, members }) => (
+const BugFields = ({ bug, members, fields }) => (
   <>
     <div className="sm:col-span-2"><Field name="title" label="Title" required minLength={3} maxLength={200} defaultValue={bug.title} /></div>
     <Field name="severity" label="Severity" options={SEVERITIES} defaultValue={bug.severity || 'MEDIUM'} />
@@ -131,6 +135,7 @@ const BugFields = ({ bug, members }) => (
     <Field name="module" label="Module" defaultValue={bug.module} />
     <Field name="environment" label="Environment" defaultValue={bug.environment} />
     {members && <Field name="assigneeId" label="Assign to" options={members} />}
+    <CustomInputs fields={fields} values={bug.custom} />
     <div className="sm:col-span-2"><Field name="description" label="Description" as="textarea" defaultValue={bug.description} /></div>
     <div className="sm:col-span-2"><Field name="steps" label="Steps to reproduce" as="textarea" defaultValue={bug.steps} /></div>
     <Field name="expectedResult" label="Expected result" as="textarea" defaultValue={bug.expectedResult} />
@@ -149,7 +154,7 @@ function CloseWithReason({ bug, onSave, onCancel }) {
   );
 }
 
-function BugDetail({ path, members, readOnly, onClose }) {
+function BugDetail({ path, members, fields, readOnly, onClose }) {
   const state = useLoad(path);
   const { owner } = useApp();
   const [mode, setMode] = useState(null); // 'edit' or 'close'
@@ -170,8 +175,8 @@ function BugDetail({ path, members, readOnly, onClose }) {
   if (mode === 'edit' && state.data) {
     return (
       <Modal key="edit" title={`Edit ${state.data.code}`} draft={`bug-${state.data.id}`} onClose={() => setMode(null)}>
-        <form onSubmit={(e) => patch(formData(e), 'Bug saved')} className="grid gap-3 sm:grid-cols-2">
-          <BugFields bug={state.data} />
+        <form onSubmit={(e) => patch(readCustom(formData(e), fields), 'Bug saved')} className="grid gap-3 sm:grid-cols-2">
+          <BugFields bug={state.data} fields={fields} />
           <div className="text-right sm:col-span-2"><button className="btn-primary">Save bug</button></div>
         </form>
       </Modal>
@@ -193,6 +198,7 @@ function BugDetail({ path, members, readOnly, onClose }) {
             <p className="callout flex flex-wrap items-center gap-2">This bug is marked fixed. Run its test again to check it.
               <Link className="btn-primary btn-sm ml-auto" to={`/test-cases/${b.testCase.code}`}>Run {b.testCase.code}</Link></p>
           )}
+          <CustomValues fields={fields} values={b.custom} />
           {[['Description', b.description], ['Steps to reproduce', b.steps], ['Expected', b.expectedResult], ['Actual', b.actualResult]]
             .filter(([, v]) => v).map(([k, v]) => <div key={k}><b>{k}</b><p className="whitespace-pre-wrap">{v}</p></div>)}
           {!readOnly && !b.archivedAt && <>

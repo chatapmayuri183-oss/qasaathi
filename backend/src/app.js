@@ -23,6 +23,8 @@ import runs, { releases } from './routes/runs.js';
 import imports, { ci } from './routes/imports.js';
 import invites from './routes/invites.js';
 import jira from './routes/jira.js';
+import sessions from './routes/sessions.js';
+import { customFields, sharedSteps } from './routes/caseDesign.js';
 import search from './routes/search.js';
 import share from './routes/share.js';
 import notifications from './routes/notifications.js';
@@ -69,6 +71,9 @@ app.use('/api/projects/:projectId/testcases', authenticate, canWrite, projectAcc
 app.use('/api/projects/:projectId/runs', authenticate, canWrite, projectAccess, runs);
 app.use('/api/projects/:projectId/imports', authenticate, canWrite, projectAccess, imports);
 app.use('/api/projects/:projectId/jira', authenticate, canWrite, projectAccess, jira);
+app.use('/api/projects/:projectId/sessions', authenticate, canWrite, projectAccess, sessions);
+app.use('/api/projects/:projectId/shared-steps', authenticate, canWrite, projectAccess, sharedSteps);
+app.use('/api/projects/:projectId/fields', authenticate, canWrite, projectAccess, customFields);
 app.use('/api/projects/:projectId/releases', authenticate, canWrite, projectAccess, releases);
 app.use('/api/projects/:projectId/bugs', authenticate, canWrite, projectAccess, bugs);
 app.use('/api/projects/:projectId/api-tests', authenticate, canWrite, projectAccess, apitests);

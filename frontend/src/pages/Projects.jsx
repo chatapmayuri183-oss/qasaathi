@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CustomFields from '../components/CustomFields.jsx';
 import JiraSettings from '../components/JiraSettings.jsx';
 import Team from '../components/Team.jsx';
 import { useOpenOnArrival } from '../lib/arrival.js';
@@ -60,6 +61,7 @@ export default function Projects() {
             <Field name="startDate" label="Start date" type="date" defaultValue={editing.startDate?.slice(0, 10)} />
             <Field name="endDate" label="End date" type="date" defaultValue={editing.endDate?.slice(0, 10)} />
             {editing.id && <Field name="status" label="Status" options={['ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED']} defaultValue={editing.status} />}
+            {editing.id && <Field name="reviewCases" label="Review of test cases" options={[{ value: 'false', label: 'Off' }, { value: 'true', label: 'On: a second person approves them' }]} defaultValue={String(!!editing.reviewCases)} />}
             <div className="sm:col-span-2"><Field name="description" label="Description" as="textarea" defaultValue={editing.description} /></div>
             <div className="sm:col-span-2 text-right"><button className="btn-primary">Save project</button></div>
           </form>}
@@ -95,6 +97,7 @@ function Manage({ id, onDeleted }) {
       return (
         <div className="mt-4 space-y-3 border-t border-theme pt-4">
           <Team project={p} act={act} />
+          {p.myRole === 'LEAD' && <CustomFields projectId={id} />}
           {p.myRole === 'LEAD' && <JiraSettings projectId={id} />}
           <h3 className="font-semibold">Test suites</h3>
           {p.suites.length === 0 && <p className="text-sm text-2">No suites yet.</p>}

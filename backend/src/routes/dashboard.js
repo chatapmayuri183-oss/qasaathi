@@ -57,16 +57,17 @@ router.get('/my-work', async (req, res) => {
   const me = req.user.id;
   const project = { ...(req.user.role !== 'ADMIN' && { members: { some: { userId: me } } }), status: { not: 'ARCHIVED' } };
   const bug = { select: { code: true, title: true, severity: true, priority: true, status: true, testCase: { select: { code: true, archivedAt: true } }, project: { select: { key: true } } }, orderBy: [{ severity: 'asc' }, { updatedAt: 'desc' }], take: 20 };
-  const [items, bugs, retest] = await Promise.all([
+  const [items, bugs, retest, reviews] = await Promise.all([
     prisma.testRunItem.groupBy({ by: ['runId', 'status'], where: { assigneeId: me, run: { state: 'OPEN', project } }, _count: true }),
     prisma.bug.findMany({ ...bug, where: { assigneeId: me, archivedAt: null, project, status: { in: ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'REOPENED'] } } }),
     prisma.bug.findMany({ ...bug, where: { createdById: me, archivedAt: null, project, status: { in: ['FIXED', 'RETEST'] } } }),
+    prisma.testCase.findMany({ where: { reviewerId: me, reviewState: 'IN_REVIEW', archivedAt: null, project: { ...project, reviewCases: true } }, orderBy: { updatedAt: 'asc' }, take: 50, select: { code: true, title: true, project: { select: { key: true } } } }),
   ]);
   const left = Object.fromEntries(items.filter((i) => i.status === 'NOT_RUN').map((i) => [i.runId, i._count]));
   const runs = await prisma.testRun.findMany({ where: { id: { in: Object.keys(left) } }, orderBy: { createdAt: 'asc' }, select: { id: true, code: true, name: true, build: true, project: { select: { key: true } } } });
   ok(res, {
     runs: runs.map((r) => ({ ...r, left: left[r.id], total: items.filter((i) => i.runId === r.id).reduce((n, i) => n + i._count, 0) })),
-    bugs, retest,
+    bugs, retest, reviews,
   });
 });
 

@@ -18,6 +18,7 @@ const fields = {
   type: z.string().max(40).optional(),
   environment: z.string().max(40).optional(),
   status: z.enum(['ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED']).optional(),
+  reviewCases: z.preprocess((v) => (v === 'true' ? true : v === 'false' ? false : v), z.boolean()).optional(),
   startDate: date,
   endDate: date,
 };

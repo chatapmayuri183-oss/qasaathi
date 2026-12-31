@@ -7,6 +7,8 @@ import { HttpError, ok, parse, paging } from '../utils/http.js';
 import { fileSelect, rawFile, readFile, sendFile } from '../utils/attachments.js';
 import { suiteFilter } from '../utils/suites.js';
 import { recordResult, resultSchema } from '../utils/results.js';
+import { changeCase, checkCustom, customFilter, customSchema, dataTableSchema, expandSteps } from '../utils/caseContent.js';
+import history from './caseHistory.js';
 
 const router = Router({ mergeParams: true });
 import { TYPES } from '../constants.js';
@@ -27,6 +29,8 @@ const schema = z.object({
   type: z.enum(TYPES).optional(),
   requirementRef: z.string().max(50).optional(),
   suiteId: z.preprocess((v) => v || null, z.string().nullable()).optional(),
+  dataTable: dataTableSchema.optional(),
+  custom: customSchema,
 });
 
 export const checkSuite = async (req, suiteId) => {
@@ -82,13 +86,16 @@ const warningsFor = async (req, tc) => {
 };
 
 const filters = async (req) => {
-  const { search, status, priority, type, suiteId } = req.query;
+  const { search, status, priority, type, suiteId, review } = req.query;
   return {
     projectId: req.project.id,
     archivedAt: req.query.archived === '1' ? { not: null } : null,
     ...(STATUSES.includes(status) && { status }),
     ...(PRIORITIES.includes(priority) && { priority }),
     ...(TYPES.includes(type) && { type }),
+    ...customFilter(req.query.custom),
+    ...(['IN_REVIEW', 'APPROVED', 'CHANGES'].includes(review) && { reviewState: review }),
+    ...(review === 'DRAFT' && { reviewState: null }),
     ...(typeof suiteId === 'string' && suiteId && await suiteFilter(req.project.id, suiteId)),
     ...(typeof search === 'string' && search && {
       OR: ['title', 'code', 'module'].map((f) => ({ [f]: { contains: search, mode: 'insensitive' } })),
@@ -111,6 +118,7 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   const data = parse(schema, req.body);
   await checkSuite(req, data.suiteId);
+  data.custom = await checkCustom(req.project.id, 'CASE', data.custom);
   const [tc] = await createCases(req, [data]);
   ok(res, { ...tc, warnings: await warningsFor(req, tc) }, 'Test case created successfully', 201);
 });
@@ -120,11 +128,13 @@ const COLUMNS = ['title', 'module', 'description', 'preconditions', 'steps', 'st
 const safeCell = (v) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 
 router.get('/export', async (req, res) => {
-  const cases = await prisma.testCase.findMany({ where: await filters(req), orderBy: { code: 'asc' } });
-  const rows = cases.map((tc) => Object.fromEntries(['code', ...COLUMNS, 'status', 'actualResult']
-    .map((c) => [c, safeCell(['steps', 'stepExpected'].includes(c) ? tc[c].join('\n') : String(tc[c] ?? ''))])));
+  const cases = await expandSteps(req.project.id, await prisma.testCase.findMany({ where: await filters(req), orderBy: { code: 'asc' } }));
+  const own = await prisma.customField.findMany({ where: { projectId: req.project.id, entity: 'CASE' }, orderBy: { position: 'asc' } });
+  const rows = cases.map((tc) => Object.fromEntries([...['code', ...COLUMNS, 'status', 'actualResult']
+    .map((c) => [c, safeCell(['steps', 'stepExpected'].includes(c) ? tc[c].join('\n') : String(tc[c] ?? ''))]),
+  ...own.map((f) => [f.name, safeCell(String(tc.custom[f.id] ?? ''))])]));
   res.type('text/csv').attachment(`${req.project.key}-test-cases.csv`)
-    .send('\uFEFF' + Papa.unparse({ fields: ['code', ...COLUMNS, 'status', 'actualResult'], data: rows }));
+    .send('\uFEFF' + Papa.unparse({ fields: ['code', ...COLUMNS, 'status', 'actualResult', ...own.map((f) => f.name)], data: rows }));
 });
 
 router.post('/import', async (req, res) => {
@@ -205,31 +215,33 @@ router.delete('/results/:resultId/attachments/:attachmentId', async (req, res) =
   ok(res, null, 'Attachment deleted');
 });
 
+router.use(history);
+
 router.get('/:id', async (req, res) => {
-  const tc = await find(req);
+  const [tc] = await expandSteps(req.project.id, [await find(req)]);
   const requirements = await prisma.requirement.findMany({
     where: { testCases: { some: { id: tc.id } } }, select: { id: true, code: true, title: true }, orderBy: { code: 'asc' },
   });
-  const [executions, bugs] = await Promise.all([
+  const [executions, bugs, reviews, reviewer] = await Promise.all([
     prisma.testExecution.findMany({
       where: { testCaseId: tc.id }, orderBy: { executedAt: 'desc' }, take: 100,
       include: { executedBy: { select: { name: true } }, run: { select: { code: true, name: true, state: true } }, attachments: { select: fileSelect, orderBy: { createdAt: 'asc' } } },
     }),
     prisma.bug.findMany({ where: { testCaseId: tc.id, archivedAt: null }, orderBy: { createdAt: 'desc' }, select: { id: true, code: true, title: true, status: true, severity: true } }),
+    prisma.caseReview.findMany({ where: { testCaseId: tc.id }, orderBy: { createdAt: 'desc' }, take: 50, include: { user: { select: { id: true, name: true } } } }),
+    tc.reviewerId ? prisma.user.findUnique({ where: { id: tc.reviewerId }, select: { id: true, name: true } }) : null,
   ]);
-  ok(res, { ...tc, executions, requirements, bugs });
+  ok(res, { ...tc, executions, requirements, bugs, reviews, reviewer });
 });
 
 router.patch('/:id', async (req, res) => {
   const tc = await find(req);
   const data = parse(schema.partial(), req.body);
   await checkSuite(req, data.suiteId);
+  if (data.custom) data.custom = await checkCustom(req.project.id, 'CASE', data.custom);
   // Results recorded before this point keep the old version number and their own copy of the steps.
-  const contentChanged = ['preconditions', 'steps', 'stepExpected', 'testData', 'expectedResult'].some((k) => data[k] !== undefined && JSON.stringify(data[k]) !== JSON.stringify(tc[k]));
-  const updated = await prisma.testCase.update({
-    where: { id: tc.id },
-    data: { ...data, ...(contentChanged && { version: { increment: 1 } }), ...(data.requirementRef !== undefined && await requirementLink(prisma, req.project.id, data.requirementRef)) },
-  });
+  const link = data.requirementRef !== undefined ? await requirementLink(prisma, req.project.id, data.requirementRef) : {};
+  const updated = await prisma.$transaction((tx) => changeCase(tx, req.project, tc, { ...data, ...link }, req.user.id));
   await logActivity(prisma, req, `Updated test case ${tc.code}`);
   ok(res, { ...updated, warnings: await warningsFor(req, updated) }, 'Test case updated');
 });
@@ -258,7 +270,7 @@ router.post('/:id/restore', async (req, res) => {
 
 router.post('/:id/duplicate', async (req, res) => {
   const tc = await find(req);
-  const copy = Object.fromEntries([...COLUMNS, 'suiteId'].map((c) => [c, tc[c]]));
+  const copy = Object.fromEntries([...COLUMNS, 'suiteId', 'dataTable', 'custom'].map((c) => [c, tc[c]]));
   const [created] = await createCases(req, [{ ...copy, title: `${tc.title} (copy)`.slice(0, 200) }]);
   ok(res, created, 'Test case duplicated', 201);
 });

@@ -9,10 +9,12 @@ export const NOTIFICATION_TYPES = {
   mention: 'Someone mentions me in a comment',
   bugComment: 'Someone comments on a bug I am part of',
   runAssigned: 'Tests in a run are assigned to me',
+  reviewAsked: 'Someone asks me to review a test case',
+  reviewDone: 'My test case is reviewed',
   runFinished: 'My automation or performance run finishes',
   projectAdded: 'I am added to a project',
 };
-export const DEFAULT_PREFS = { email: { bugAssigned: true, bugStatus: true, mention: true, bugComment: false, runAssigned: true, runFinished: false, projectAdded: true } };
+export const DEFAULT_PREFS = { email: { bugAssigned: true, bugStatus: true, mention: true, bugComment: false, runAssigned: true, reviewAsked: true, reviewDone: false, runFinished: false, projectAdded: true } };
 export const prefsOf = (user) => ({ email: { ...DEFAULT_PREFS.email, ...(user.notificationPrefs?.email || {}) } });
 
 export const outbox = []; // last emails, kept in memory for tests and local debugging
