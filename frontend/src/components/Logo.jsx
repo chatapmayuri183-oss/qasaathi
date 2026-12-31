@@ -9,7 +9,7 @@ export const Logo = ({ compact = false, light = false, large = false }) => (
   <span className="relative flex items-center gap-2.5">
     <LogoMark size={large ? 40 : 32} />
     {!compact && (
-      <span className={`font-display font-semibold tracking-tight ${large ? 'text-lg' : 'text-[15px]'} ${light ? '' : 'text-[color:var(--heading)]'}`}>
+      <span className={`font-display font-semibold tracking-tight ${large ? 'text-base' : 'text-base'} ${light ? '' : 'text-[color:var(--heading)]'}`}>
         TestPilot <span className={light ? 'text-white/80' : 'text-brand'}>AI</span>
       </span>
     )}

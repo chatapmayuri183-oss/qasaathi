@@ -2,32 +2,32 @@ import { Suspense, createContext, lazy, useContext, useEffect, useRef, useState 
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, FolderKanban, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, CircleHelp, LogOut, Menu, Monitor, Moon, Search, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { Logo } from './components/Logo.jsx';
-import { api, label, store } from './lib/api.js';
+import { api, findSession, label, store } from './lib/api.js';
 import { NAV_ITEMS, navFor, navItem } from './lib/nav.js';
 import { clearAllDrafts, rememberPage, takeRememberedPage } from './lib/drafts.js';
 import { projectKeyOf } from './lib/filters.js';
 import { useTheme } from './lib/theme.js';
-import { useLoad } from './components/ui.jsx';
+import { WakingNotice, useLoad } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import Projects from './pages/Projects.jsx';
-import Requirements from './pages/Requirements.jsx';
-import Reports from './pages/Reports.jsx';
-import TestData from './pages/TestData.jsx';
-import Documents from './pages/Documents.jsx';
-import Security from './pages/Security.jsx';
-import Automation from './pages/Automation.jsx';
-import Performance from './pages/Performance.jsx';
-import ApiDocs from './pages/ApiDocs.jsx';
-import Docs from './pages/Docs.jsx';
-import TestCases from './pages/TestCases.jsx';
-import TestRuns from './pages/TestRuns.jsx';
-import Bugs from './pages/Bugs.jsx';
-import ApiTester from './pages/ApiTester.jsx';
-import Users from './pages/Users.jsx';
-import Settings from './pages/Settings.jsx';
-// Loaded only when opened: it carries the Markdown, Word and Excel code.
+// Every page is loaded when it is opened, so the login page does not wait for code it does not need.
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const Projects = lazy(() => import('./pages/Projects.jsx'));
+const Requirements = lazy(() => import('./pages/Requirements.jsx'));
+const Reports = lazy(() => import('./pages/Reports.jsx'));
+const TestData = lazy(() => import('./pages/TestData.jsx'));
+const Documents = lazy(() => import('./pages/Documents.jsx'));
+const Security = lazy(() => import('./pages/Security.jsx'));
+const Automation = lazy(() => import('./pages/Automation.jsx'));
+const Performance = lazy(() => import('./pages/Performance.jsx'));
+const ApiDocs = lazy(() => import('./pages/ApiDocs.jsx'));
+const Docs = lazy(() => import('./pages/Docs.jsx'));
+const TestCases = lazy(() => import('./pages/TestCases.jsx'));
+const TestRuns = lazy(() => import('./pages/TestRuns.jsx'));
+const Bugs = lazy(() => import('./pages/Bugs.jsx'));
+const ApiTester = lazy(() => import('./pages/ApiTester.jsx'));
+const Users = lazy(() => import('./pages/Users.jsx'));
+const Settings = lazy(() => import('./pages/Settings.jsx'));
 const AiAssistant = lazy(() => import('./pages/AiAssistant.jsx'));
 const DesignSystem = lazy(() => import('./pages/DesignSystem.jsx'));
 
@@ -36,12 +36,22 @@ export const useApp = () => useContext(AppContext);
 
 export default function App() {
   const [user, setUser] = useState(undefined);
-  useEffect(() => { api('/auth/me').then(setUser).catch(() => { rememberPage(); setUser(null); }); }, []); // a link opened while logged out is opened after login
-  if (user === undefined) return <Splash />;
+  const [slow, setSlow] = useState(false); // the server is still starting
+  const session = useRef(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    session.current ||= findSession();
+    session.current.then(setUser).catch(() => { rememberPage(); setUser(null); }); // a link opened while logged out is opened after login
+    const timer = setTimeout(() => setSlow(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+  const waking = user === undefined;
+  // On the login page the form appears while the server starts, so people can type instead of watching a loading screen.
+  if (waking && !(slow && pathname === '/login')) return <Splash slow={slow} />;
   if (!user) {
     return (
       <Routes>
-        <Route path="/login" element={<Login onLogin={setUser} />} />
+        <Route path="/login" element={<Login onLogin={setUser} waking={waking} session={session} />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
@@ -50,11 +60,14 @@ export default function App() {
   return <Shell user={user} setUser={setUser} />;
 }
 
-const Splash = () => (
-  <div className="flex min-h-screen items-center justify-center">
-    <div className="flex items-center gap-3 text-sm text-2"><Logo /><span className="animate-pulse">Loading…</span></div>
+const Splash = ({ slow }) => (
+  <div className="flex min-h-screen flex-col items-center justify-center gap-5 px-5">
+    <Logo large />
+    {slow ? <div className="w-full max-w-sm"><WakingNotice /></div> : <span className="animate-pulse text-sm text-2">Loading…</span>}
   </div>
 );
+
+const PageLoading = () => <div className="card space-y-3" aria-busy="true"><span className="sr-only">Loading…</span>{[40, 90, 70].map((w) => <div key={w} className="h-3 animate-pulse rounded surface-2" style={{ width: `${w}%` }} />)}</div>;
 
 /** Closes a pop-up on outside click or Escape. */
 function useDismiss(open, close) {
@@ -146,6 +159,7 @@ function Shell({ user, setUser }) {
             <UserMenu user={user} onLogout={logout} />
           </header>
           <main key={location.pathname.split('/')[1]} className="page-in mx-auto w-full max-w-[1600px] flex-1 space-y-5 p-3 sm:p-5 lg:p-6">
+            <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/projects" element={<Projects />} />
@@ -160,16 +174,17 @@ function Shell({ user, setUser }) {
               <Route path="/test-runs/:code?" element={needsProject(<TestRuns />)} />
               <Route path="/bugs/:code?" element={needsProject(<Bugs />)} />
               <Route path="/api-testing" element={needsProject(<ApiTester />)} />
-              <Route path="/ai-assistant" element={needsProject(<Suspense fallback={<p className="text-sm text-2">Loading…</p>}><AiAssistant /></Suspense>)} />
+              <Route path="/ai-assistant" element={needsProject(<AiAssistant />)} />
               {user.role === 'ADMIN' && <Route path="/users" element={<Users />} />}
               <Route path="/settings" element={<Settings />} />
               <Route path="/docs" element={<Docs />} />
               <Route path="/api-docs" element={<ApiDocs />} />
-              <Route path="/design-system" element={<Suspense fallback={<p className="text-sm text-2">Loading…</p>}><DesignSystem /></Suspense>} />
+              <Route path="/design-system" element={<DesignSystem />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/login" element={<BackToPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </Suspense>
           </main>
         </div>
       </div>
@@ -200,10 +215,10 @@ function Sidebar({ user, collapsed = false, onToggle, onClose }) {
                 <li key={to}>
                   <NavLink to={to} end={to === '/'} title={collapsed ? text : undefined} aria-label={collapsed ? text : undefined}
                     className={`group relative flex items-center gap-3 rounded-lg py-[7px] text-sm font-medium transition-colors hover:bg-[var(--nav-hover)] ${collapsed ? 'justify-center px-2' : 'px-3'}`}
-                    style={({ isActive }) => (isActive ? { background: 'var(--nav-active-bg)', color: 'var(--heading)', boxShadow: 'var(--shadow-sm)' } : { color: 'var(--text-2)' })}>
+                    style={({ isActive }) => (isActive ? { background: 'var(--nav-active-bg)', color: 'var(--heading)', boxShadow: 'var(--shadow-sm), inset 3px 0 0 var(--mint-line)' } : { color: 'var(--text-2)' })}>
                     {({ isActive }) => (
                       <>
-                        <Icon size={18} strokeWidth={isActive ? 2.2 : 1.9} className="shrink-0" style={{ color }} />
+                        <Icon size={18} strokeWidth={isActive ? 2.2 : 1.9} className="shrink-0" style={isActive ? { color } : undefined} />
                         {!collapsed && <span className="truncate group-hover:text-[color:var(--text)]">{text}</span>}
                       </>
                     )}
@@ -287,7 +302,7 @@ function UserMenu({ user, onLogout }) {
             <Link role="menuitem" to="/settings" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-[var(--nav-hover)]"><SettingsIcon size={16} />Settings</Link>
           </div>
           <div className="border-t border-theme pt-1">
-            <button role="menuitem" onClick={onLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium hover:bg-[color-mix(in_oklab,var(--danger)_10%,transparent)]" style={{ color: 'var(--danger)' }}>
+            <button role="menuitem" onClick={onLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium hover:bg-[var(--nav-hover)]">
               <LogOut size={16} />Log out
             </button>
           </div>
@@ -312,7 +327,7 @@ function NotificationBell() {
     <div className="sm:relative" ref={ref}>
       <button className="btn-ghost relative" onClick={toggle} aria-label={`Notifications${data.unread ? `, ${data.unread} unread` : ''}`} aria-expanded={open}>
         <Bell size={18} />
-        {data.unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold leading-[18px] text-white ring-2 ring-[var(--bg)]" style={{ background: 'var(--danger-btn)' }} data-testid="unread-count">{data.unread}</span>}
+        {data.unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-[18px] place-items-center rounded-full px-1 text-xs font-semibold leading-[18px] text-white ring-2 ring-[var(--bg)]" style={{ background: 'var(--brand-btn)' }} data-testid="unread-count">{data.unread}</span>}
       </button>
       {open && (
         <div className="pop absolute inset-x-3 top-full z-40 mt-2 popover sm:left-auto sm:right-0 sm:w-88" role="dialog" aria-label="Notifications">
@@ -361,7 +376,7 @@ function PageSearch({ role }) {
             if (e.key === 'Enter' && items[active]) go(items[active].to);
             if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur(); }
           }} aria-expanded={open} aria-controls="page-search-list" role="combobox" />
-        <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-theme px-1.5 text-[10px] text-2">Ctrl K</kbd>
+        <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-theme px-1.5 text-xs text-2">Ctrl K</kbd>
       </label>
       {open && (
         <div className="pop absolute inset-x-3 top-full z-40 mt-2 popover md:left-0 md:right-auto md:w-80">

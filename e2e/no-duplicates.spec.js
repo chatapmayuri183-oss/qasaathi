@@ -17,6 +17,7 @@ test('every page has exactly one link in the menus, on desktop and phone', async
 
   await page.setViewportSize({ width: 375, height: 800 });
   await page.getByRole('button', { name: /Account menu/ }).click();
+  await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeVisible();
   const outside = await shellLinks(page);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Open menu' }).click();

@@ -122,7 +122,8 @@ test('archive and restore a test case, and filters stay after a refresh', async 
   await expect(page.getByRole('row', { name: /Old test/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /Other test/ })).toHaveCount(0);
 
-  await page.getByRole('row', { name: /Old test/ }).getByRole('button', { name: 'Archive' }).click();
+  await page.getByRole('row', { name: /Old test/ }).getByRole('button', { name: /^More/ }).click();
+  await page.getByRole('menuitem', { name: 'Archive' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Archive' }).click();
   await expect(page.getByRole('row', { name: /Old test/ })).toHaveCount(0);
   await page.getByLabel('Show archived test cases').check();

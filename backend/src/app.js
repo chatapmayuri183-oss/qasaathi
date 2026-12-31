@@ -77,11 +77,11 @@ app.use((error, _req, res, _next) => {
   if (error.code === 'P2025') [status, message] = [404, 'Record not found'];
   else if (error.code === 'P2002') [status, message] = [409, 'That value already exists'];
   // Table or column missing: the code is newer than the database.
-  else if (['P2021', 'P2022'].includes(error.code)) [status, message] = [503, 'The database needs an update. Stop the server and run: npm run migrate -w backend'];
+  else if (['P2021', 'P2022'].includes(error.code)) [status, message] = [503, config.isProd ? 'TestPilot is being updated. Please try again in a few minutes.' : 'The database needs an update. Stop the server and run: npm run migrate -w backend'];
   else if (error.name === 'PrismaClientInitializationError' || ['P1001', 'P1017'].includes(error.code)) {
     // Database stopped or unreachable: say so clearly instead of a generic 500.
-    [status, message] = [503, 'Database is not reachable. Is "npm run db" still running?'];
-    console.error(message);
+    [status, message] = [503, config.isProd ? 'The database is not answering. Please try again in a minute.' : 'Database is not reachable. Is "npm run db" still running?'];
+    console.error('Database is not reachable:', error.message);
   } else if (status >= 500 && !(error instanceof HttpError)) {
     // Unexpected bug: log the details, show the user a generic message.
     console.error(error);

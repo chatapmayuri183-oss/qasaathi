@@ -9,14 +9,33 @@ export async function api(path, { method = 'GET', body } = {}) {
       body: body && JSON.stringify(body),
     });
   } catch {
-    throw new Error('Cannot reach the server. Is the backend running?');
+    throw new Error('Cannot reach the server. Check your internet connection and try again.');
   }
   const json = await res.json().catch(() => null);
   if (!res.ok || !json) {
     if (res.status === 401 && !path.startsWith('/auth/')) { rememberPage(); window.location.assign('/login'); }
-    throw new Error(json?.message || `Request failed (${res.status}). Is the backend running?`);
+    const error = new Error(json?.message || `The server did not answer properly (${res.status}). Please try again in a minute.`);
+    if (json) error.status = res.status; // set only when TestPilot itself answered, not the host's "starting up" page
+    throw error;
   }
   return json.data;
+}
+
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * Finds out who is logged in: the user, or null. The free server sleeps when nobody uses it and needs about a minute
+ * to start, so this keeps asking until TestPilot answers. After two minutes it gives up with an error.
+ */
+export async function findSession({ every = 3000, giveUpAfter = 120_000 } = {}) {
+  const started = Date.now();
+  for (;;) {
+    try { return await api('/auth/me'); } catch (err) {
+      if (err.status && err.status < 500) return null;
+      if (Date.now() - started > giveUpAfter) throw err;
+    }
+    await wait(every);
+  }
 }
 
 const ACRONYMS = { qa: 'QA', ui: 'UI', api: 'API' };
@@ -37,7 +56,7 @@ export async function upload(path, file, name = file.name) {
       headers: { 'X-Requested-With': 'testpilot', 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(name) },
       body: file,
     });
-  } catch { throw new Error('Cannot reach the server. Is the backend running?'); }
+  } catch { throw new Error('Cannot reach the server. Check your internet connection and try again.'); }
   const json = await res.json().catch(() => null);
   if (res.status === 413) throw new Error(`${name} is larger than 5 MB`);
   if (!res.ok || !json) throw new Error(json?.message || `Upload failed (${res.status})`);

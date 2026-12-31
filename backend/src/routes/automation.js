@@ -60,7 +60,7 @@ router.delete('/scripts/:id', async (req, res) => {
 
 router.post('/scripts/:id/run', async (req, res) => {
   const status = automationStatus();
-  if (!status.enabled) throw new HttpError(403, 'The Automation Lab is switched off on this server (AUTOMATION_ENABLED).');
+  if (!status.enabled) throw new HttpError(403, 'Running scripts is switched off on this website.');
   if (!canRun(req.user)) throw new HttpError(403, 'Only Admins and Automation Engineers can run scripts');
   if (status.queued >= 10) throw new HttpError(429, 'The run queue is full. Try again in a minute.');
   const script = await findScript(req);

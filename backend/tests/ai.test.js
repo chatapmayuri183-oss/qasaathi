@@ -129,7 +129,7 @@ test('bad JSON is retried once; if still bad, nothing is saved', async () => {
 test('provider errors become clear messages; fallback provider takes over', async () => {
   const id = await newSession();
   fake.replies = [{ status: 401 }];
-  assert.match((await send(id, { content: 'hi' })).body.message, /rejected the API key/);
+  assert.match((await send(id, { content: 'hi' })).body.message, /did not accept the AI key/);
   fake.replies = [{ status: 429 }];
   assert.equal((await send(id, { content: 'hi' })).status, 429);
 

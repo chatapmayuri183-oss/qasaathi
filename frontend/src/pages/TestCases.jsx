@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Archive, Copy, Pencil } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import ExecuteCase from '../components/ExecuteCase.jsx';
 import ImportCases from '../components/ImportCases.jsx';
 import { useOpenOnArrival } from '../lib/arrival.js';
 import { useFilters } from '../lib/filters.js';
 import { api, label } from '../lib/api.js';
-import { Async, Badge, Field, Modal, Pager, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
+import { Async, Badge, Field, FilterBar, Modal, Pager, RowMenu, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const TYPES = ['FUNCTIONAL', 'POSITIVE', 'NEGATIVE', 'BOUNDARY', 'EDGE', 'REGRESSION', 'SMOKE', 'SANITY', 'UI'];
 const STATUSES = ['NOT_RUN', 'PASSED', 'FAILED', 'BLOCKED', 'SKIPPED'];
@@ -70,8 +71,8 @@ export default function TestCases() {
         {!readOnly && <button className="btn" onClick={() => setImporting(true)}>Import Excel or CSV</button>}
         {!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New test case</button>}
       </div>
-      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <input className="input" placeholder="Search title, ID, module" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />
+      <FilterBar columns="sm:grid-cols-3 lg:grid-cols-6" active={['status', 'priority', 'type', 'suiteId'].filter((k) => query[k]).length}
+        search={<input className="input" placeholder="Search title, ID, module" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
         {[['status', 'status', all('All statuses', STATUSES)], ['priority', 'priority', all('All priorities', PRIORITIES.map((p) => ({ value: p, label: p })))],
           ['type', 'type', all('All types', TYPES)], ['suiteId', 'suite', all('All suites', suites)]].map(([name, text, options]) => (
           <select key={name} className="input" aria-label={`Filter by ${text}`} value={query[name]} onChange={(e) => set({ [name]: e.target.value })}>
@@ -82,21 +83,21 @@ export default function TestCases() {
           <option value="createdAt:desc">Newest first</option><option value="createdAt:asc">Oldest first</option>
           <option value="priority:asc">Priority</option><option value="status:asc">Status</option><option value="title:asc">Title A–Z</option>
         </select>
-      </div>
+      </FilterBar>
       <label className="flex w-fit items-center gap-2 text-sm"><input type="checkbox" checked={!!query.archived} onChange={(e) => set({ archived: e.target.checked ? '1' : '' })} />Show archived test cases</label>
       <Async state={list} isEmpty={(d) => !d.total} empty={query.archived ? 'Nothing is archived.' : 'No test cases match.'}>{(d) => (
         <>
           <div className="card overflow-x-auto !p-0">
-            <table className="w-full">
+            <table className="stack w-full">
               <thead><tr>{['ID', 'Title', 'Type', 'Priority', 'Status', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>{d.items.map((tc) => (
                 <tr key={tc.id}>
                   <td className="td whitespace-nowrap font-mono text-xs">{tc.code}</td>
-                  <td className="td"><button className="link text-left" onClick={() => openCase(tc.code)}>{tc.title}</button><span className="block text-xs text-2">{tc.module}</span></td>
-                  <td className="td">{label(tc.type)}</td>
+                  <td className="td main"><button className="link text-left" onClick={() => openCase(tc.code)}>{tc.title}</button><span className="block text-xs text-2">{tc.module}</span></td>
+                  <td className="td" data-label="Type">{label(tc.type)}</td>
                   <td className="td"><Badge value={tc.priority} /></td>
                   <td className="td"><Badge value={tc.status} /></td>
-                  <td className="td">
+                  <td className="td actions">
                     {query.archived && !readOnly ? (
                       <div className="flex gap-1">
                         <button className="btn btn-sm" onClick={() => restore(tc)}>Restore</button>
@@ -105,9 +106,11 @@ export default function TestCases() {
                     ) : !readOnly ? (
                       <div className="flex gap-1">
                         <button className="btn-soft btn-sm" onClick={() => openCase(tc.code)}>Run</button>
-                        <button className="btn btn-sm" onClick={() => setEditing(tc)}>Edit</button>
-                        <button className="btn btn-sm" onClick={() => act(() => api(`${base}/testcases/${tc.id}/duplicate`, { method: 'POST' }), 'Duplicated')}>Copy</button>
-                        <button className="btn-danger btn-sm" onClick={() => archive(tc)}>Archive</button>
+                        <RowMenu label={tc.code} items={[
+                          { label: 'Edit', icon: Pencil, onClick: () => setEditing(tc) },
+                          { label: 'Copy', icon: Copy, onClick: () => act(() => api(`${base}/testcases/${tc.id}/duplicate`, { method: 'POST' }), 'Duplicated') },
+                          { label: 'Archive', icon: Archive, danger: true, onClick: () => archive(tc) },
+                        ]} />
                       </div>
                     ) : <button className="btn btn-sm" onClick={() => openCase(tc.code)}>View</button>}
                   </td>

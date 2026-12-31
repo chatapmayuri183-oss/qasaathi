@@ -4,7 +4,7 @@ import { useApp } from '../App.jsx';
 import { Download, FileText, Paperclip, Trash2 } from 'lucide-react';
 import { api, label, upload } from '../lib/api.js';
 import { useFilters } from '../lib/filters.js';
-import { Async, Badge, Field, Modal, Pager, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
+import { Async, Badge, Field, FilterBar, Modal, Pager, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 const PRIORITIES = ['P0', 'P1', 'P2', 'P3'].map((p) => ({ value: p, label: p }));
@@ -52,8 +52,8 @@ export default function Bugs() {
         <ModuleTitle>Bug Management</ModuleTitle>
         {!readOnly && <button className="btn-primary" onClick={() => setCreating({})}>Report bug</button>}
       </div>
-      <div className="grid gap-2 sm:grid-cols-4">
-        <input className="input" placeholder="Search bugs" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />
+      <FilterBar columns="sm:grid-cols-4" active={['status', 'severity'].filter((k) => query[k]).length}
+        search={<input className="input" placeholder="Search bugs" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
         {[['status', 'All statuses', STATUSES], ['severity', 'All severities', SEVERITIES]].map(([name, text, values]) => (
           <select key={name} className="input" aria-label={`Filter by ${name}`} value={query[name]} onChange={(e) => set({ [name]: e.target.value })}>
             <option value="">{text}</option>{values.map((v) => <option key={v} value={v}>{label(v)}</option>)}
@@ -62,19 +62,19 @@ export default function Bugs() {
         <select className="input" aria-label="Sort by" value={query.sort} onChange={(e) => set({ sort: e.target.value })}>
           <option value="createdAt">Newest first</option><option value="severity">Severity</option><option value="priority">Priority</option><option value="status">Status</option>
         </select>
-      </div>
+      </FilterBar>
       <label className="flex w-fit items-center gap-2 text-sm"><input type="checkbox" checked={!!query.archived} onChange={(e) => set({ archived: e.target.checked ? '1' : '' })} />Show archived bugs</label>
       <Async state={list} isEmpty={(d) => !d.total} empty={query.archived ? 'Nothing is archived.' : 'No bugs match.'}>{(d) => (
         <>
           <div className="card overflow-x-auto !p-0">
-            <table className="w-full">
+            <table className="stack w-full">
               <thead><tr>{['ID', 'Title', 'Severity', 'Priority', 'Status', 'Assignee'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>{d.items.map((b) => (
                 <tr key={b.id}>
                   <td className="td whitespace-nowrap font-mono text-xs">{b.code}</td>
-                  <td className="td"><button className="text-left link" onClick={() => setOpen(b.code)}>{b.title}</button></td>
+                  <td className="td main"><button className="text-left link" onClick={() => setOpen(b.code)}>{b.title}</button></td>
                   <td className="td"><Badge value={b.severity} /></td><td className="td"><Badge value={b.priority} /></td>
-                  <td className="td"><Badge value={b.status} />{b.resolution && b.resolution !== 'FIXED' && <span className="block text-xs text-2">{reasonText(b.resolution)}</span>}</td><td className="td">{b.assignee?.name || '—'}</td>
+                  <td className="td"><Badge value={b.status} />{b.resolution && b.resolution !== 'FIXED' && <span className="block text-xs text-2">{reasonText(b.resolution)}</span>}</td><td className="td" data-label="Assignee">{b.assignee?.name || '—'}</td>
                 </tr>
               ))}</tbody>
             </table>

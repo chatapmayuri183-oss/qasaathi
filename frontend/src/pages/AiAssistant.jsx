@@ -69,7 +69,7 @@ export default function AiAssistant() {
   const location = useLocation();
   const navigate = useNavigate();
   const base = `/projects/${project.id}/ai`;
-  // Opened from a requirement ("AI tests"): prefill the prompt and link the generated cases to it.
+  // Opened from a requirement ("Write tests with AI"): prefill the prompt and link the generated cases to it.
   const [requirement, setRequirement] = useState(location.state?.requirement || null);
   const status = useLoad('/ai/status');
   const sessions = useLoad(`${base}/sessions`);
@@ -216,6 +216,15 @@ export default function AiAssistant() {
 }
 
 function SetupCard({ reason }) {
+  const { user } = useApp();
+  if (user.role !== 'ADMIN') {
+    return (
+      <div className="callout tone-warn" role="alert">
+        <p className="font-semibold">The AI assistant is not set up yet</p>
+        <p className="text-2">An admin needs to switch it on. Everything else in TestPilot works without it.</p>
+      </div>
+    );
+  }
   return (
     <div className="callout tone-warn space-y-2" role="alert">
       <p className="font-semibold">The AI assistant is not set up yet</p>

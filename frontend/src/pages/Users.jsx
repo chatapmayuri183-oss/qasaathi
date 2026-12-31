@@ -23,16 +23,16 @@ export default function Users() {
       <ModuleTitle>User Management</ModuleTitle>
       <Async state={state}>{(users) => (
         <div className="card overflow-x-auto !p-0">
-          <table className="w-full">
+          <table className="stack w-full">
             <thead><tr>{['Name', 'Email', 'Role', 'Joined', 'Last login', 'Logins', ''].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
             <tbody>{users.map((u) => (
-              <tr key={u.id}><td className="td">{u.name}</td><td className="td">{u.email}</td>
+              <tr key={u.id}><td className="td main font-medium">{u.name}</td><td className="td main">{u.email}</td>
                 <td className="td"><select className="input !w-52" aria-label={`Role of ${u.name}`} value={u.role} disabled={u.id === user.id} onChange={(e) => change(u.id, e.target.value)}>
                   <option value="ADMIN">Admin</option><option value="QA_ENGINEER">QA Engineer</option><option value="AUTOMATION_ENGINEER">Automation Engineer</option><option value="VIEWER">Viewer</option>
                 </select></td>
-                <td className="td whitespace-nowrap">{new Date(u.createdAt).toLocaleDateString()}</td>
-                <td className="td whitespace-nowrap">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : 'Never'}</td>
-                <td className="td">{u.loginCount}</td>
+                <td className="td whitespace-nowrap" data-label="Joined">{new Date(u.createdAt).toLocaleDateString()}</td>
+                <td className="td whitespace-nowrap" data-label="Last login">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : 'Never'}</td>
+                <td className="td" data-label="Logins">{u.loginCount}</td>
                 <td className="td">{u.id !== user.id && <button className="btn btn-sm" onClick={() => resetLink(u)}>Reset link</button>}</td></tr>
             ))}</tbody>
           </table>

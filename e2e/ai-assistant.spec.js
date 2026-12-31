@@ -59,7 +59,7 @@ test('generate test cases, untick one, save the rest', async ({ page }) => {
   }
 });
 
-test('shows setup instructions when no AI provider is configured', async ({ page }) => {
+test('without an AI provider, a normal user reads a plain message and no setup steps', async ({ page }) => {
   await page.route('**/api/ai/status', (route) => route.fulfill({ json: { success: true, data: { configured: false, reason: 'AI_PROVIDER is not set in backend/.env' } } }));
   await page.goto('/login');
   await page.getByLabel('Email').fill('qa@testpilot.local');
@@ -67,6 +67,7 @@ test('shows setup instructions when no AI provider is configured', async ({ page
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await page.getByRole('navigation').getByRole('link', { name: 'AI QA Assistant', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('not set up yet');
+  await expect(page.getByRole('alert')).not.toContainText(/AI_PROVIDER|\.env/);
   await page.getByLabel('Message').fill('hello');
   await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
 });

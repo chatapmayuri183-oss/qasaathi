@@ -10,7 +10,7 @@ Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Wa
 
 ## Verified
 - 70 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
-- 35 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
+- 49 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
 - Production build succeeds; every page checked by screenshot; Word/Excel exports opened and checked
 
 ## Modules
@@ -31,6 +31,7 @@ Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Wa
 | + | Flightpath design system (docs/DESIGN_SYSTEM.md, /design-system) | ✅ |
 | + | Helmet logo in the app, browser tab and phone icons | ✅ |
 | + | One menu link per page, duplicates removed (e2e/no-duplicates.spec.js) | ✅ |
+| + | Design review points: calm tables, phone cards, signature colours, three text sizes, faster first visit | ✅ |
 | + | API Docs (OpenAPI), CI, deployment config | ✅ |
 
 ## Waiting for input (non-blocking)
@@ -54,4 +55,4 @@ Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Wa
 
 ## Known issues / limits
 - `npm audit` reports 4 high issues in `deepmerge-ts` and `effect`, used only by the Prisma CLI's config loader at setup time (not shipped in the running app, and it only reads our own config). Fix arrives with the planned Prisma 8 upgrade; do not run `npm audit fix --force` (forces a breaking upgrade).
-- Main frontend bundle is about 1 MB (charts, icons); the AI page and Word/Excel code already load on demand.
+- Each page and its charts load when opened; the first download is about 99 KB (compressed).

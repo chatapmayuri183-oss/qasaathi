@@ -9,7 +9,7 @@ export default function ApiDocs() {
   // The spec is plain OpenAPI JSON (not wrapped in { success, data }), so it is fetched directly.
   const [spec, setSpec] = useState({ data: null, error: null });
   const load = () => fetch('/api/docs/openapi.json').then((r) => r.json()).then((data) => setSpec({ data, error: null }))
-    .catch(() => setSpec({ data: null, error: 'Could not load the API description. Is the backend running?' }));
+    .catch(() => setSpec({ data: null, error: 'Could not load the API description. Please try again in a minute.' }));
   useEffect(() => { load(); }, []);
   const [filter, setFilter] = useState('');
   return (

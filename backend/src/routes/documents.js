@@ -63,7 +63,7 @@ router.post('/', express.raw({ type: () => true, limit: MAX_BYTES }), async (req
     }
     return created;
   }, { timeout: 60_000 });
-  await logActivity(prisma, req, `Uploaded document "${name}"${error ? ' (could not be read)' : ` (${chunks.length} chunks)`}`);
+  await logActivity(prisma, req, `Uploaded document "${name}"${error ? ' (could not be read)' : ` (${chunks.length} passages)`}`);
   ok(res, doc, error ? 'Uploaded, but the text could not be read' : 'Document ready', 201);
 });
 

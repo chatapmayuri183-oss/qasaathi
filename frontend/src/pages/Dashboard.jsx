@@ -86,8 +86,8 @@ function PassRate({ statuses }) {
       </svg>
       <div>
         <p className="kpi !text-white">{executed ? `${rate}%` : 'No runs'}</p>
-        <p className="text-[13px] font-medium text-white">Pass rate</p>
-        <p className="text-[13px] text-white/85">{executed} executed so far</p>
+        <p className="text-sm font-medium text-white">Pass rate of tests run</p>
+        <p className="text-sm text-white/85">{executed ? `${statuses.PASSED || 0} of ${executed} passed. ${statuses.NOT_RUN || 0} not run yet.` : 'Run a test to see it.'}</p>
       </div>
     </div>
   );
@@ -103,7 +103,7 @@ export default function Dashboard() {
         <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
           <div className="max-w-md">
             <h1 className="page-title !text-[28px] !leading-9 !text-white">Dashboard</h1>
-            <p className="mt-1 text-[15px] text-white/90">Welcome back, {user.name.split(' ')[0]}! Here’s your testing overview.</p>
+            <p className="mt-1 text-base text-white/90">Welcome back, {user.name.split(' ')[0]}! Here’s your testing overview.</p>
             {!readOnly && <Link to="/projects" state={{ create: true }} className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]"><Plus size={16} />New project</Link>}
           </div>
           {state.data && <PassRate statuses={state.data.statuses} />}
@@ -115,7 +115,7 @@ export default function Dashboard() {
             {STATS.map(([name, key, icon, color]) => (
               <div className="card !p-4" key={name} data-testid={`stat-${name}`}>
                 <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium text-2">{name}</p><IconChip icon={icon} color={color} size={36} /></div>
-                <p className="kpi mt-1.5 !text-[30px]">{d.totals[key]}</p>
+                <p className="kpi mt-1.5 !text-[28px]">{d.totals[key]}</p>
               </div>
             ))}
           </div>
@@ -139,7 +139,7 @@ export default function Dashboard() {
               ) : (
                 <ul className="max-h-80 space-y-3 overflow-y-auto pr-1 text-sm">{d.activities.map((a) => (
                   <li key={a.id} className="flex gap-3">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold" style={{ background: 'var(--brand-soft)', color: 'var(--nav-active-text)' }}>{a.user.name[0]}</span>
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold" style={{ background: 'var(--brand-soft)', color: 'var(--nav-active-text)' }}>{a.user.name[0]}</span>
                     <span className="min-w-0"><b className="font-medium">{a.user.name}</b> <span className="text-2">· {a.project.key}</span><span className="block">{a.message}</span>
                       <span className="block text-xs text-2">{new Date(a.createdAt).toLocaleString()}</span></span>
                   </li>
@@ -153,7 +153,7 @@ export default function Dashboard() {
                   <Link key={to} to={to} state={linkState} className="tile card-hover flex flex-col !p-4">
                     <IconChip icon={Icon} color={color} />
                     <p className="mt-3 text-sm font-semibold text-[color:var(--heading)]">{title}</p>
-                    <p className="text-[13px] text-2">{hint}</p>
+                    <p className="text-sm text-2">{hint}</p>
                   </Link>
                 ))}
               </div>
@@ -161,7 +161,7 @@ export default function Dashboard() {
           </div>
 
           <section className="card !p-0">
-            <div className="flex items-center justify-between px-5 pb-3 pt-5"><h2 className="flex items-center gap-2 text-[15px] font-semibold"><FolderKanban size={18} className="text-brand" />Project-wise testing</h2>
+            <div className="flex items-center justify-between px-5 pb-3 pt-5"><h2 className="flex items-center gap-2 text-base font-semibold"><FolderKanban size={18} className="text-brand" />Results by project</h2>
               <Link to="/projects" className="text-xs font-medium text-brand hover:underline">All projects</Link></div>
             {d.projects.length === 0 ? <p className="px-5 pb-5 text-sm text-2">No projects yet.</p> : (
               <div className="overflow-x-auto">

@@ -213,7 +213,7 @@ flowchart TD
     end
     DOC -->|Extract requirements| RQ
     DOC -->|Ask| AI
-    RQ -->|AI tests| AI
+    RQ -->|Write tests with AI| AI
     AI -->|Save selected| TC
     TC -->|Run → Failed → Report bug| BG
     RQ -->|Link tests| TC
@@ -235,7 +235,7 @@ Create (key becomes the ID prefix: `SHOP-TC-001`, `SHOP-BUG-001`, `SHOP-REQ-001`
 
 ### 6.5 Requirements — `/requirements`
 Coverage cards (total, covered, uncovered, coverage %, passing %). **Requirements** tab: search/filter, **Link tests**,
-**AI tests** (opens the assistant pre-filled; saved cases link back), edit, delete, CSV import.
+The "⋯" menu has **Write tests with AI** (opens the assistant pre-filled; saved cases link back), edit and delete. CSV import.
 **Traceability matrix** tab: each requirement, its test cases with latest result, and coverage
 (Uncovered, Not run, In progress, Passing, Failing, Blocked). **Export matrix CSV**.
 Typing a requirement ID (e.g. `DEMO-REQ-001`) in a test case links it automatically.
@@ -277,9 +277,9 @@ Document answers show **Sources** with document, page and passage. Under each an
 code blocks have their own copy button. Shows provider, model and tokens.
 
 ### 6.12 Documents — `/documents`
-Upload PDF, Word, text or Markdown (drag and drop). Each document shows status, pages and chunks. **View** (chunks),
-**Ask** (assistant limited to that document), **Requirements** (AI extraction → review → add to Requirements),
-**Download**, **Delete**. **Search inside documents** shows exactly which passages the assistant would use, with scores:
+Upload PDF, Word, text or Markdown (drag and drop). Each document shows status, pages and passages (the short parts it is split into). **View** (passages),
+and in the "⋯" menu: **Ask about it** (assistant limited to that document), **Find requirements** (AI extraction → review → add to Requirements),
+**Download**, **Delete**. **Search inside documents** shows exactly which passages the assistant would use:
 useful for testing retrieval quality.
 
 ### 6.13 Test Data Generator — `/test-data`
@@ -329,7 +329,7 @@ flowchart LR
 | 1 | Login | Log in as `qa@testpilot.local` | Auth |
 | 2 | Documents | Upload a requirements document (PDF/Word/MD) | Text extraction, chunking |
 | 3 | Documents → Requirements | Extract, review, add | AI + human review |
-| 4 | Requirements → AI tests | Generate cases for one requirement, untick, save | AI test design, traceability |
+| 4 | Requirements → ⋯ → Write tests with AI | Generate cases for one requirement, untick, save | AI test design, traceability |
 | 5 | Test Cases → Run | Fail one step with an actual result | Manual execution |
 | 6 | → Report bug | Attach a screenshot (Ctrl+V) | Defect reporting |
 | 7 | Bugs | Assign → … → Closed | Lifecycle, notifications |
@@ -471,7 +471,7 @@ testpilot-ai/
 │       ├── lib/                 api.js, exporters.js (Word, Excel, CSV, text, clipboard)
 │       ├── components/          ui.jsx, FlightArt.jsx
 │       └── pages/               19 pages
-├── e2e/                         16 Playwright spec files
+├── e2e/                         19 test files
 └── docs/                        HOW_IT_WORKS.md, DESIGN_SYSTEM.md, DEPLOYMENT.md, screenshots/
 ```
 
@@ -503,7 +503,7 @@ testpilot-ai/
 | Level | Tool | Files | Tests | Result |
 |---|---|---|---|---|
 | Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (16) | 70 | ✅ all pass |
-| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (15) | 27 | ✅ all pass |
+| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (19) | 49 | ✅ all pass |
 | Real tools inside tests | Playwright worker runs, k6 v2.4 runs, PDF/Word parsing, Excel/Word files opened and checked | | | ✅ |
 | CI | GitHub Actions | `.github/workflows/ci.yml` | all of the above | ready |
 
@@ -612,3 +612,4 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 29 Dec 2026 | New logo, a pilot's helmet with a passed test in the visor: login page, sidebar, phone top bar, loading screen, browser tab and phone home screen icons. One shared component (`Logo.jsx`) replaces two copies of the old tick. 36 e2e tests. |
 | 29 Dec 2026 | Login page simplified: one gradient over the whole page instead of two panels, no illustration, larger headline, shorter form titles. Password reset uses the same background. |
 | 29 Dec 2026 | Duplicates removed: one link each for Documentation and Settings, one theme switch, one AI status, one test status chart, one coverage CSV, no breadcrumb. Dashboard quick actions open the form they name. Fixed: page search and notifications were cut off on phones; the AI assistant said the Automation, Performance and Security labs were not built. 43 e2e tests, including one that fails if a page gets a second menu link. |
+| 31 Dec 2026 | Design review points built: calmer tables with a "⋯" menu, one Filters button and cards on phones, red only for problems, navy and mint as signature colours, a quieter sidebar, plain words instead of developer terms, three text sizes, and a login form that works while the free server is starting. Pages now load when they are opened, so the first download fell from 303 KB to about 99 KB. 70 integration and 49 e2e tests passing. |

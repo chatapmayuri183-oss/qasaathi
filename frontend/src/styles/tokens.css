@@ -24,17 +24,18 @@
   --shadow-sm: 0 1px 2px rgb(56 44 130 / .05), 0 2px 8px -4px rgb(56 44 130 / .08);
   --shadow-md: 0 2px 4px rgb(56 44 130 / .05), 0 10px 24px -10px rgb(56 44 130 / .20);
   --shadow-lg: 0 4px 10px -4px rgb(40 30 100 / .12), 0 24px 56px -12px rgb(40 30 100 / .28);
-  /* Hero panel (dashboard and login). Same navy, indigo and violet in both themes. */
-  --hero-1: #171A42;      --hero-2: #35309A;      --hero-3: #6A50D8;     --hero-line: #B9B0FF;
-  --login-1: #F3F0FE; --login-2: #C3CBFA; --login-3: #BEB1F7; --login-4: #F3C9DF;
-  --chip-ink: #FFFFFF; /* icon on a filled chip */
+  /* Hero panel (dashboard and login). The same navy in both themes. */
+  --hero-1: #10143A;      --hero-2: #1E2A63;      --hero-3: #34508C;     --hero-line: #7BE8B5;
+  /* Signature pair: navy with the mint of the logo's tick. Page title chips, active menu marker, highlights on navy. */
+  --navy: #1B2352;        --mint: #7BE8B5;        --mint-line: #2FA97C;
+  --login-1: #F3F0FE; --login-2: #C0CDF2; --login-3: #C3BAF4; --login-4: #BDEBD8;
   --slate-400: #62668A;   --slate-500: #585C7D;
   /* Status text (always beside a word). */
   --st-passed: #1B7A55; --st-failed: #BE3A54; --st-blocked: #8F5D0E; --st-skipped: #6A5BB8; --st-notrun: #5D6788; --st-progress: #2F66D0;
   /* Status fills for bars, dots and badges: light green for pass, light red for fail. */
   --st-passed-fill: #5CC79B; --st-failed-fill: #F0869A; --st-blocked-fill: #EDB55A; --st-skipped-fill: #A396EA; --st-notrun-fill: #C3C8DA; --st-progress-fill: #7DA4F0;
   /* Module identity: one hue per module, used for its icon, title chip and page glow. */
-  --m-dashboard: #5B50D6; --m-projects: #4F56DB; --m-requirements: #7A52CC; --m-testcases: #2F66D0; --m-bugs: #BE3A54;
+  --m-dashboard: #5B50D6; --m-projects: #4F56DB; --m-requirements: #7A52CC; --m-testcases: #2F66D0; --m-bugs: #9A4E12;
   --m-api: #1B69AE; --m-automation: #8246D9; --m-performance: #4B5FC4; --m-ai: #9333C8; --m-documents: #5A6688;
   --m-testdata: #186D8A; --m-security: #B3366F; --m-reports: #4756C9; --m-admin: #5A6688;
   /* Charts: series colours in fixed order, checked for colour-blind separation. */
@@ -54,13 +55,13 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / .28);
   --shadow-md: 0 2px 4px rgb(0 0 0 / .25), 0 12px 28px -10px rgb(0 0 0 / .55);
   --shadow-lg: 0 4px 12px -4px rgb(0 0 0 / .45), 0 28px 60px -12px rgb(0 0 0 / .7);
-  --hero-1: #141838;      --hero-2: #2C2884;      --hero-3: #5A43BF;
-  --login-1: #0D1228; --login-2: #1F3A78; --login-3: #4A37A6; --login-4: #4B2560;
-  --chip-ink: #10142C;
+  --hero-1: #121736;      --hero-2: #1D2A60;      --hero-3: #2F4A82;
+  --navy: #232D63;        --mint: #7BE8B5;        --mint-line: #7BE8B5;
+  --login-1: #0D1228; --login-2: #1F3A78; --login-3: #4A37A6; --login-4: #12504A;
   --slate-400: #96A0C2;   --slate-500: #A9B2D0;
   --st-passed: #62D6A5; --st-failed: #F98A9D; --st-blocked: #EFBE6C; --st-skipped: #B3A6F5; --st-notrun: #A3AECB; --st-progress: #86ADFA;
   --st-passed-fill: #46C08F; --st-failed-fill: #EC7389; --st-blocked-fill: #DFA649; --st-skipped-fill: #8F80E8; --st-notrun-fill: #59658E; --st-progress-fill: #6695F0;
-  --m-dashboard: #A49CFF; --m-projects: #97A0FF; --m-requirements: #BBA4FA; --m-testcases: #86ADFA; --m-bugs: #F58CA0;
+  --m-dashboard: #A49CFF; --m-projects: #97A0FF; --m-requirements: #BBA4FA; --m-testcases: #86ADFA; --m-bugs: #F0AE72;
   --m-api: #74B9F5; --m-automation: #C39BF9; --m-performance: #9FB0FA; --m-ai: #D59BF5; --m-documents: #A9B2D0;
   --m-testdata: #6FC8E8; --m-security: #F28FC2; --m-reports: #9AA6FA; --m-admin: #A9B2D0;
   --chart-grid: #222B4E; --chart-text: #A9B2D0; --chart-1: #8E84FF; --chart-2: #2FA97C; --chart-3: #BF8526; --chart-4: #E4617A; --chart-5: #4A93DE;

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ListRestart, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import ExecuteCase from '../components/ExecuteCase.jsx';
 import { api, label } from '../lib/api.js';
 import { useOpenOnArrival } from '../lib/arrival.js';
 import { useFilters } from '../lib/filters.js';
-import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
+import { Async, Badge, Field, FilterBar, Modal, RowMenu, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const STATUSES = ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'];
 const FILL = { PASSED: 'var(--st-passed-fill)', FAILED: 'var(--st-failed-fill)', BLOCKED: 'var(--st-blocked-fill)', SKIPPED: 'var(--st-skipped-fill)' };
@@ -234,34 +235,35 @@ function RunPage({ code }) {
               <p className="flex flex-wrap items-center gap-2 text-sm text-2"><Badge value={run.state} />{[run.code, run.release && `release ${run.release.name}`, run.build && `build ${run.build}`, run.environment, `started by ${run.createdBy.name} on ${day(run.createdAt)}`].filter(Boolean).join(' · ')}</p></div>
             {open && run.counts.NOT_RUN > 0 && <button className="btn-primary" onClick={start}>{run.counts.NOT_RUN === run.items.length ? 'Start testing' : 'Continue testing'}</button>}
             <button className="btn" onClick={() => setComparing(true)}>Compare</button>
-            {!readOnly && <button className="btn" onClick={again}>New run from this one</button>}
             {!readOnly && (run.state === 'OPEN' ? <button className="btn" onClick={close}>Close run</button> : <button className="btn" onClick={() => act('', { method: 'PATCH', body: { state: 'OPEN' } }, `${run.code} reopened`)}>Reopen run</button>)}
-            {owner && !readOnly && <button className="btn-danger" onClick={remove}>Delete</button>}
+            {!readOnly && <RowMenu label={run.code} items={[
+              { label: 'New run from this one', icon: ListRestart, onClick: again },
+              owner && { label: 'Delete run', icon: Trash2, danger: true, onClick: remove },
+            ]} />}
           </div>
           <section className="card"><RunProgress counts={run.counts} /></section>
-          <div className="grid gap-2 sm:grid-cols-3">
-            <input className="input" placeholder="Search this run" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />
+          <FilterBar active={['status', 'who'].filter((k) => query[k]).length} search={<input className="input" placeholder="Search this run" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
             <select className="input" aria-label="Filter by status" value={query.status} onChange={(e) => set({ status: e.target.value })}><option value="">All results</option>{STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select>
             <select className="input" aria-label="Filter by assignee" value={query.who} onChange={(e) => set({ who: e.target.value })}><option value="">Everyone</option><option value="me">Assigned to me</option><option value="none">Not assigned</option>{members.filter((m) => m.id !== user.id).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
-          </div>
+          </FilterBar>
           {open && picked.length > 0 && (
             <div className="callout flex flex-wrap items-center gap-2 text-sm" role="region" aria-label="Selected tests"><b>{picked.length} selected</b>
               <select className="input !w-auto" aria-label="Assign selected to" value="" onChange={(e) => assign(e.target.value === 'none' ? '' : e.target.value)}><option value="" disabled>Assign to…</option><option value="none">Nobody</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
               <button className="btn btn-sm ml-auto" onClick={() => setPicked([])}>Clear selection</button></div>
           )}
           {visible.length === 0 ? <div className="card text-center text-sm text-2">No tests match.</div> : (
-            <div className="card overflow-x-auto !p-0"><table className="w-full">
+            <div className="card overflow-x-auto !p-0"><table className="stack w-full">
               <thead><tr>{open && <th className="th w-8"><input type="checkbox" aria-label="Select all shown" checked={allPicked} onChange={() => setPicked(allPicked ? [] : visible.map((i) => i.id))} /></th>}{['ID', 'Title', 'Priority', 'Assigned to', 'Result', 'Open bugs', ''].map((h) => <th key={h || 'actions'} className="th">{h || <span className="sr-only">Actions</span>}</th>)}</tr></thead>
               <tbody>{visible.map((i) => (
                 <tr key={i.id}>
                   {open && <td className="td"><input type="checkbox" aria-label={`Select ${i.code}`} checked={picked.includes(i.id)} onChange={() => setPicked(picked.includes(i.id) ? picked.filter((p) => p !== i.id) : [...picked, i.id])} /></td>}
                   <td className="td whitespace-nowrap font-mono text-xs">{i.code}</td>
-                  <td className="td">{i.title}{i.missing ? <span className="block text-xs text-2">This test case was deleted</span> : i.module && <span className="block text-xs text-2">{i.module}</span>}</td>
+                  <td className="td main">{i.title}{i.missing ? <span className="block text-xs text-2">This test case was deleted</span> : i.module && <span className="block text-xs text-2">{i.module}</span>}</td>
                   <td className="td">{i.priority && <Badge value={i.priority} />}</td>
-                  <td className="td">{i.assignee?.name || '—'}</td>
+                  <td className="td" data-label="Assigned to">{i.assignee?.name || '—'}</td>
                   <td className="td"><Badge value={i.status} /></td>
-                  <td className="td">{i.openBugs.map((b) => <Link key={b.id} className="link mr-2 whitespace-nowrap text-xs" to={`/bugs/${b.code}`}>{b.code}</Link>)}</td>
-                  <td className="td whitespace-nowrap">{!i.missing && <button className={open ? 'btn-soft btn-sm' : 'btn btn-sm'} onClick={() => setCurrent(i.id)}>{!open ? 'View' : i.status === 'NOT_RUN' ? 'Run' : 'Run again'}</button>}
+                  <td className="td" data-label="Open bugs">{i.openBugs.length === 0 && '—'}{i.openBugs.map((b) => <Link key={b.id} className="link mr-2 whitespace-nowrap text-xs" to={`/bugs/${b.code}`}>{b.code}</Link>)}</td>
+                  <td className="td actions whitespace-nowrap">{!i.missing && <button className={open ? 'btn-soft btn-sm' : 'btn btn-sm'} onClick={() => setCurrent(i.id)}>{!open ? 'View' : i.status === 'NOT_RUN' ? 'Run' : 'Run again'}</button>}
                     {open && i.status === 'NOT_RUN' && <button className="btn-ghost btn-sm ml-1" aria-label={`Remove ${i.code} from this run`} title="Remove from this run" onClick={() => act(`/items/${i.id}`, { method: 'DELETE' }, `${i.code} removed from the run`)}>✕</button>}</td>
                 </tr>
               ))}</tbody>

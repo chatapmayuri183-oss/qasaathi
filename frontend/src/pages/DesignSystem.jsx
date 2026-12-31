@@ -15,11 +15,11 @@ const SERIES = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5']
 const Swatch = ({ token, name }) => (
   <div className="tile !p-2">
     <div className="h-14 rounded-lg border border-theme" style={{ background: `var(${token})` }} />
-    <p className="mt-2 px-1 text-[13px] font-medium">{name}</p><p className="px-1 font-mono text-xs text-2">{token}</p>
+    <p className="mt-2 px-1 text-sm font-medium">{name}</p><p className="px-1 font-mono text-xs text-2">{token}</p>
   </div>
 );
 const Section = ({ title, note, children }) => (
-  <section className="card space-y-4"><div><h2 className="text-[17px] font-semibold">{title}</h2>{note && <p className="mt-0.5 max-w-3xl text-sm text-2">{note}</p>}</div>{children}</section>
+  <section className="card space-y-4"><div><h2 className="text-base font-semibold">{title}</h2>{note && <p className="mt-0.5 max-w-3xl text-sm text-2">{note}</p>}</div>{children}</section>
 );
 
 export default function DesignSystem() {
@@ -28,7 +28,7 @@ export default function DesignSystem() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <PageHeader icon={Palette} color="var(--m-dashboard)" title="Flightpath design system" subtitle="Colours, type and components used across TestPilot AI, shown live."><ThemeSwitcher full /></PageHeader>
+      <PageHeader icon={Palette} title="Flightpath design system" subtitle="Colours, type and components used across TestPilot AI, shown live."><ThemeSwitcher full /></PageHeader>
 
       <Section title="Logo" note="A pilot's helmet with a passed test in the visor. Under 48 px the app uses a simpler drawing, so it stays clear.">
         <div className="flex flex-wrap items-center gap-6"><LogoMark size={96} /><LogoMark size={64} /><LogoMark size={32} /><LogoMark size={16} /><Logo large /></div>
@@ -40,6 +40,7 @@ export default function DesignSystem() {
 
       <Section title="Status" note="Light green for pass, light red for fail. The colour always comes with a word, so nobody has to rely on colour alone.">
         <div className="flex flex-wrap gap-2">{STATUSES.map((s) => <Badge key={s} value={s} />)}{['P0', 'P1', 'P2'].map((s) => <Badge key={s} value={s} />)}</div>
+        <p className="text-sm text-2">Priorities are navy and grey. Red is only for something that went wrong: a failed test, a critical bug, an error, or the last step of deleting.</p>
         <div className="grid gap-3 md:grid-cols-3">
           <p className="callout tone-pass">Your password was changed.</p>
           <p className="callout tone-warn">Email is not set up on this server.</p>
@@ -47,19 +48,19 @@ export default function DesignSystem() {
         </div>
       </Section>
 
-      <Section title="Modules" note="Each module owns one hue. It colours the sidebar icon, the title chip and the soft glow behind the page title.">
+      <Section title="Modules" note="Each module owns one hue. It colours the open page's icon in the sidebar and the soft glow behind the page title.">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {NAV_ITEMS.map(({ to, label, icon, color }) => <div key={to} className="tile flex items-center gap-3"><IconChip icon={icon} color={color} /><span className="font-medium">{label}</span></div>)}
         </div>
       </Section>
 
-      <Section title="Type" note="Sora for titles and key figures, Geist for everything people read or fill in, Geist Mono for IDs and code.">
+      <Section title="Type" note="Three sizes for reading: 12 for details, 14 for everything normal, 16 for section titles. Page titles are 24. Sora for titles and key figures, Geist for everything people read or fill in, Geist Mono for IDs and code.">
         <div className="space-y-3">
           <p className="page-title">Page title, Sora 24</p>
-          <p className="font-display text-[17px] font-semibold text-[color:var(--heading)]">Section title, Sora 17</p>
+          <p className="font-display text-base font-semibold text-[color:var(--heading)]">Section title, Sora 16</p>
           <p className="kpi">98.4%</p>
           <p>Body text, Geist 14. The login form accepts a password of exactly eight characters.</p>
-          <p className="label-text">Field label, Geist 13</p>
+          <p className="label-text">Field label, Geist 14</p>
           <p className="font-mono text-xs">DEMO-TC-001, Geist Mono 12</p>
         </div>
       </Section>
@@ -106,7 +107,7 @@ export default function DesignSystem() {
         <div className="flex flex-wrap gap-4">{SERIES.map((t, i) => <span key={t} className="flex items-center gap-2 text-sm"><span className="size-4 rounded" style={{ background: `var(${t})` }} />Series {i + 1}</span>)}</div>
       </Section>
 
-      <section className="hero h-44 rounded-2xl p-6"><FlightBanner className="absolute inset-0 size-full" /><h2 className="relative text-xl font-semibold !text-white">Flightpath hero</h2><p className="relative mt-1 max-w-[14rem] text-sm text-white">Dashboard only. A release, drawn as a flight.</p></section>
+      <section className="hero h-44 rounded-2xl p-6"><FlightBanner className="absolute inset-0 size-full" /><h2 className="relative text-xl font-semibold !text-white">Flightpath hero</h2><p className="relative mt-1 max-w-[14rem] text-sm text-white">A release, drawn as a flight.</p></section>
       {open && <Modal title="Example dialog" onClose={() => setOpen(false)}><CardTitle>Dialogs hold one task</CardTitle><p className="text-sm text-2">Escape, the close button and Cancel all close a dialog without saving.</p></Modal>}
     </>
   );

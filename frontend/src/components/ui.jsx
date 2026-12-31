@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { CircleAlert, CircleCheck, Inbox } from 'lucide-react';
+import { CircleAlert, CircleCheck, Ellipsis, Inbox, SlidersHorizontal } from 'lucide-react';
 import { api, label } from '../lib/api.js';
 import { clearDraft, hasUnsaved, restoreDraft, saveDraft } from '../lib/drafts.js';
 import { navItem } from '../lib/nav.js';
@@ -78,7 +79,7 @@ export function Modal({ title, children, onClose, draft, dirty = false, wide = f
     <dialog ref={ref} onCancel={(e) => { e.preventDefault(); close(); }}
       className={`tp-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] ${wide ? 'max-w-4xl' : 'max-w-2xl'} overflow-y-auto rounded-2xl p-5 sm:p-6`}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-[19px] font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         <button type="button" className="btn-ghost !p-1.5" onClick={close} aria-label="Close">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
@@ -119,6 +120,15 @@ export function Async({ state, empty, isEmpty, children }) {
   if (isEmpty?.(state.data)) return <div className="card !p-0"><EmptyState>{empty}</EmptyState></div>;
   return children(state.data);
 }
+
+/** Shown while the free server starts after a quiet spell. */
+export const WakingNotice = () => (
+  <div role="status" className="callout tone-info">
+    <p className="font-semibold text-[color:var(--heading)]">TestPilot is starting up</p>
+    <p className="text-2">It rests when nobody is using it. This takes up to a minute, and only the first time.</p>
+    <span className="mt-2.5 block h-1 overflow-hidden rounded-full surface-2" aria-hidden="true"><span className="block h-full w-1/3 rounded-full" style={{ background: 'var(--mint-line)', animation: 'tp-wait 1.6s ease-in-out infinite' }} /></span>
+  </div>
+);
 
 /** Red star for mandatory fields. Hidden from screen readers: the input itself says "required". */
 export const RequiredMark = () => <span aria-hidden="true" className="ml-0.5 font-semibold" style={{ color: 'var(--danger)' }}>*</span>;
@@ -167,12 +177,12 @@ export function Field({ name, label: text, as: Tag = 'input', options, ...props 
 export const formData = (event) => { event.preventDefault(); return Object.fromEntries(new FormData(event.currentTarget)); };
 
 // Status tones come from the design tokens, so they match in every theme and on every page.
-const TONE_OF = { PASSED: 'pass', VERIFIED: 'pass', CLOSED: 'pass', ACTIVE: 'pass', DONE: 'pass', COMPLETED: 'pass', COVERED: 'pass',
-  FAILED: 'fail', CRITICAL: 'fail', REOPENED: 'fail', P0: 'fail', ERROR: 'fail',
-  BLOCKED: 'warn', HIGH: 'warn', P1: 'warn', RETEST: 'warn', WARNING: 'warn',
+const TONE_OF = { PASSED: 'pass', VERIFIED: 'pass', CLOSED: 'pass', ACTIVE: 'pass', DONE: 'pass', COMPLETED: 'pass', COVERED: 'pass', READY: 'pass',
+  FAILED: 'fail', CRITICAL: 'fail', REOPENED: 'fail', ERROR: 'fail', NOT_READABLE: 'fail',
+  BLOCKED: 'warn', HIGH: 'warn', P0: 'navy', RETEST: 'warn', WARNING: 'warn',
   IN_PROGRESS: 'info', RUNNING: 'info', QUEUED: 'info', OPEN: 'info', ASSIGNED: 'info', FIXED: 'info', NEW: 'info', MEDIUM: 'info', SKIPPED: 'skip' };
 export const Badge = ({ value }) => (
-  <span className={`tag tone-${TONE_OF[value] || 'neutral'}`}>
+  <span className={`tag tone-${TONE_OF[value] || 'neutral'} ${value === 'P0' ? '!font-bold' : ''}`}>
     <span className="size-1.5 rounded-full" style={{ background: 'var(--tone-fill)' }} aria-hidden="true" />{/^P\d$/.test(value) ? value : label(value)}
   </span>
 );
@@ -185,7 +195,7 @@ export const IconChip = ({ icon: Icon, color = 'var(--brand)', size = 40 }) => (
 /** Card heading: icon, title and an optional link or note on the right. */
 export const CardTitle = ({ icon: Icon, children, right }) => (
   <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-    <h2 className="flex items-center gap-2.5 text-[15px] font-semibold">{Icon && <Icon size={18} className="text-brand" aria-hidden="true" />}{children}</h2>{right}
+    <h2 className="flex items-center gap-2.5 text-base font-semibold">{Icon && <Icon size={18} className="text-brand" aria-hidden="true" />}{children}</h2>{right}
   </div>
 );
 
@@ -197,20 +207,91 @@ export const EmptyState = ({ icon: Icon = Inbox, children }) => (
   <div className="flex flex-col items-center gap-3 px-4 py-8 text-center text-sm text-2"><IconChip icon={Icon} size={48} color="var(--module, var(--brand))" /><div className="max-w-sm">{children}</div></div>
 );
 
-const TitleChip = ({ icon: Icon, color }) => (
-  <span className="chip-solid size-11" style={{ '--chip-fill': color }} aria-hidden="true"><Icon size={21} /></span>
+const TitleChip = ({ icon: Icon }) => (
+  <span className="chip-solid size-11" aria-hidden="true"><Icon size={21} /></span>
 );
 
 /** Page title with a module colour and an optional subtitle and actions. */
-export const PageHeader = ({ icon: Icon, color = 'var(--brand)', title, subtitle, children }) => (
+export const PageHeader = ({ icon: Icon, title, subtitle, children }) => (
   <div className="flex flex-wrap items-center justify-between gap-3">
     <div className="flex min-w-0 items-center gap-3.5">
-      {Icon && <TitleChip icon={Icon} color={color} />}
+      {Icon && <TitleChip icon={Icon} />}
       <div className="min-w-0"><h1 className="page-title">{title}</h1>{subtitle && <p className="text-sm text-2">{subtitle}</p>}</div>
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
   </div>
 );
+
+/**
+ * The "⋯" menu at the end of a table row, for everything except the row's main action.
+ * items: [{ label, onClick or href, icon, danger, download }]. Empty values are skipped. It opens on top of the page, so a scrolling table never cuts it off.
+ */
+export function RowMenu({ label: name, items }) {
+  const [at, setAt] = useState(null); // position while open
+  const button = useRef(null);
+  const menu = useRef(null);
+  const shown = items.filter(Boolean);
+  const close = (focus = true) => { setAt(null); if (focus) button.current?.focus(); };
+  const toggle = () => {
+    if (at) return close();
+    const r = button.current.getBoundingClientRect();
+    const height = shown.length * 38 + 14;
+    const up = r.bottom + height > window.innerHeight && r.top > height;
+    return setAt({ right: Math.max(8, document.documentElement.clientWidth - r.right), ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }) });
+  };
+  useEffect(() => {
+    if (!at) return undefined;
+    menu.current.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+    const top = button.current.getBoundingClientRect().top;
+    const outside = (e) => { if (!menu.current?.contains(e.target) && !button.current?.contains(e.target)) close(false); };
+    const away = () => close(false);
+    const scrolled = () => { if (!button.current || Math.abs(button.current.getBoundingClientRect().top - top) > 4) close(false); };
+    document.addEventListener('mousedown', outside);
+    window.addEventListener('scroll', scrolled, true);
+    window.addEventListener('resize', away);
+    return () => { document.removeEventListener('mousedown', outside); window.removeEventListener('scroll', scrolled, true); window.removeEventListener('resize', away); };
+  }, [at]);
+  const onKeyDown = (e) => {
+    const all = [...menu.current.querySelectorAll('[role="menuitem"]')];
+    const i = all.indexOf(document.activeElement);
+    const to = { ArrowDown: (i + 1) % all.length, ArrowUp: (i - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); all[to].focus(); }
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    if (e.key === 'Tab') close();
+  };
+  if (!shown.length) return null;
+  return (
+    <>
+      <button ref={button} type="button" className="btn-ghost btn-sm !px-2" onClick={toggle} aria-label={`More actions for ${name}`} title="More actions" aria-haspopup="menu" aria-expanded={!!at}><Ellipsis size={18} /></button>
+      {at && createPortal(
+        <div ref={menu} role="menu" aria-label={`Actions for ${name}`} className="pop fixed z-50 min-w-44 popover" style={at} onKeyDown={onKeyDown}>
+          {shown.map(({ label: text, icon: Icon, onClick, href, danger, download }) => {
+            const props = { role: 'menuitem', className: `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none hover:bg-[var(--nav-hover)] focus:bg-[var(--nav-hover)] ${danger ? 'mt-1 border-t border-theme hover:text-fail focus:text-fail' : ''}` };
+            const body = <>{Icon && <Icon size={16} className="shrink-0" aria-hidden="true" />}{text}</>;
+            return href
+              ? <a key={text} {...props} href={href} download={download} onClick={() => close(false)}>{body}</a>
+              : <button key={text} type="button" {...props} onClick={() => { close(); onClick(); }}>{body}</button>;
+          })}
+        </div>, document.body)}
+    </>
+  );
+}
+
+/**
+ * Search box and filters above a list. On a phone the filters wait behind one button, so the list starts near the top.
+ * search: the search input. active: how many filters are set.
+ */
+export function FilterBar({ search, active = 0, columns = 'sm:grid-cols-3', children }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className={`grid grid-cols-[minmax(0,1fr)_auto] gap-2 ${columns}`}>
+      {search}
+      <button type="button" className="btn sm:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={id}><SlidersHorizontal size={16} />Filters{active > 0 && ` (${active})`}</button>
+      <div id={id} className={`col-span-2 grid gap-2 sm:contents ${open ? '' : 'max-sm:hidden'}`}>{children}</div>
+    </div>
+  );
+}
 
 export const Pager = ({ data, onPage }) => (
   <div className="flex items-center justify-between text-sm text-2">
@@ -228,7 +309,7 @@ export function ModuleTitle({ children, className = '' }) {
   const item = navItem(useLocation().pathname);
   return (
     <h1 className={`page-title flex min-w-0 items-center gap-3.5 ${className}`}>
-      {item?.icon && <TitleChip icon={item.icon} color={item.color} />}
+      {item?.icon && <TitleChip icon={item.icon} />}
       <span className="min-w-0">{children}</span>
     </h1>
   );
