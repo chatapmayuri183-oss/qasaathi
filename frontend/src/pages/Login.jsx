@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { Logo } from '../components/Logo.jsx';
-import { Field, formData } from '../components/ui.jsx';
+import { Field, WakingNotice, formData } from '../components/ui.jsx';
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, waking = false, session }) {
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -17,6 +17,7 @@ export default function Login({ onLogin }) {
     const body = formData(e);
     setBusy(true); setError('');
     try {
+      if (waking) { const user = await session.current; if (user) return; } // sent as soon as the server is up
       if (mode === 'forgot') {
         await api('/auth/forgot-password', { method: 'POST', body: { email: body.email } });
         setSent('If that email is registered, we sent a link to reset the password. It works for 1 hour. No email? Ask an admin for a reset link.');
@@ -41,6 +42,7 @@ export default function Login({ onLogin }) {
         <form onSubmit={submit} className="w-full max-w-[24rem] space-y-4">
           <p className="font-display text-base font-semibold text-[color:var(--heading)] lg:hidden">See what’s tested, and what isn’t.</p>
           <div className="pb-1"><h1 className="!text-[28px] !leading-9">{title}</h1>{sub && <p className="mt-1 text-sm text-2">{sub}</p>}</div>
+          {waking && <WakingNotice />}
           {mode === 'register' && <Field name="name" label="Name" required minLength={2} autoComplete="name" />}
           <Field name="email" label="Email" type="email" required autoComplete="email" />
           {mode !== 'forgot' && <Field name="password" label="Password" type="password" required minLength={mode === 'register' ? 8 : 1}
@@ -48,7 +50,7 @@ export default function Login({ onLogin }) {
           {mode === 'register' && <p className="-mt-2 text-xs">At least 8 characters, with letters and numbers.</p>}
           {sent && <p role="status" className="callout tone-pass">{sent}</p>}
           {error && <p role="alert" className="callout tone-fail text-fail">{error}</p>}
-          <button className="btn-primary w-full !py-2.5" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'forgot' ? 'Send reset link' : 'Register'}</button>
+          <button className="btn-primary w-full !py-2.5" disabled={busy}>{busy ? (waking ? 'Waiting for TestPilot to start…' : 'Please wait…') : mode === 'login' ? 'Log in' : mode === 'forgot' ? 'Send reset link' : 'Register'}</button>
           {mode === 'login' && <button type="button" className="w-full text-sm text-2 hover:underline" onClick={() => { setMode('forgot'); setError(''); setSent(''); }}>Forgot password?</button>}
           <p className="pt-1 text-center text-sm">
             <button type="button" className="font-medium text-brand hover:underline" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setSent(''); }}>

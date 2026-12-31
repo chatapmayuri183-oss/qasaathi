@@ -2,10 +2,10 @@ import { Suspense, createContext, lazy, useContext, useEffect, useRef, useState 
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, FolderKanban, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, CircleHelp, LogOut, Menu, Monitor, Moon, Search, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { Logo } from './components/Logo.jsx';
-import { api, label, store } from './lib/api.js';
+import { api, findSession, label, store } from './lib/api.js';
 import { NAV_ITEMS, navFor, navItem } from './lib/nav.js';
 import { useTheme } from './lib/theme.js';
-import { useLoad } from './components/ui.jsx';
+import { WakingNotice, useLoad } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 // Every page is loaded when it is opened, so the login page does not wait for code it does not need.
@@ -33,12 +33,22 @@ export const useApp = () => useContext(AppContext);
 
 export default function App() {
   const [user, setUser] = useState(undefined);
-  useEffect(() => { api('/auth/me').then(setUser).catch(() => setUser(null)); }, []);
-  if (user === undefined) return <Splash />;
+  const [slow, setSlow] = useState(false); // the server is still starting
+  const session = useRef(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    session.current ||= findSession();
+    session.current.then(setUser).catch(() => setUser(null));
+    const timer = setTimeout(() => setSlow(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+  const waking = user === undefined;
+  // On the login page the form appears while the server starts, so people can type instead of watching a loading screen.
+  if (waking && !(slow && pathname === '/login')) return <Splash slow={slow} />;
   if (!user) {
     return (
       <Routes>
-        <Route path="/login" element={<Login onLogin={setUser} />} />
+        <Route path="/login" element={<Login onLogin={setUser} waking={waking} session={session} />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
@@ -47,9 +57,10 @@ export default function App() {
   return <Shell user={user} setUser={setUser} />;
 }
 
-const Splash = () => (
-  <div className="flex min-h-screen items-center justify-center">
-    <div className="flex items-center gap-3 text-sm text-2"><Logo /><span className="animate-pulse">Loading…</span></div>
+const Splash = ({ slow }) => (
+  <div className="flex min-h-screen flex-col items-center justify-center gap-5 px-5">
+    <Logo large />
+    {slow ? <div className="w-full max-w-sm"><WakingNotice /></div> : <span className="animate-pulse text-sm text-2">Loading…</span>}
   </div>
 );
 

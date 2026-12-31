@@ -132,6 +132,7 @@ tbody tr:hover { background: var(--card-hover); }
 @keyframes tp-pop { from { opacity: 0; transform: scale(.97) translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes tp-slide-in { from { transform: translateX(-100%); } to { transform: none; } }
 @keyframes tp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tp-wait { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 @keyframes tp-toast { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
 /* Dialogs */
