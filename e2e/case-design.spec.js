@@ -99,7 +99,7 @@ test('own fields, versions and a review by a second person', async ({ page, brow
 test('an exploratory session: take notes, make a bug from one, finish', async ({ page }) => {
   await start(page);
   await page.goto('/test-runs');
-  await page.getByRole('link', { name: 'Exploratory sessions' }).click();
+  await page.getByRole('link', { name: 'Exploratory Sessions' }).click();
   await page.getByRole('button', { name: 'Start a session' }).click();
   await page.locator('[name=charter]').fill('Break the coupon box');
   await page.getByRole('button', { name: 'Start the timer' }).click();

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { login } from './helpers.js';
 
-const PAGES = ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/sessions', '/schedules', '/activity', '/test-data', '/documents', '/api-testing', '/automation', '/performance', '/security', '/bugs', '/reports', '/ai-assistant', '/settings', '/docs', '/api-docs', '/design-system'];
+const PAGES = ['/', '/projects', '/projects/DEMO', '/releases', '/requirements', '/test-cases', '/test-runs', '/sessions', '/schedules', '/activity', '/test-data', '/documents', '/api-testing', '/automation', '/performance', '/security', '/bugs', '/reports', '/ai-assistant', '/settings', '/docs', '/api-docs', '/design-system'];
 
 // Regression: the dashboard was wider than the screen at 1024 px (the test case distribution list did not fit).
 for (const width of [375, 768, 1024, 1440]) {

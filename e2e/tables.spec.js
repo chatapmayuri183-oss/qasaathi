@@ -83,21 +83,16 @@ test('text on the main pages uses only the agreed sizes', async ({ page }) => {
   }
 });
 
-test('new pages: the menu shows where you are, tabs sit under the title, and every page works in the dark theme', async ({ page }) => {
+test('new pages: the menu shows where you are, and every page works in the dark theme', async ({ page }) => {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error' && !/40[134]/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await login(page);
-  for (const [path, item] of [['/sessions', 'Test Runs'], ['/schedules', 'Test Runs'], ['/activity', 'Projects'], ['/test-cases', 'Test Cases']]) {
+  for (const [path, item] of [['/sessions', 'Exploratory Sessions'], ['/schedules', 'Schedules'], ['/releases', 'Releases'], ['/projects', 'Projects'], ['/activity', /Current project/], ['/test-cases', 'Test Cases']]) {
     await page.goto(path);
     await expect(page.locator('main h1').first()).toBeVisible();
     await expect(page.locator('aside a[aria-current="page"]')).toHaveText(item);
   }
-  await page.goto('/schedules');
-  const add = page.getByRole('button', { name: 'New schedule' });
-  const tabs = page.getByRole('navigation', { name: 'Kinds of testing' });
-  expect((await box(tabs)).y).toBeGreaterThan((await box(add)).y + 20);
-  expect((await box(add)).x).toBeGreaterThan((await box(tabs)).x + 300);
 
   // Regression: two parts of this form had the same key, so React could mix them up when the project changed.
   await page.goto('/test-cases');

@@ -26,7 +26,7 @@ export default function ReleasePage() {
   return (
     <Async state={state}>{(r) => (
       <>
-        <Link className="link mb-1.5 inline-block text-sm" to="/test-runs">← All test runs</Link>
+        <Link className="link mb-1.5 inline-block text-sm" to="/releases">← All releases</Link>
         <div className="flex flex-wrap items-start gap-2">
           <div className="mr-auto min-w-0"><h1 className="page-title break-words">Release {r.release.name}</h1>
             <p className="flex flex-wrap items-center gap-2 text-sm text-2"><Badge value={r.release.status} />{r.release.targetDate && `planned for ${dateOnly(r.release.targetDate)}`}</p></div>

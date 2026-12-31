@@ -33,6 +33,7 @@ export default function Requirements() {
   const list = useLoad(`${base}?${search}`);
   const rtm = useLoad(`${base}/rtm`);
   const [editing, setEditing] = useState(null);
+  useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "Add" on the project page
   const [linking, setLinking] = useState(null);
   const reload = () => { list.reload(); rtm.reload(); };
 

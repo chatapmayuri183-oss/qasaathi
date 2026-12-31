@@ -87,6 +87,7 @@ export default function AiAssistant() {
   const current = MODES.find((m) => m.id === mode);
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, pending]);
+  useEffect(() => { if (location.state?.open) open(location.state.open); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- a conversation chosen on the project page
   useEffect(() => { if (location.state) navigate('.', { replace: true, state: null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = async (id) => {

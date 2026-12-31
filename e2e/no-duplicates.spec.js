@@ -3,10 +3,11 @@ import { login } from './helpers.js';
 
 // The page links that are always on screen: sidebar, top bar and account menu. The logo is left out: it links home on every site.
 const shellLinks = (page) => page.locator('aside a, header a, [role="menu"][aria-label="Account"] a')
-  .evaluateAll((all) => all.filter((a) => a.checkVisibility() && a.getAttribute('aria-label') !== 'Plimsure home').map((a) => a.getAttribute('href')));
+  .evaluateAll((all) => all.filter((a) => a.checkVisibility() && a.getAttribute('aria-label') !== 'Plimsure home')
+    .map((a) => a.getAttribute('href').replace(/^\/projects\/.+/, '/projects/CURRENT')));
 
 const ADMIN_PAGES = ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/test-data', '/documents', '/api-testing', '/automation', '/performance', '/security',
-  '/bugs', '/reports', '/ai-assistant', '/users', '/api-docs', '/docs', '/settings'].sort();
+  '/sessions', '/schedules', '/releases', '/projects/CURRENT', '/bugs', '/reports', '/ai-assistant', '/users', '/api-docs', '/docs', '/settings'].sort();
 
 // Regression: Documentation was in the sidebar, the top bar and the account menu; Settings was in two places.
 test('every page has exactly one link in the menus, on desktop and phone', async ({ page }) => {
@@ -21,7 +22,7 @@ test('every page has exactly one link in the menus, on desktop and phone', async
   const outside = await shellLinks(page);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Open menu' }).click();
-  const drawer = await page.getByRole('dialog', { name: 'Main navigation' }).locator('nav a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+  const drawer = await page.getByRole('dialog', { name: 'Main navigation' }).locator('nav a').evaluateAll((all) => all.map((a) => a.getAttribute('href').replace(/^\/projects\/.+/, '/projects/CURRENT')));
   expect([...outside, ...drawer].sort()).toEqual(ADMIN_PAGES);
 });
 

@@ -1,7 +1,7 @@
 // One list of pages. Each page has ONE permanent way in: the sidebar (NAV_GROUPS) or the top bar (TOP_BAR_PAGES).
 import {
   LayoutDashboard, FolderKanban, ClipboardList, ClipboardCheck, Bug, Webhook, Bot, Gauge, Sparkles, FileText,
-  Database, ListChecks, ShieldCheck, ChartColumn, Users, BookOpen, FileCode2, Settings,
+  Database, ListChecks, Rocket, Compass, CalendarClock, ShieldCheck, ChartColumn, Users, BookOpen, FileCode2, Settings,
 } from 'lucide-react';
 
 export const NAV_GROUPS = [
@@ -17,6 +17,8 @@ export const NAV_GROUPS = [
   ] },
   { title: 'Execute', items: [
     { to: '/test-runs', label: 'Test Runs', icon: ListChecks, color: 'var(--m-testcases)' },
+    { to: '/sessions', label: 'Exploratory Sessions', icon: Compass, color: 'var(--m-testcases)' },
+    { to: '/schedules', label: 'Schedules', icon: CalendarClock, color: 'var(--m-testcases)' },
     { to: '/api-testing', label: 'API Testing', icon: Webhook, color: 'var(--m-api)' },
     { to: '/automation', label: 'Automation Lab', icon: Bot, color: 'var(--m-automation)' },
     { to: '/performance', label: 'Performance Testing', icon: Gauge, color: 'var(--m-performance)' },
@@ -24,6 +26,7 @@ export const NAV_GROUPS = [
   ] },
   { title: 'Track & report', items: [
     { to: '/bugs', label: 'Bug Management', icon: Bug, color: 'var(--m-bugs)' },
+    { to: '/releases', label: 'Releases', icon: Rocket, color: 'var(--m-reports)' },
     { to: '/reports', label: 'Reports & Analytics', icon: ChartColumn, color: 'var(--m-reports)' },
   ] },
   { title: 'AI', items: [
@@ -47,4 +50,4 @@ export const navFor = (role) => NAV_GROUPS
 
 export const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...TOP_BAR_PAGES];
 /** The page a path belongs to: /bugs/SHOP-BUG-001 belongs to /bugs. */
-export const navItem = (path) => { const first = `/${path.split('/')[1]}`; return NAV_ITEMS.find((i) => i.to === (['/releases', '/sessions', '/schedules'].includes(first) ? '/test-runs' : first === '/activity' ? '/projects' : first)); };
+export const navItem = (path) => { const first = `/${path.split('/')[1]}`; return NAV_ITEMS.find((i) => i.to === (first === '/activity' ? '/projects' : first)); };

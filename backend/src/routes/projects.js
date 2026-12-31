@@ -10,6 +10,7 @@ import { invite, ROLE_TEXT } from './invites.js';
 import { HttpError, ok, paging, parse } from '../utils/http.js';
 import { audit } from '../utils/audit.js';
 import { createSample } from '../utils/sample.js';
+import { CLOSED_BUG } from '../utils/results.js';
 import { withSubfolders } from '../utils/suites.js';
 
 const router = Router();
@@ -32,9 +33,18 @@ router.get('/', async (req, res) => {
   const where = req.user.role === 'ADMIN' ? {} : { members: { some: { userId: req.user.id } } };
   const list = await prisma.project.findMany({
     where, orderBy: { createdAt: 'desc' },
-    include: { members: { where: { userId: req.user.id } }, _count: { select: { testCases: { where: { archivedAt: null } }, bugs: { where: { archivedAt: null } }, members: true } } },
+    include: { members: { where: { userId: req.user.id } }, _count: { select: { testCases: { where: { archivedAt: null } }, bugs: { where: { archivedAt: null } }, members: true, requirements: true, documents: true } } },
   });
-  ok(res, list.map(({ members, ...p }) => ({ ...p, myRole: projectRole(req.user, p, members[0]) })));
+  // The latest results and the open bugs, for the project cards.
+  const inList = { projectId: { in: list.map((p) => p.id) }, archivedAt: null };
+  const [results, open] = await Promise.all([
+    prisma.testCase.groupBy({ by: ['projectId', 'status'], where: inList, _count: true }),
+    prisma.bug.groupBy({ by: ['projectId'], where: { ...inList, status: { notIn: CLOSED_BUG } }, _count: true }),
+  ]);
+  ok(res, list.map(({ members, ...p }) => ({
+    ...p, myRole: projectRole(req.user, p, members[0]), openBugs: open.find((b) => b.projectId === p.id)?._count || 0,
+    statuses: Object.fromEntries(results.filter((r) => r.projectId === p.id).map((r) => [r.status, r._count])),
+  })));
 });
 
 router.post('/', async (req, res) => {

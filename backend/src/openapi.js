@@ -46,6 +46,7 @@ const ENDPOINTS = [
   ['get', P, 'Projects', 'Project with members and suites'],
   ['patch', P, 'Projects', 'Edit a project (creator or admin)', { status: 'ON_HOLD' }],
   ['delete', P, 'Projects', 'Delete a project (creator or admin)'],
+  ['get', `${P}/overview`, 'Projects', 'Everything in the project: numbers and the newest of each kind'],
   ['get', `${P}/activity`, 'Projects', 'Who did what and when (search, userId, from, to, page; format=csv)'],
   ['post', `${P}/members`, 'Projects', 'Add a member by email, or invite someone without an account', { email: 'viewer@testpilot.local', role: 'VIEWER' }],
   ['patch', `${P}/members/{userId}`, 'Projects', 'Change a member\'s role in the project (lead)', { role: 'DEVELOPER' }],

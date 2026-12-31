@@ -5,6 +5,7 @@ import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, ClipboardCheck,
 import { useApp } from '../App.jsx';
 import { WaterlineBanner } from '../components/WaterlineArt.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
+import { ProjectGrid } from '../components/ProjectCard.jsx';
 import { FirstSteps, MyWork, ReleaseProgress } from '../components/MyWork.jsx';
 import { Async, CardTitle, EmptyState, IconChip, useLoad } from '../components/ui.jsx';
 import { label, dateTime, plainText } from '../lib/api.js';
@@ -113,6 +114,7 @@ export default function Dashboard() {
           {state.data && <PassRate statuses={state.data.statuses} />}
         </div>
       </section>
+      <ErrorBoundary part="Your projects"><ProjectGrid /></ErrorBoundary>
       <ErrorBoundary part="First steps"><FirstSteps /></ErrorBoundary>
       <ErrorBoundary part="My work"><MyWork /></ErrorBoundary>
       {projects.data?.length > 1 && (
@@ -171,22 +173,6 @@ export default function Dashboard() {
             </section>
           </div>
 
-          <section className="card !p-0">
-            <div className="flex items-center justify-between px-5 pb-3 pt-5"><h2 className="flex items-center gap-2 text-base font-semibold"><FolderKanban size={18} className="text-brand" />Results by project</h2>
-              <Link to="/projects" className="text-xs font-medium text-brand hover:underline">All projects</Link></div>
-            {d.projects.length === 0 ? <p className="px-5 pb-5 text-sm text-2">No projects yet.</p> : (
-              <div className="overflow-x-auto">
-                <table className="w-full"><thead><tr>{['Project', 'Total', 'Passed', 'Failed'].map((h) => <th className="th" key={h}>{h}</th>)}</tr></thead>
-                  <tbody>{d.projects.map((p) => (
-                    <tr key={p.id}><td className="td font-medium">{p.name}</td>
-                      <td className="td tabular-nums">{Object.values(p.statuses).reduce((a, b) => a + b, 0)}</td>
-                      <td className="td tabular-nums" style={{ color: 'var(--st-passed)' }}>{p.statuses.PASSED || 0}</td>
-                      <td className="td tabular-nums" style={{ color: 'var(--st-failed)' }}>{p.statuses.FAILED || 0}</td></tr>
-                  ))}</tbody></table>
-              </div>
-            )}
-            <p className="border-t border-theme px-5 py-3 text-sm text-2">API test runs: <b style={{ color: 'var(--st-passed)' }}>{d.api.passed} passed</b>, <b style={{ color: 'var(--st-failed)' }}>{d.api.failed} failed</b></p>
-          </section>
         </div>
       )}</Async>
     </>

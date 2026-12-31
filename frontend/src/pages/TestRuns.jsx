@@ -13,16 +13,7 @@ import { Async, Badge, Field, FilterBar, Modal, RowMenu, formData, useLoad, useU
 
 const STATUSES = ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'];
 const TYPES = ['FUNCTIONAL', 'POSITIVE', 'NEGATIVE', 'BOUNDARY', 'EDGE', 'REGRESSION', 'SMOKE', 'SANITY', 'UI'];
-const RELEASE_STATUSES = ['PLANNED', 'TESTING', 'RELEASED', 'CANCELLED'];
 const day = (v) => (v ? dateOnly(v) : '');
-
-/** Test runs follow written test cases; exploratory sessions do not. Both are kinds of testing, so they share one page. */
-export const RunTabs = ({ on, children }) => (
-  <div className="flex flex-wrap items-center gap-2">
-    <ModuleTitle className="mr-auto">Test Runs</ModuleTitle>{children}
-    <div className="order-2 basis-full"><nav className="seg-group max-w-full overflow-x-auto" aria-label="Kinds of testing">{[['runs', '/test-runs', 'Test runs'], ['sessions', '/sessions', 'Exploratory sessions'], ['schedules', '/schedules', 'Schedules']].map(([id, to, text]) => <Link key={id} to={to} aria-current={on === id ? 'page' : undefined} className={on === id ? 'seg-on' : 'seg'}>{text}</Link>)}</nav></div>
-  </div>
-);
 
 export default function TestRuns() {
   const { code } = useParams();
@@ -37,17 +28,16 @@ function RunList() {
   const runs = useLoad(`${base}/runs?${search}`);
   const releases = useLoad(`${base}/releases`);
   const [creating, setCreating] = useState(null);
-  const [managing, setManaging] = useState(false);
   const [importing, setImporting] = useState(false);
   useOpenOnArrival('create', (preset) => { if (!readOnly) setCreating(typeof preset === 'object' ? preset : {}); });
 
   return (
     <>
-      <RunTabs on="runs">
-        <button className="btn" onClick={() => setManaging(true)}>Releases</button>
+      <div className="flex flex-wrap items-center gap-2">
+        <ModuleTitle className="mr-auto">Test Runs</ModuleTitle>
         {!readOnly && <button className="btn" onClick={() => setImporting(true)}>Import automated results</button>}
         {!readOnly && <button className="btn-primary" onClick={() => setCreating({})}>New test run</button>}
-      </RunTabs>
+      </div>
       <p className="max-w-3xl text-sm text-2">A test run is one round of testing for one build or release. Its results stay on their own, so testing version 2 never overwrites the results of version 1.</p>
       {releases.data?.some((r) => r.status === 'TESTING') && (
         <div className="callout tone-info flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"><b>Is it safe to ship?</b>
@@ -74,7 +64,6 @@ function RunList() {
       )}</Async>
       {creating && <NewRun base={base} releases={releases.data || []} preset={creating} onReleases={releases.reload} onClose={() => setCreating(null)} onDone={(run) => navigate(`/test-runs/${run.code}`)} />}
       {importing && <ImportResults releases={releases.data || []} onClose={() => { setImporting(false); runs.reload(); }} onDone={(run) => (run ? navigate(`/test-runs/${run.code}`) : setImporting(false))} />}
-      {managing && <Releases base={base} state={releases} readOnly={readOnly} onClose={() => { setManaging(false); runs.reload(); }} />}
     </>
   );
 }
@@ -153,33 +142,6 @@ function NewRun({ base, releases, preset, onReleases, onClose, onDone }) {
         </fieldset>
         <div className="text-right sm:col-span-2"><button className="btn-primary" disabled={busy || !count}>Start test run</button></div>
       </form>
-    </Modal>
-  );
-}
-
-function Releases({ base, state, readOnly, onClose }) {
-  const { owner, project } = useApp();
-  const { toast, confirm } = useUi();
-  const act = async (path, options, message) => {
-    try { await api(`${base}/releases${path}`, options); await state.reload(); toast(message); return true; } catch (err) { toast(err.message, 'error'); return false; }
-  };
-  const add = async (e) => { const body = formData(e); const form = e.currentTarget; if (await act('', { method: 'POST', body }, 'Release added')) form.reset(); };
-  return (
-    <Modal title="Releases" onClose={onClose}>
-      <div className="space-y-4 text-sm">
-        <Async state={state} isEmpty={(d) => !d.length} empty="No releases yet. A release groups the test runs of one version.">{(list) => (
-          <ul className="space-y-2">{list.map((r) => (
-            <li key={r.id} className="tile flex flex-wrap items-center gap-2"><b className="mr-auto"><Link className="link" to={`/releases/${project.key}/${r.id}`}>{r.name}</Link></b>
-              <span className="text-2">{r._count.runs} run{r._count.runs === 1 ? '' : 's'}{r.targetDate && ` · planned for ${day(r.targetDate)}`}</span>
-              {readOnly ? <Badge value={r.status} /> : <select className="input !w-auto" aria-label={`Status of release ${r.name}`} value={r.status} onChange={(e) => act(`/${r.id}`, { method: 'PATCH', body: { status: e.target.value } }, 'Release saved')}>{RELEASE_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select>}
-              {owner && !readOnly && <button className="btn-danger btn-sm" onClick={async () => (await confirm(`Delete release ${r.name}? Its test runs are kept.`, 'Delete')) && act(`/${r.id}`, { method: 'DELETE' }, 'Release deleted')}>Delete</button>}
-            </li>
-          ))}</ul>
-        )}</Async>
-        {!readOnly && <form onSubmit={add} className="grid items-end gap-3 border-t border-theme pt-4 sm:grid-cols-[1fr_auto_auto]">
-          <Field name="name" label="New release" required maxLength={60} placeholder="for example 2.4" /><Field name="targetDate" label="Planned date" type="date" /><button className="btn-primary">Add release</button>
-        </form>}
-      </div>
     </Modal>
   );
 }

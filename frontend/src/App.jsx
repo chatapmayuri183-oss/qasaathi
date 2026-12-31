@@ -25,6 +25,8 @@ const ApiDocs = lazy(() => import('./pages/ApiDocs.jsx'));
 const Docs = lazy(() => import('./pages/Docs.jsx'));
 const TestCases = lazy(() => import('./pages/TestCases.jsx'));
 const TestRuns = lazy(() => import('./pages/TestRuns.jsx'));
+const ProjectPage = lazy(() => import('./pages/ProjectPage.jsx'));
+const Releases = lazy(() => import('./pages/Releases.jsx'));
 const Sessions = lazy(() => import('./pages/Sessions.jsx'));
 const Schedules = lazy(() => import('./pages/Schedules.jsx'));
 const ActivityLog = lazy(() => import('./pages/ActivityLog.jsx'));
@@ -123,7 +125,7 @@ function Shell({ user, setUser }) {
   const project = linked || projects.data?.find((p) => p.id === selected) || projects.data?.[0] || null;
   const selectProject = (id) => { setSelected(id); store.set('project', id); };
   // Filters and open items belong to one project, so changing it on a page starts from the plain list.
-  const changeProject = (id) => { selectProject(id); navigate(`/${location.pathname.split('/')[1]}`.replace('/releases', '/test-runs'), { replace: true }); };
+  const changeProject = (id) => { selectProject(id); const page = location.pathname.split('/')[1]; navigate(page === 'projects' ? `/projects/${projects.data.find((p) => p.id === id).key}` : `/${page}`, { replace: true }); };
   const logout = async () => { await api('/auth/logout', { method: 'POST' }); clearAllDrafts(); setUser(null); navigate('/login'); };
   const toggleCollapsed = () => setCollapsed((c) => { store.set('sidebar', c ? 'open' : 'collapsed'); return !c; });
 
@@ -146,7 +148,7 @@ function Shell({ user, setUser }) {
         {/* Laptop and desktop: sidebar always visible, can shrink to icons. */}
         <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-theme print:!hidden lg:block ${collapsed ? 'w-[76px]' : 'w-[264px]'} transition-[width] duration-200`}
           style={{ background: 'var(--sidebar)' }} aria-label="Main navigation">
-          <Sidebar user={user} collapsed={collapsed} onToggle={toggleCollapsed} />
+          <Sidebar user={user} project={project} collapsed={collapsed} onToggle={toggleCollapsed} />
         </aside>
 
         {/* Phone and tablet: the sidebar slides over part of the page, with a close arrow. */}
@@ -155,7 +157,7 @@ function Shell({ user, setUser }) {
             <button className="absolute inset-0 h-full w-full cursor-default bg-[rgb(14_14_44/.5)] backdrop-blur-[2px]" style={{ animation: 'tp-fade .15s ease-out' }}
               onClick={() => setDrawer(false)} aria-hidden="true" tabIndex={-1} />
             <aside className="absolute inset-y-0 left-0 border-r border-theme shadow-2xl" style={{ background: 'var(--sidebar)', width: 'min(300px, max(55vw, 264px))', animation: 'tp-slide-in .2s ease-out' }}>
-              <Sidebar user={user} onClose={() => setDrawer(false)} />
+              <Sidebar user={user} project={project} onClose={() => setDrawer(false)} />
             </aside>
           </div>
         )}
@@ -179,6 +181,8 @@ function Shell({ user, setUser }) {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/projects" element={<Projects />} />
+              <Route path="/projects/:key" element={needsProject(<ProjectPage />)} />
+              <Route path="/releases" element={needsProject(<Releases />)} />
               <Route path="/requirements/:code?" element={needsProject(<Requirements />)} />
               <Route path="/reports" element={needsProject(<Reports />)} />
               <Route path="/test-data" element={needsProject(<TestData />)} />
@@ -219,8 +223,10 @@ function BackToPage() {
   return <Navigate to={page} replace />;
 }
 
-function Sidebar({ user, collapsed = false, onToggle, onClose }) {
-  const current = navItem(useLocation().pathname)?.to; // also for pages inside another one, such as a release inside Test Runs
+function Sidebar({ user, project, collapsed = false, onToggle, onClose }) {
+  const { pathname } = useLocation();
+  const onProject = /^\/(projects\/.|activity)/.test(pathname); // the project's own page and its activity log
+  const current = onProject ? null : navItem(pathname)?.to;
   const groups = navFor(user.role);
   return (
     <div className="flex h-full flex-col">
@@ -229,6 +235,14 @@ function Sidebar({ user, collapsed = false, onToggle, onClose }) {
         {onClose && <button className="btn-ghost !px-2" onClick={onClose} aria-label="Close menu" title="Close menu"><ChevronLeft size={20} /></button>}
       </div>
       <nav className="flex-1 space-y-3 overflow-y-auto px-3 pb-3 pt-1">
+        {project && (
+          <Link to={`/projects/${project.key}`} aria-current={onProject ? 'page' : undefined} aria-label={`Current project: ${project.name}`} title={project.name}
+            className={`flex items-center gap-3 rounded-xl border border-theme transition-colors hover:border-[var(--brand)] ${collapsed ? 'justify-center p-1.5' : 'px-3 py-2'}`}
+            style={{ background: onProject ? 'var(--nav-active-bg)' : 'var(--card)', ...(onProject && { boxShadow: 'inset 3px 0 0 var(--mint-line)' }) }}>
+            <span className="grid h-8 min-w-8 shrink-0 place-items-center rounded-lg px-1 text-xs font-semibold" style={{ background: 'var(--brand-soft)', color: 'var(--nav-active-text)' }}>{project.key.slice(0, 4)}</span>
+            {!collapsed && <span className="min-w-0"><span className="block text-xs text-2">Current project</span><span className="block truncate text-sm font-semibold text-[color:var(--heading)]">{project.name}</span></span>}
+          </Link>
+        )}
         {groups.map((g) => (
           <div key={g.title}>
             {collapsed ? <div className="mx-3 mb-2 border-t border-theme first:hidden" /> : <p className="group-label mb-0.5 px-3">{g.title}</p>}
@@ -236,7 +250,7 @@ function Sidebar({ user, collapsed = false, onToggle, onClose }) {
               {g.items.map(({ to, label: text, icon: Icon, color }) => (
                 <li key={to}>
                   <Link to={to} aria-current={current === to ? 'page' : undefined} title={collapsed ? text : undefined} aria-label={collapsed ? text : undefined}
-                    className={`group relative flex items-center gap-3 rounded-lg py-[7px] text-sm font-medium transition-colors hover:bg-[var(--nav-hover)] ${collapsed ? 'justify-center px-2' : 'px-3'}`}
+                    className={`group relative flex items-center gap-3 rounded-lg py-[7px] text-sm lg:py-[5px] font-medium transition-colors hover:bg-[var(--nav-hover)] ${collapsed ? 'justify-center px-2' : 'px-3'}`}
                     style={current === to ? { background: 'var(--nav-active-bg)', color: 'var(--heading)', boxShadow: 'var(--shadow-sm), inset 3px 0 0 var(--mint-line)' } : { color: 'var(--text-2)' }}>
                     <Icon size={18} strokeWidth={current === to ? 2.2 : 1.9} className="shrink-0" style={current === to ? { color } : undefined} />
                     {!collapsed && <span className="truncate group-hover:text-[color:var(--text)]">{text}</span>}

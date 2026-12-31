@@ -6,8 +6,7 @@ import { ACCEPT, fileNameOf } from '../components/Attachments.jsx';
 import CopyLink from '../components/CopyLink.jsx';
 import StepsEditor, { readSteps } from '../components/StepsEditor.jsx';
 import { api, upload, dateTime } from '../lib/api.js';
-import { Async, Badge, Field, Modal, RowMenu, formData, useLoad, useUi } from '../components/ui.jsx';
-import { RunTabs } from './TestRuns.jsx';
+import { Async, Badge, Field, Modal, ModuleTitle, RowMenu, formData, useLoad, useUi } from '../components/ui.jsx';
 
 const KINDS = [{ value: 'NOTE', label: 'Note' }, { value: 'PROBLEM', label: 'Problem' }, { value: 'QUESTION', label: 'Question' }, { value: 'IDEA', label: 'Idea' }];
 const TONE = { NOTE: 'tone-neutral', PROBLEM: 'tone-fail', QUESTION: 'tone-warn', IDEA: 'tone-info' };
@@ -44,7 +43,7 @@ function SessionList() {
   };
   return (
     <>
-      <RunTabs on="sessions">{!readOnly && <button className="btn-primary" onClick={() => setCreating(true)}>Start a session</button>}</RunTabs>
+      <div className="flex flex-wrap items-center gap-2"><ModuleTitle className="mr-auto">Exploratory Sessions</ModuleTitle>{!readOnly && <button className="btn-primary" onClick={() => setCreating(true)}>Start a session</button>}</div>
       <p className="max-w-3xl text-sm text-2">Exploratory testing means testing without written steps: you follow a question, watch the time, and note what you see. Notes turn into bugs and test cases with one click.</p>
       <Async state={state} isEmpty={(d) => !d.length} empty="No sessions yet. Start one, write down what you want to find out, and test.">{(list) => (
         <div className="grid gap-3 lg:grid-cols-2">{list.map((s) => (

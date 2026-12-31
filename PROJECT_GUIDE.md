@@ -112,7 +112,7 @@ flowchart LR
     U([Tester in a browser])
 
     subgraph FE["Frontend · React + Vite + Tailwind · :5173"]
-        P[24 pages + notification bell]
+        P[27 pages + notification bell]
         AC[api.js · upload · exporters<br/>Word / Excel / CSV / text]
     end
 
@@ -176,7 +176,7 @@ Legend: ✅ done and tested
 | 11 | Reports & Analytics | ✅ | **Unstable automated tests**; execution, defect, API and coverage reports by period; charts; Excel of all tables; CSV per area; print / save as PDF |
 | 12 | User & Settings Management | ✅ | Register/login, 4 roles, profile, password change, **forgot/reset password (email or admin link)**, **notification bell + email preferences**, **owner alerts by email (new sign-ups, returning users) and last-login column**, **two-step login, company sign-in (Google, Microsoft or any OpenID Connect provider), account events**, theme, AI status |
 | + | Schedules | ✅ | API collections, automation scripts and new test runs started on chosen days and times, with a notification when something fails |
-| + | API documentation | ✅ | OpenAPI 3.1 spec of 210 endpoints, in-app API Docs page with "Try it", Postman import |
+| + | API documentation | ✅ | OpenAPI 3.1 spec of 211 endpoints, in-app API Docs page with "Try it", Postman import |
 | + | CI | ✅ (file ready) | GitHub Actions: integration tests, build, Playwright tests, report artifact |
 
 ```mermaid
@@ -200,8 +200,10 @@ flowchart TD
         PR[Projects]
         RQ[Requirements]
         TC[Test Cases]
-        TR[Test Runs · Exploratory sessions · Schedules]
-        RL[Release page]
+        TR[Test Runs]
+        ES[Exploratory Sessions]
+        SC[Schedules]
+        RL[Releases]
         BG[Bug Management]
         AT[API Testing]
         AU[Automation Lab]
@@ -235,9 +237,13 @@ recovery code). Google, Microsoft or company buttons appear only when the site o
 Six KPI cards, one test case status chart, open-bug severity chart, project table, recent activity: all live counts.
 **New project** and the quick actions open the form or tab they name (add test case, report a bug, ask the AI, check
 coverage). Viewers see only the ones they can use. **My work** lists the tests, bugs and reviews waiting for you, **First steps**
-is a guide that can be hidden and shown again, and releases being tested show whether they are ready.
+is a guide that can be hidden and shown again. **Your projects** shows every project as a card with its results; **Open** goes
+to the project page. Releases being tested show whether they are ready.
 
 ### 6.4 Projects — `/projects`
+**Open** leads to the project page, `/projects/SHOP`: progress, requirements, test cases, runs, open bugs, releases, documents,
+your own AI conversations, API collections, scripts, performance tests, sessions, schedules, test data, members and activity,
+each with a link to its module. The current project is always at the top of the side menu.
 Create (key becomes the ID prefix: `SHOP-TC-001`, `SHOP-BUG-001`, `SHOP-REQ-001`), edit, archive (read-only), delete;
 **Manage** → members (by email, with a project role; people without an account get an invitation link), suites inside
 suites, own fields for test cases and bugs, and the Jira connection. **Activity log** (`/activity`): who did what and when, with
@@ -259,7 +265,7 @@ the test once per row. **History** compares versions and goes back; a **review**
 
 **Test Runs** (`/test-runs`): one round of testing for a build or release. Its results and its copy of the steps never change
 later. Choose tests by filter or from the failures of an earlier run, assign them, record with the keys P, F, B and S, and compare
-two runs. **Releases** have readiness rules, a go or no-go decision and a read-only link (`/share/releases/…`).
+two runs. **Releases** (`/releases`) have readiness rules, a go or no-go decision and a read-only link (`/share/releases/…`).
 **Import automated results** takes a JUnit report, or a build server sends it to `POST /api/ci/junit` with an access key.
 **Exploratory sessions** (`/sessions`): a goal, a clock with pause, and notes that become bugs or test cases.
 **Schedules** (`/schedules`): start an API collection, a script or a new test run on chosen days and times. The server checks once
@@ -480,7 +486,7 @@ erDiagram
 
 ## 11. REST API
 
-210 endpoints. Open **API Docs** in the app (try any endpoint as yourself) or download
+211 endpoints. Open **API Docs** in the app (try any endpoint as yourself) or download
 `/api/docs/openapi.json` and import it into Postman. A test checks that every documented endpoint exists.
 Conventions: JSON `{ success, message, data }`; writes need `X-Requested-With: testpilot`; login cookie `tp_token`
 (httpOnly). Groups: System, Auth, Users, Notifications, Dashboard, Projects, Requirements, Test cases, Test runs, Exploratory testing, Schedules, Automated results,
@@ -504,7 +510,7 @@ testpilot-ai/
 │   ├── src/
 │   │   ├── app.js · server.js · scheduler.js · config.js · db.js · notify.js · openapi.js · constants.js
 │   │   ├── middleware/auth.js
-│   │   ├── routes/              26 route modules
+│   │   ├── routes/              27 route modules
 │   │   ├── ai/                  providers.js, prompts.js, context.js, parseTestCases.js, check.js
 │   │   ├── rag/                 extract.js, chunk.js, search.js, embeddings.js, retrieve.js
 │   │   ├── automation/          worker.js, guard.js, examples.js
@@ -512,7 +518,7 @@ testpilot-ai/
 │   │   ├── security/            headers.js, selfcheck.js, sandbox.js
 │   │   ├── testdata/            generators.js
 │   │   └── utils/               http.js, safeRequest.js, assertions.js, secrets.js, files.js, readiness.js, twoFactor.js, audit.js and others
-│   └── tests/                   23 integration test files + fake AI server
+│   └── tests/                   24 integration test files + fake AI server
 ├── frontend/
 │   ├── vercel.json              frontend deployment + API proxy rewrites
 │   └── src/
@@ -520,8 +526,8 @@ testpilot-ai/
 │       ├── styles/              tokens.css, base.css, components.css, fonts.css, markdown.css
 │       ├── lib/                 api.js, exporters.js (Word, Excel, CSV, text, clipboard)
 │       ├── components/          ui.jsx, WaterlineArt.jsx
-│       └── pages/               25 pages
-├── e2e/                         25 test files
+│       └── pages/               27 pages
+├── e2e/                         26 test files
 └── docs/                        HOW_IT_WORKS.md, DESIGN_SYSTEM.md, DEPLOYMENT.md, screenshots/
 ```
 
@@ -555,8 +561,8 @@ testpilot-ai/
 
 | Level | Tool | Files | Tests | Result |
 |---|---|---|---|---|
-| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (23) | 118 | ✅ all pass |
-| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (25) | 75 | ✅ all pass |
+| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (24) | 121 | ✅ all pass |
+| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (26) | 77 | ✅ all pass |
 | Real tools inside tests | Playwright worker runs, k6 v2.4 runs, PDF/Word parsing, Excel/Word files opened and checked | | | ✅ |
 | CI | GitHub Actions | `.github/workflows/ci.yml` | all of the above | ready |
 
@@ -634,7 +640,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 > performance lab on k6 or a built-in engine, a security lab with SQL-injection and XSS sandboxes plus a
 > self-assessment of the app's own API, and reports. The AI assistant generates test cases straight into the
 > repository, writes test documents, answers questions from uploaded documents with citations (RAG with BM25 or
-> hybrid search), and writes Playwright scripts. It has 118 integration tests against a real database and 75
+> hybrid search), and writes Playwright scripts. It has 121 integration tests against a real database and 77
 > Playwright end-to-end tests in CI, and the security choices — SSRF protection, role checks on the server, encrypted
 > secrets, sandboxing — are tested by attacking the app itself."
 
@@ -668,3 +674,4 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 31 Dec 2026 | Design review points built: calmer tables with a "⋯" menu, one Filters button and cards on phones, red only for problems, navy and mint as signature colours, a quieter sidebar, plain words instead of developer terms, three text sizes, and a login form that works while the free server is starting. Pages now load when they are opened, so the first download fell from 303 KB to about 99 KB. 70 integration and 49 e2e tests passing. |
 | 31 Dec 2026 | Renamed from TestPilot AI to **Plimsure** (Plimsoll line + sure: the mark that shows if a ship is safe to sail). New ring-and-waterline logo in the app, browser tab and phone icons, new login headline, dashboard picture, email, AI assistant and export wording. The design system is now called Waterline. Addresses, repository, database names, the `X-Requested-With: testpilot` header and the demo logins keep the old name. |
 | 31 Dec 2026 | All 24 points of the QA review built. Testing: test runs and releases with readiness rules, a decision and a page to share; step results with screenshots; exploratory sessions; shared steps, data rows, versions and reviews; bulk changes; archive instead of delete. Teamwork: project roles, invitations, My work, @names, bug history, own fields, Jira issues, activity log. Automation: results from JUnit reports and build servers, schedules, unstable tests. Safety: two-step login, company sign-in, account events. Report totals now come from the database: a report over 10,000 test cases and 30,000 results took under 0.2 seconds on a test computer. Only additions to the database; existing data stays. 118 integration and 72 e2e tests passing. |
+| 31 Dec 2026 | Projects really open: a grid of all projects on the dashboard, and a project page with everything that belongs to the project. The current project is always in the side menu; Releases, Exploratory Sessions and Schedules have their own menu entries. Fixed: Open only marked the project as chosen. A broken card or page now shows a message instead of an empty window. |

@@ -3,8 +3,7 @@ import { Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { suiteOptions } from '../components/Suites.jsx';
 import { api, dateTime } from '../lib/api.js';
-import { Async, Field, Modal, RowMenu, formData, useLoad, useUi } from '../components/ui.jsx';
-import { RunTabs } from './TestRuns.jsx';
+import { Async, Field, Modal, ModuleTitle, RowMenu, formData, useLoad, useUi } from '../components/ui.jsx';
 
 const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
 const KINDS = { TEST_RUN: 'Start a new test run', COLLECTION: 'Run an API collection', SCRIPT: 'Run an automation script' };
@@ -25,7 +24,7 @@ export default function Schedules() {
   const runNow = async (s) => { setBusy(s.id); await act(`/${s.id}/run`, { method: 'POST' }, `${s.name} started`); setBusy(null); };
   return (
     <>
-      <RunTabs on="schedules">{!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New schedule</button>}</RunTabs>
+      <div className="flex flex-wrap items-center gap-2"><ModuleTitle className="mr-auto">Schedules</ModuleTitle>{!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New schedule</button>}</div>
       <p className="max-w-3xl text-sm text-2">Let tests start by themselves on the days you choose. You get a message when a scheduled run fails.{window.location.hostname !== 'localhost' && ' This free website rests while nobody uses it. A run that was missed starts as soon as someone opens Plimsure.'}</p>
       {window.location.hostname === 'localhost' && <p className="max-w-3xl text-sm text-2">On your own computer, schedules run only while Plimsure is running. A missed run starts the next time you start it.</p>}
       <Async state={state} isEmpty={(d) => !d.length} empty="No schedules yet. Add one to run your API tests every night, or to start a smoke run every Monday.">{(list) => (
