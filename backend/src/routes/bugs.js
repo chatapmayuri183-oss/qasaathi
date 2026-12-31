@@ -2,8 +2,10 @@ import { Router } from 'express';
 import { fileSelect, rawFile, readFile, sendFile } from '../utils/attachments.js';
 import { z } from 'zod';
 import { prisma } from '../db.js';
+import { config } from '../config.js';
 import { logActivity, ownerOrAdmin } from '../middleware/auth.js';
 import { notify } from '../notify.js';
+import { connectionOf, jira, readIssue } from '../utils/jira.js';
 import { HttpError, ok, parse, paging } from '../utils/http.js';
 
 const router = Router({ mergeParams: true });
@@ -218,6 +220,46 @@ router.post('/:id/restore', async (req, res) => {
   await recordEvents(prisma, req, bug.id, [{ field: 'archived', from: 'yes' }]);
   await logActivity(prisma, req, `Restored ${bug.code}`);
   ok(res, await find(req), 'Bug restored');
+});
+
+/** Creates this bug in Jira, or links an issue that is already there ({ issue: 'SHOP-12' or its address }). */
+router.post('/:id/jira', async (req, res) => {
+  const bug = await find(req);
+  const { issue } = parse(z.object({ issue: z.string().trim().max(500).optional() }), req.body ?? {});
+  if (bug.jiraKey) throw new HttpError(409, `${bug.code} is already linked to ${bug.jiraKey}`);
+  const c = await connectionOf(req.project.id);
+  let key = issue?.match(/(?:^|\/|=)([A-Z][A-Z0-9_]+-\d+)(?:$|[?#&/])/i)?.[1].toUpperCase();
+  if (issue && !key) throw new HttpError(400, 'Enter an issue key such as SHOP-12, or the address of the issue');
+  if (!key) {
+    const parts = [['', bug.description], ['Steps to reproduce', bug.steps], ['Expected', bug.expectedResult], ['Actual', bug.actualResult],
+      ['Severity', words(bug.severity)], ['Environment', [bug.environment, bug.execution?.build && `build ${bug.execution.build}`].filter(Boolean).join(', ')]];
+    const created = await jira(c, 'POST', '/issue', { fields: {
+      project: { key: c.projectKey }, issuetype: { name: c.issueType }, summary: `${bug.title} (${bug.code})`.slice(0, 250),
+      description: `${parts.filter(([, v]) => v).map(([k, v]) => (k ? `${k}:\n${v}` : v)).join('\n\n')}\n\nReported in Plimsure: ${config.clientOrigin}/bugs/${bug.code}`,
+    } });
+    key = created.key;
+  }
+  // The issue exists now, so its key is kept even when reading its status fails.
+  const found = await readIssue(c, key).catch((error) => { if (issue) throw error; return { jiraKey: key, jiraUrl: `${c.baseUrl}/browse/${key}`, jiraStatus: '', jiraCheckedAt: new Date() }; });
+  await prisma.bug.update({ where: { id: bug.id }, data: found });
+  await recordEvents(prisma, req, bug.id, [{ field: 'jira', to: found.jiraKey }]);
+  await logActivity(prisma, req, `${issue ? 'Linked' : 'Created'} ${found.jiraKey} in Jira for ${bug.code}`);
+  ok(res, await find(req), `${found.jiraKey} ${issue ? 'linked' : 'created in Jira'}`, 201);
+});
+
+/** Reads the status of the Jira issue again. */
+router.post('/:id/jira/refresh', async (req, res) => {
+  const bug = await find(req);
+  if (!bug.jiraKey) throw new HttpError(409, 'This bug has no Jira issue');
+  await prisma.bug.update({ where: { id: bug.id }, data: await readIssue(await connectionOf(req.project.id), bug.jiraKey) });
+  ok(res, await find(req), 'Jira status updated');
+});
+
+router.delete('/:id/jira', async (req, res) => {
+  const bug = await find(req);
+  await prisma.bug.update({ where: { id: bug.id }, data: { jiraKey: null, jiraUrl: null, jiraStatus: null, jiraCheckedAt: null } });
+  await recordEvents(prisma, req, bug.id, [{ field: 'jira', from: bug.jiraKey || '' }]);
+  ok(res, await find(req), 'Link removed. The issue stays in Jira');
 });
 
 /** Ends the retest: the linked test passed, so the bug is verified; or it failed again, so the bug is reopened. */

@@ -24,7 +24,7 @@ export async function createSample(tx, user) {
   const by = { createdById: user.id };
   const code = (kind, n) => `${key}-${kind}-${String(n).padStart(3, '0')}`;
   const project = await tx.project.create({ data: {
-    key, name: 'Sample web shop', description: 'A made-up project to try things out. Delete it whenever you like.', ...by, members: { create: { userId: user.id } },
+    key, name: 'Sample web shop', description: 'A made-up project to try things out. Delete it whenever you like.', ...by, members: { create: { userId: user.id, role: 'LEAD' } },
     reqCounter: REQUIREMENTS.length, tcCounter: CASES.length, bugCounter: 1, runCounter: 1,
   } });
   const requirements = [];

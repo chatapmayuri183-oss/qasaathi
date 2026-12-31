@@ -6,6 +6,7 @@ import { complete } from '../ai/providers.js';
 import { checkScript } from '../automation/guard.js';
 import { DEMO_MAP, EXAMPLES } from '../automation/examples.js';
 import { automationStatus, enqueue, liveLogs } from '../automation/worker.js';
+import { openRun } from '../utils/automated.js';
 import { HttpError, ok, parse } from '../utils/http.js';
 
 const router = Router({ mergeParams: true });
@@ -64,9 +65,10 @@ router.post('/scripts/:id/run', async (req, res) => {
   if (!canRun(req.user)) throw new HttpError(403, 'Only Admins and Automation Engineers can run scripts');
   if (status.queued >= 10) throw new HttpError(429, 'The run queue is full. Try again in a minute.');
   const script = await findScript(req);
+  const testRun = await openRun(req.project.id, req.body?.testRunId);
   const problems = checkScript(script.code);
   if (problems.length) throw new HttpError(400, `The script can't run: ${problems.join('; ')}`, problems);
-  const run = await prisma.automationRun.create({ data: { projectId: req.project.id, scriptId: script.id, scriptName: script.name, code: script.code, triggeredById: req.user.id } });
+  const run = await prisma.automationRun.create({ data: { projectId: req.project.id, scriptId: script.id, scriptName: script.name, code: script.code, triggeredById: req.user.id, testRunId: testRun?.id } });
   await logActivity(prisma, req, `Started automation run "${script.name}"`);
   enqueue(run.id);
   ok(res, run, 'Run queued', 201);

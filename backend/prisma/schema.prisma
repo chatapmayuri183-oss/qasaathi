@@ -88,6 +88,8 @@ model User {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
+  invitesSent      ProjectInvite[]
+  ciTokens         CiToken[]
   memberships      ProjectMember[]
   projects         Project[]             @relation("createdProjects")
   testCases        TestCase[]
@@ -132,6 +134,10 @@ model Project {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
+  invites           ProjectInvite[]
+  ciTokens          CiToken[]
+  testLinks         TestLink[]
+  jira              JiraConnection?
   members           ProjectMember[]
   suites            TestSuite[]
   testCases         TestCase[]
@@ -153,11 +159,19 @@ model Project {
   testRuns          TestRun[]
 }
 
+enum MemberRole {
+  LEAD
+  TESTER
+  DEVELOPER
+  VIEWER
+}
+
 model ProjectMember {
   projectId String
   userId    String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      MemberRole @default(TESTER)
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([projectId, userId])
 }
@@ -205,6 +219,8 @@ model TestCase {
   executions   TestExecution[]
   bugs         Bug[]
   requirements Requirement[]   @relation("RequirementTestCases")
+  testLinks    TestLink[]
+  apiRequests  ApiRequest[]
   runItems     TestRunItem[]
 
   @@unique([projectId, code])
@@ -222,6 +238,7 @@ model TestExecution {
   caseVersion  Int?
   build        String                @default("")
   environment  String                @default("")
+  source       String                @default("MANUAL") // MANUAL, API, AUTOMATION or CI
   runId        String?
   executedById String
   executedAt   DateTime              @default(now())
@@ -255,6 +272,10 @@ model Bug {
   executionId    String? // the failed result this bug came from
   resolution     String? // FIXED, DUPLICATE, NOT_A_BUG, WONT_FIX, CANNOT_REPRODUCE (set when closed)
   duplicateOfId  String?
+  jiraKey        String? // the same bug in Jira
+  jiraUrl        String?
+  jiraStatus     String?
+  jiraCheckedAt  DateTime?
   archivedAt     DateTime?
   createdById    String
   createdAt      DateTime  @default(now())
@@ -318,19 +339,21 @@ model BugComment {
 }
 
 model ApiRequest {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   projectId  String
-  collection String   @default("General")
+  collection String    @default("General")
   name       String
   method     String
   url        String
-  headers    Json     @default("[]")
-  query      Json     @default("[]")
-  body       String   @default("")
-  assertions Json     @default("[]")
-  extract    Json     @default("[]")
-  createdAt  DateTime @default(now())
-  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  headers    Json      @default("[]")
+  query      Json      @default("[]")
+  body       String    @default("")
+  assertions Json      @default("[]")
+  extract    Json      @default("[]")
+  testCaseId String? // its result also counts for this test case
+  createdAt  DateTime  @default(now())
+  testCase   TestCase? @relation(fields: [testCaseId], references: [id], onDelete: SetNull)
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
 model ApiExecution {
@@ -550,6 +573,7 @@ model AutomationRun {
   error         String?
   startedAt     DateTime?
   finishedAt    DateTime?
+  testRunId     String? // results of linked test cases also go into this test run
   triggeredById String
   createdAt     DateTime             @default(now())
   project       Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -704,4 +728,57 @@ model TestRunItem {
 
   @@unique([runId, testCaseId])
   @@index([assigneeId, status])
+}
+
+/// Someone invited by email who has not joined yet. The link in the email is the proof that they own the address.
+model ProjectInvite {
+  id          String     @id @default(cuid())
+  projectId   String
+  email       String
+  role        MemberRole @default(TESTER)
+  tokenHash   String     @unique
+  invitedById String
+  expiresAt   DateTime
+  createdAt   DateTime   @default(now())
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invitedBy   User       @relation(fields: [invitedById], references: [id])
+
+  @@unique([projectId, email])
+}
+
+/// Lets a CI job (GitHub Actions, Jenkins…) send test results to one project, and nothing else.
+model CiToken {
+  id          String    @id @default(cuid())
+  projectId   String
+  name        String
+  tokenHash   String    @unique
+  createdById String
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id])
+
+  @@index([projectId])
+}
+
+/// Remembers which test case an automated test belongs to, when its name does not contain the test case ID.
+model TestLink {
+  projectId  String
+  name       String
+  testCaseId String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  testCase   TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, name])
+}
+
+model JiraConnection {
+  projectId  String   @id
+  baseUrl    String
+  email      String
+  token      String // encrypted, never sent back
+  projectKey String
+  issueType  String   @default("Bug")
+  updatedAt  DateTime @updatedAt
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }

@@ -14,7 +14,7 @@ if (!(await prisma.project.findUnique({ where: { key: 'DEMO' } }))) {
   const project = await prisma.project.create({ data: {
     key: 'DEMO', name: 'Demo Web Shop', description: 'Sample data for exploring Plimsure', createdById: admin.id,
     tcCounter: 3, bugCounter: 1,
-    members: { create: [{ userId: admin.id }, { userId: qa.id }] },
+    members: { create: [{ userId: admin.id, role: 'LEAD' }, { userId: qa.id }] },
   } });
   const cases = [
     ['Login with valid credentials', 'POSITIVE', 'P0', 'User lands on the home page'],

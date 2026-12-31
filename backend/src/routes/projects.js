@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
-import { projectAccess, logActivity, ownerOrAdmin } from '../middleware/auth.js';
+import { projectAccess, projectRole, isOwnerOrAdmin, logActivity, ownerOrAdmin } from '../middleware/auth.js';
 import { notify } from '../notify.js';
+import { rateLimit } from 'express-rate-limit';
+import { config } from '../config.js';
+import { invite, ROLE_TEXT } from './invites.js';
 import { HttpError, ok, parse } from '../utils/http.js';
 import { createSample } from '../utils/sample.js';
 import { withSubfolders } from '../utils/suites.js';
@@ -37,7 +40,7 @@ router.post('/', async (req, res) => {
   checkDates(data.startDate, data.endDate);
   if (await prisma.project.findUnique({ where: { key: data.key } })) throw new HttpError(409, 'Project key already in use');
   const project = await prisma.project.create({
-    data: { ...data, createdById: req.user.id, members: { create: { userId: req.user.id } } },
+    data: { ...data, createdById: req.user.id, members: { create: { userId: req.user.id, role: 'LEAD' } } },
   });
   req.project = project;
   await logActivity(prisma, req, `Created project ${project.name}`);
@@ -55,9 +58,10 @@ router.get('/:projectId', projectAccess, async (req, res) => {
   ]);
   // Normal users never see who the site admins are, and roles are for admins only.
   const isAdmin = req.user.role === 'ADMIN';
-  const visible = members.map((m) => m.user).filter((u) => isAdmin || u.role !== 'ADMIN' || u.id === req.user.id)
+  const visible = members.map((m) => ({ ...m.user, projectRole: projectRole(m.user, req.project, m) })).filter((u) => isAdmin || u.role !== 'ADMIN' || u.id === req.user.id)
     .map(({ role, ...u }) => (isAdmin ? { ...u, role } : u));
-  ok(res, { ...req.project, members: visible, suites });
+  const invites = isOwnerOrAdmin(req) ? await prisma.projectInvite.findMany({ where: { projectId: req.project.id }, orderBy: { createdAt: 'desc' }, select: { id: true, email: true, role: true, expiresAt: true } }) : [];
+  ok(res, { ...req.project, members: visible, suites, invites, myRole: req.projectRole });
 });
 
 router.patch('/:projectId', projectAccess, async (req, res) => {
@@ -70,23 +74,52 @@ router.patch('/:projectId', projectAccess, async (req, res) => {
 });
 
 router.delete('/:projectId', projectAccess, async (req, res) => {
-  ownerOrAdmin(req);
+  if (req.user.role !== 'ADMIN' && req.project.createdById !== req.user.id) throw new HttpError(403, 'Only the person who created the project or an admin can delete it');
   await prisma.project.delete({ where: { id: req.project.id } });
   ok(res, null, 'Project deleted');
 });
 
-router.post('/:projectId/members', projectAccess, async (req, res) => {
+const ROLES = ['LEAD', 'TESTER', 'DEVELOPER', 'VIEWER'];
+// Invitations send emails to addresses that a user typed, so nobody can use them to send spam.
+const inviteLimiter = rateLimit({ windowMs: 60 * 60_000, limit: 30, skip: () => config.isTest, keyGenerator: (req) => req.user.id, message: { success: false, message: 'You sent many invitations. Try again in an hour' } });
+
+/** Adds a registered person at once, and invites anyone else by email. */
+router.post('/:projectId/members', projectAccess, inviteLimiter, async (req, res) => {
   ownerOrAdmin(req);
-  const { email } = parse(z.object({ email: z.email() }), req.body);
-  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
-  if (!user) throw new HttpError(404, 'No registered user with that email');
+  const data = parse(z.object({ email: z.email().max(200), role: z.enum(ROLES).default('TESTER') }), req.body);
+  const email = data.email.toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) {
+    const sent = await invite({ project: req.project, email, role: data.role, user: req.user });
+    await logActivity(prisma, req, `Invited ${email} as a ${ROLE_TEXT[data.role]}`);
+    ok(res, { invited: true, ...sent }, sent.emailed ? `Invitation sent to ${email}` : 'Invitation created. Copy the link and send it yourself', 201);
+    return;
+  }
   await prisma.projectMember.upsert({
     where: { projectId_userId: { projectId: req.project.id, userId: user.id } },
-    update: {}, create: { projectId: req.project.id, userId: user.id },
+    update: {}, create: { projectId: req.project.id, userId: user.id, role: data.role },
   });
   await logActivity(prisma, req, `Added ${user.name} to the project`);
   await notify({ userId: user.id, actorId: req.user.id, type: 'projectAdded', message: `You were added to project ${req.project.key} — ${req.project.name}`, link: '/projects' });
   ok(res, null, 'Member added', 201);
+});
+
+router.patch('/:projectId/members/:userId', projectAccess, async (req, res) => {
+  ownerOrAdmin(req);
+  const { role } = parse(z.object({ role: z.enum(ROLES) }), req.body);
+  if (req.params.userId === req.project.createdById) throw new HttpError(400, 'The project creator always leads the project');
+  const { count } = await prisma.projectMember.updateMany({ where: { projectId: req.project.id, userId: req.params.userId }, data: { role } });
+  if (!count) throw new HttpError(404, 'This person is not in the project');
+  const user = await prisma.user.findUnique({ where: { id: req.params.userId } });
+  await logActivity(prisma, req, `Made ${user.name} a ${ROLE_TEXT[role]}`);
+  ok(res, null, 'Role changed');
+});
+
+router.delete('/:projectId/invites/:inviteId', projectAccess, async (req, res) => {
+  ownerOrAdmin(req);
+  const { count } = await prisma.projectInvite.deleteMany({ where: { id: req.params.inviteId, projectId: req.project.id } });
+  if (!count) throw new HttpError(404, 'Invitation not found');
+  ok(res, null, 'Invitation taken back. Its link no longer works');
 });
 
 router.delete('/:projectId/members/:userId', projectAccess, async (req, res) => {

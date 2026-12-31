@@ -36,26 +36,39 @@ export const canWrite = (req, _res, next) => {
   next();
 };
 
+/**
+ * What a person may do in one project. LEAD: everything, with the team and settings. TESTER: all testing work.
+ * DEVELOPER: reads everything and works on bugs. VIEWER: reads only. null: not in the project.
+ */
+export function projectRole(user, project, member) {
+  if (user.role === 'ADMIN') return 'LEAD';
+  if (!member) return null;
+  if (user.role === 'VIEWER') return 'VIEWER';
+  return project.createdById === user.id ? 'LEAD' : member.role;
+}
+
 /** Loads req.project and allows only admins and project members. 404 hides other projects' existence. */
 export async function projectAccess(req, _res, next) {
-  const project = await prisma.project.findFirst({
-    where: {
-      id: req.params.projectId,
-      ...(req.user.role === 'ADMIN' ? {} : { members: { some: { userId: req.user.id } } }),
-    },
-  });
-  if (!project) throw new HttpError(404, 'Project not found');
+  const found = await prisma.project.findUnique({ where: { id: req.params.projectId }, include: { members: { where: { userId: req.user.id } } } });
+  const role = found && projectRole(req.user, found, found.members[0]);
+  if (!role) throw new HttpError(404, 'Project not found');
+  const { members, ...project } = found;
   if (project.status === 'ARCHIVED' && req.method !== 'GET' && req.baseUrl.split('/').length > 4) {
     throw new HttpError(409, 'Project is archived and read-only');
   }
+  if (req.method !== 'GET') {
+    if (role === 'VIEWER') throw new HttpError(403, 'You have read-only access to this project');
+    if (role === 'DEVELOPER' && req.baseUrl.split('/')[4] !== 'bugs') throw new HttpError(403, 'Developers can work on bugs in this project, but not change anything else');
+  }
   req.project = project;
+  req.projectRole = role;
   next();
 }
 
-/** Permanent deletes and project settings are for the project creator and admins. */
-export const isOwnerOrAdmin = (req) => req.user.role === 'ADMIN' || req.project.createdById === req.user.id;
+/** Permanent deletes, the team and project settings are for project leads and admins. */
+export const isOwnerOrAdmin = (req) => req.projectRole === 'LEAD';
 export const ownerOrAdmin = (req) => {
-  if (!isOwnerOrAdmin(req)) throw new HttpError(403, 'Only the project creator or an admin can do this');
+  if (!isOwnerOrAdmin(req)) throw new HttpError(403, 'Only a project lead or an admin can do this');
 };
 
 export const logActivity = (db, req, message) =>

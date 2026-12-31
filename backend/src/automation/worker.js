@@ -12,6 +12,8 @@ import { config } from '../config.js';
 import { prisma } from '../db.js';
 import { notify } from '../notify.js';
 
+import { recordAutomated } from '../utils/automated.js';
+
 const require = createRequire(import.meta.url);
 const RUNS_DIR = fileURLToPath(new URL('../../.runs/', import.meta.url));
 const TIME_LIMIT_MS = 120_000;
@@ -181,7 +183,17 @@ async function execute(runId) {
       } }),
       ...artifacts.map((a) => prisma.automationArtifact.create({ data: { ...a, runId, size: a.data.length } })),
     ]);
-    await notify({ userId: run.triggeredById, type: 'runFinished', message: `Automation run "${run.scriptName}" ${state.toLowerCase()}: ${passed} passed, ${failed} failed`, link: '/automation' });
+    // Tests with a test case ID in their title (or linked to one) also give that test case a result.
+    let updated = 0;
+    if (tests.length) {
+      try {
+        const project = await prisma.project.findUnique({ where: { id: run.projectId } });
+        const testRun = run.testRunId && await prisma.testRun.findFirst({ where: { id: run.testRunId, state: 'OPEN' } });
+        updated = (await recordAutomated({ project, userId: run.triggeredById, source: 'AUTOMATION', run: testRun || null,
+          tests: tests.map((t) => ({ name: t.title, status: t.status.toUpperCase(), message: t.error || '' })) })).results.length;
+      } catch (error) { console.error('Automation results were not saved to test cases:', error.message); }
+    }
+    await notify({ userId: run.triggeredById, type: 'runFinished', message: `Automation run "${run.scriptName}" ${state.toLowerCase()}: ${passed} passed, ${failed} failed${updated ? `. ${updated} test case${updated === 1 ? '' : 's'} updated` : ''}`, link: '/automation' });
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
