@@ -8,23 +8,23 @@ import { useTheme } from './lib/theme.js';
 import { useLoad } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import Projects from './pages/Projects.jsx';
-import Requirements from './pages/Requirements.jsx';
-import Reports from './pages/Reports.jsx';
-import TestData from './pages/TestData.jsx';
-import Documents from './pages/Documents.jsx';
-import Security from './pages/Security.jsx';
-import Automation from './pages/Automation.jsx';
-import Performance from './pages/Performance.jsx';
-import ApiDocs from './pages/ApiDocs.jsx';
-import Docs from './pages/Docs.jsx';
-import TestCases from './pages/TestCases.jsx';
-import Bugs from './pages/Bugs.jsx';
-import ApiTester from './pages/ApiTester.jsx';
-import Users from './pages/Users.jsx';
-import Settings from './pages/Settings.jsx';
-// Loaded only when opened: it carries the Markdown, Word and Excel code.
+// Every page is loaded when it is opened, so the login page does not wait for code it does not need.
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const Projects = lazy(() => import('./pages/Projects.jsx'));
+const Requirements = lazy(() => import('./pages/Requirements.jsx'));
+const Reports = lazy(() => import('./pages/Reports.jsx'));
+const TestData = lazy(() => import('./pages/TestData.jsx'));
+const Documents = lazy(() => import('./pages/Documents.jsx'));
+const Security = lazy(() => import('./pages/Security.jsx'));
+const Automation = lazy(() => import('./pages/Automation.jsx'));
+const Performance = lazy(() => import('./pages/Performance.jsx'));
+const ApiDocs = lazy(() => import('./pages/ApiDocs.jsx'));
+const Docs = lazy(() => import('./pages/Docs.jsx'));
+const TestCases = lazy(() => import('./pages/TestCases.jsx'));
+const Bugs = lazy(() => import('./pages/Bugs.jsx'));
+const ApiTester = lazy(() => import('./pages/ApiTester.jsx'));
+const Users = lazy(() => import('./pages/Users.jsx'));
+const Settings = lazy(() => import('./pages/Settings.jsx'));
 const AiAssistant = lazy(() => import('./pages/AiAssistant.jsx'));
 const DesignSystem = lazy(() => import('./pages/DesignSystem.jsx'));
 
@@ -52,6 +52,8 @@ const Splash = () => (
     <div className="flex items-center gap-3 text-sm text-2"><Logo /><span className="animate-pulse">Loading…</span></div>
   </div>
 );
+
+const PageLoading = () => <div className="card space-y-3" aria-busy="true"><span className="sr-only">Loading…</span>{[40, 90, 70].map((w) => <div key={w} className="h-3 animate-pulse rounded surface-2" style={{ width: `${w}%` }} />)}</div>;
 
 /** Closes a pop-up on outside click or Escape. */
 function useDismiss(open, close) {
@@ -136,6 +138,7 @@ function Shell({ user, setUser }) {
             <UserMenu user={user} onLogout={logout} />
           </header>
           <main key={location.pathname} className="page-in mx-auto w-full max-w-[1600px] flex-1 space-y-5 p-3 sm:p-5 lg:p-6">
+            <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/projects" element={<Projects />} />
@@ -149,15 +152,16 @@ function Shell({ user, setUser }) {
               <Route path="/test-cases" element={needsProject(<TestCases />)} />
               <Route path="/bugs" element={needsProject(<Bugs />)} />
               <Route path="/api-testing" element={needsProject(<ApiTester />)} />
-              <Route path="/ai-assistant" element={needsProject(<Suspense fallback={<p className="text-sm text-2">Loading…</p>}><AiAssistant /></Suspense>)} />
+              <Route path="/ai-assistant" element={needsProject(<AiAssistant />)} />
               {user.role === 'ADMIN' && <Route path="/users" element={<Users />} />}
               <Route path="/settings" element={<Settings />} />
               <Route path="/docs" element={<Docs />} />
               <Route path="/api-docs" element={<ApiDocs />} />
-              <Route path="/design-system" element={<Suspense fallback={<p className="text-sm text-2">Loading…</p>}><DesignSystem /></Suspense>} />
+              <Route path="/design-system" element={<DesignSystem />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </Suspense>
           </main>
         </div>
       </div>

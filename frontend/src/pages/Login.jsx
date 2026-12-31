@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { Logo } from '../components/Logo.jsx';
@@ -10,6 +10,8 @@ export default function Login({ onLogin }) {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState('');
   const navigate = useNavigate();
+  // Fetch the dashboard's code while the person types, so it opens at once after login.
+  useEffect(() => { const t = setTimeout(() => import('./Dashboard.jsx').catch(() => {}), 1500); return () => clearTimeout(t); }, []);
 
   const submit = async (e) => {
     const body = formData(e);
