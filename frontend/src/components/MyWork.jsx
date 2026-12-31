@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Circle, ListTodo, Rocket } from 'lucide-react';
+import { CheckCircle2, Circle, ListChecks, ListTodo, Rocket } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { api, label } from '../lib/api.js';
 import { Badge, CardTitle, useLoad, useUi } from './ui.jsx';
@@ -63,19 +63,27 @@ const STEPS = [
   ['team', 'Add your team', 'Open the project and add people by email.', { to: '/projects' }],
 ];
 
-/** First steps for a new person. It ticks itself off from what they really did, and can be hidden. */
+/** The way through the app, step by step. It stays on the dashboard until this person hides it, and can be shown again. */
 export function FirstSteps() {
-  const { user, setUser, projects, selectProject, readOnly } = useApp();
+  const { user, setUser, readOnly } = useApp();
+  const { toast } = useUi();
+  if (readOnly) return null;
+  const show = async (visible) => {
+    try { setUser(await api('/auth/me/settings', { method: 'PATCH', body: { hideGuide: !visible } })); if (!visible) toast('Guide hidden. “Show first steps” brings it back.'); } catch (err) { toast(err.message, 'error'); }
+  };
+  if (user.settings?.hideGuide) return <div className="text-right"><button className="btn btn-sm" onClick={() => show(true)}><ListChecks size={15} aria-hidden="true" />Show first steps</button></div>;
+  return <Guide onHide={() => show(false)} />;
+}
+
+function Guide({ onHide }) {
+  const { projects, selectProject } = useApp();
   const { toast } = useUi();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const hidden = user.settings?.hideGuide || readOnly;
-  const { data } = useLoad(hidden ? '/auth/me' : '/dashboard/guide');
-  if (hidden || !data || data.project === undefined) return null;
+  const { data } = useLoad('/dashboard/guide');
+  if (!data) return null;
   const done = STEPS.filter(([k]) => data[k]).length;
-  if (done === STEPS.length) return null;
-  const next = STEPS.find(([k]) => !data[k])[0];
-  const hide = async () => { try { setUser(await api('/auth/me/settings', { method: 'PATCH', body: { hideGuide: true } })); } catch (err) { toast(err.message, 'error'); } };
+  const next = STEPS.find(([k]) => !data[k])?.[0];
   const sample = async () => {
     setBusy(true);
     try { const p = await api('/projects/sample', { method: 'POST', body: {} }); await projects.reload(); selectProject(p.id); toast('Sample project created. Look around, and delete it whenever you like.'); navigate('/test-runs'); }
@@ -83,12 +91,12 @@ export function FirstSteps() {
   };
   return (
     <section className="card !p-5" aria-label="First steps">
-      <div className="mb-4 flex flex-wrap items-center gap-2"><h2 className="mr-auto text-base font-semibold">First steps <span className="font-normal text-2">({done} of {STEPS.length} done)</span></h2>
+      <div className="mb-4 flex flex-wrap items-center gap-2"><h2 className="mr-auto text-base font-semibold">First steps <span className="font-normal text-2">({done === STEPS.length ? 'all done' : `${done} of ${STEPS.length} done`})</span></h2>
         {!data.project && <button className="btn-soft btn-sm" disabled={busy} onClick={sample}>{busy ? 'Creating…' : 'Try with a sample project'}</button>}
-        <button className="btn-ghost btn-sm" onClick={hide}>Hide this guide</button></div>
+        <button className="btn-ghost btn-sm" onClick={onHide}>Hide this guide</button></div>
       <ol className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">{STEPS.map(([key, title, hint, go]) => (
         <li key={key} className="flex gap-2.5">{data[key] ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-pass" aria-label="Done" /> : <Circle size={18} className="mt-0.5 shrink-0 text-2" aria-label="To do" />}
-          <div>{data[key] ? <span className="text-2 line-through">{title}</span> : <Link className="link" style={key === next ? { fontWeight: 600 } : undefined} {...go}>{title}</Link>}<p className="text-xs text-2">{hint}</p></div></li>
+          <div><Link className="link" style={key === next ? { fontWeight: 600 } : undefined} {...go}>{title}</Link><p className="text-xs text-2">{hint}</p></div></li>
       ))}</ol>
     </section>
   );
