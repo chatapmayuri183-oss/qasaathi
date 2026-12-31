@@ -8,11 +8,9 @@
 @utility border-theme { border-color: var(--border); }
 /* Icon chip in a module or status colour: set --chip on the element. */
 @utility chip { @apply grid shrink-0 place-items-center rounded-xl; color: var(--chip, var(--brand)); background: color-mix(in oklab, var(--chip, var(--brand)) 13%, var(--card)); }
-/* Filled chip beside page titles. */
+/* Navy chip with a mint icon beside page titles: the same pair as the logo. */
 @utility chip-solid {
-  @apply grid shrink-0 place-items-center rounded-xl; color: var(--chip-ink);
-  background: linear-gradient(145deg, color-mix(in oklab, var(--chip-fill, var(--brand-btn)) 82%, white), var(--chip-fill, var(--brand-btn)));
-  box-shadow: 0 6px 14px -6px color-mix(in oklab, var(--chip-fill, var(--brand-btn)) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / .25);
+  @apply grid shrink-0 place-items-center rounded-xl; color: var(--mint); background: var(--navy); box-shadow: var(--shadow-sm);
 }
 
 /* ───────────────────────── Controls ───────────────────────── */
@@ -54,9 +52,9 @@ select.input {
 }
 @utility btn-danger {
   @apply inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-medium select-none;
-  background: var(--card); color: var(--danger); border-color: color-mix(in oklab, var(--danger) 30%, var(--border));
+  background: var(--card); color: var(--text); border-color: color-mix(in oklab, var(--border), var(--text-2) 12%); /* red only on hover: red at rest means a problem */
   transition: background-color .15s, border-color .15s, color .15s;
-  &:hover:not(:disabled) { background: var(--danger-btn); border-color: var(--danger-btn); color: #fff; }
+  &:is(:hover, :focus-visible):not(:disabled) { background: var(--danger-btn); border-color: var(--danger-btn); color: #fff; }
 }
 @utility btn-danger-solid {
   @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent px-3.5 py-2 text-sm font-medium whitespace-nowrap text-white select-none;
@@ -100,6 +98,8 @@ select.input {
 @utility tone-info { --tone: var(--st-progress); --tone-fill: var(--st-progress-fill); }
 @utility tone-skip { --tone: var(--st-skipped); --tone-fill: var(--st-skipped-fill); }
 @utility tone-neutral { --tone: var(--st-notrun); --tone-fill: var(--st-notrun-fill); }
+/* Priority: navy, so red stays free for real problems. */
+@utility tone-navy { --tone: var(--heading); --tone-fill: var(--text-2); }
 @utility tone-brand { --tone: var(--nav-active-text); --tone-fill: var(--focus); }
 
 /* Selectable row in a side list. */

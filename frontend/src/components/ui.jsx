@@ -136,11 +136,11 @@ export const formData = (event) => { event.preventDefault(); return Object.fromE
 
 // Status tones come from the design tokens, so they match in every theme and on every page.
 const TONE_OF = { PASSED: 'pass', VERIFIED: 'pass', CLOSED: 'pass', ACTIVE: 'pass', DONE: 'pass', COMPLETED: 'pass', COVERED: 'pass', READY: 'pass',
-  FAILED: 'fail', CRITICAL: 'fail', REOPENED: 'fail', P0: 'fail', ERROR: 'fail', NOT_READABLE: 'fail',
-  BLOCKED: 'warn', HIGH: 'warn', P1: 'warn', RETEST: 'warn', WARNING: 'warn',
+  FAILED: 'fail', CRITICAL: 'fail', REOPENED: 'fail', ERROR: 'fail', NOT_READABLE: 'fail',
+  BLOCKED: 'warn', HIGH: 'warn', P0: 'navy', RETEST: 'warn', WARNING: 'warn',
   IN_PROGRESS: 'info', RUNNING: 'info', QUEUED: 'info', OPEN: 'info', ASSIGNED: 'info', FIXED: 'info', NEW: 'info', MEDIUM: 'info', SKIPPED: 'skip' };
 export const Badge = ({ value }) => (
-  <span className={`tag tone-${TONE_OF[value] || 'neutral'}`}>
+  <span className={`tag tone-${TONE_OF[value] || 'neutral'} ${value === 'P0' ? '!font-bold' : ''}`}>
     <span className="size-1.5 rounded-full" style={{ background: 'var(--tone-fill)' }} aria-hidden="true" />{/^P\d$/.test(value) ? value : label(value)}
   </span>
 );
@@ -165,15 +165,15 @@ export const EmptyState = ({ icon: Icon = Inbox, children }) => (
   <div className="flex flex-col items-center gap-3 px-4 py-8 text-center text-sm text-2"><IconChip icon={Icon} size={48} color="var(--module, var(--brand))" /><div className="max-w-sm">{children}</div></div>
 );
 
-const TitleChip = ({ icon: Icon, color }) => (
-  <span className="chip-solid size-11" style={{ '--chip-fill': color }} aria-hidden="true"><Icon size={21} /></span>
+const TitleChip = ({ icon: Icon }) => (
+  <span className="chip-solid size-11" aria-hidden="true"><Icon size={21} /></span>
 );
 
 /** Page title with a module colour and an optional subtitle and actions. */
-export const PageHeader = ({ icon: Icon, color = 'var(--brand)', title, subtitle, children }) => (
+export const PageHeader = ({ icon: Icon, title, subtitle, children }) => (
   <div className="flex flex-wrap items-center justify-between gap-3">
     <div className="flex min-w-0 items-center gap-3.5">
-      {Icon && <TitleChip icon={Icon} color={color} />}
+      {Icon && <TitleChip icon={Icon} />}
       <div className="min-w-0"><h1 className="page-title">{title}</h1>{subtitle && <p className="text-sm text-2">{subtitle}</p>}</div>
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -196,7 +196,7 @@ export function ModuleTitle({ children, className = '' }) {
   const item = navItem(useLocation().pathname);
   return (
     <h1 className={`page-title flex min-w-0 items-center gap-3.5 ${className}`}>
-      {item?.icon && <TitleChip icon={item.icon} color={item.color} />}
+      {item?.icon && <TitleChip icon={item.icon} />}
       <span className="min-w-0">{children}</span>
     </h1>
   );

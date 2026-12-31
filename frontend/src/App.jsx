@@ -269,7 +269,7 @@ function UserMenu({ user, onLogout }) {
             <Link role="menuitem" to="/settings" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-[var(--nav-hover)]"><SettingsIcon size={16} />Settings</Link>
           </div>
           <div className="border-t border-theme pt-1">
-            <button role="menuitem" onClick={onLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium hover:bg-[color-mix(in_oklab,var(--danger)_10%,transparent)]" style={{ color: 'var(--danger)' }}>
+            <button role="menuitem" onClick={onLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium hover:bg-[var(--nav-hover)]">
               <LogOut size={16} />Log out
             </button>
           </div>
@@ -294,7 +294,7 @@ function NotificationBell() {
     <div className="sm:relative" ref={ref}>
       <button className="btn-ghost relative" onClick={toggle} aria-label={`Notifications${data.unread ? `, ${data.unread} unread` : ''}`} aria-expanded={open}>
         <Bell size={18} />
-        {data.unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold leading-[18px] text-white ring-2 ring-[var(--bg)]" style={{ background: 'var(--danger-btn)' }} data-testid="unread-count">{data.unread}</span>}
+        {data.unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold leading-[18px] text-white ring-2 ring-[var(--bg)]" style={{ background: 'var(--brand-btn)' }} data-testid="unread-count">{data.unread}</span>}
       </button>
       {open && (
         <div className="pop absolute inset-x-3 top-full z-40 mt-2 popover sm:left-auto sm:right-0 sm:w-88" role="dialog" aria-label="Notifications">

@@ -102,7 +102,7 @@ export default function Docs() {
 
   return (
     <>
-      <PageHeader icon={BookOpen} color="var(--m-documents)" title="Documentation" subtitle="A walkthrough of TestPilot AI. Every link opens that part of the app." />
+      <PageHeader icon={BookOpen} title="Documentation" subtitle="A walkthrough of TestPilot AI. Every link opens that part of the app." />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_240px]">
         <div className="min-w-0 space-y-5">
           <label className="relative block">
