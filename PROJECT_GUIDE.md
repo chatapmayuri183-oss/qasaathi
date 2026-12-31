@@ -112,7 +112,7 @@ flowchart LR
     U([Tester in a browser])
 
     subgraph FE["Frontend · React + Vite + Tailwind · :5173"]
-        P[29 pages + notification bell]
+        P[30 pages + notification bell]
         AC[api.js · upload · exporters<br/>Word / Excel / CSV / text]
     end
 
@@ -131,7 +131,7 @@ flowchart LR
         LOAD[k6 or built-in load engine]
     end
 
-    DB[(PostgreSQL 17<br/>Prisma · 46 tables)]
+    DB[(PostgreSQL 17<br/>Prisma · 47 tables)]
     EXT[(Public APIs / sites)]
     LLM[(LLM provider)]
 
@@ -176,7 +176,7 @@ Legend: ✅ done and tested
 | 11 | Reports & Analytics | ✅ | **Unstable automated tests**; execution, defect, API and coverage reports by period; charts; Excel of all tables; CSV per area; print / save as PDF |
 | 12 | User & Settings Management | ✅ | Register/login, 4 roles, profile, password change, **forgot/reset password (email or admin link)**, **notification bell + email preferences**, **owner alerts by email (new sign-ups, returning users) and last-login column**, **two-step login, company sign-in (Google, Microsoft or any OpenID Connect provider), account events**, theme, AI status |
 | + | Schedules | ✅ | API collections, automation scripts and new test runs started on chosen days and times, with a notification when something fails |
-| + | API documentation | ✅ | OpenAPI 3.1 spec of 211 endpoints, in-app API Docs page with "Try it", Postman import |
+| + | API documentation | ✅ | OpenAPI 3.1 spec of 216 endpoints, in-app API Docs page with "Try it", Postman import |
 | + | CI | ✅ (file ready) | GitHub Actions: integration tests, build, Playwright tests, report artifact |
 
 ```mermaid
@@ -445,7 +445,7 @@ The person who created the project is always a Lead. Everyone else archives inst
 
 ## 10. Data model
 
-46 tables, defined in `backend/prisma/schema.prisma`, created by 16 migrations. Simplified:
+47 tables, defined in `backend/prisma/schema.prisma`, created by 17 migrations. Simplified:
 
 ```mermaid
 erDiagram
@@ -496,7 +496,7 @@ erDiagram
 
 ## 11. REST API
 
-211 endpoints. Open **API Docs** in the app (try any endpoint as yourself) or download
+216 endpoints. Open **API Docs** in the app (try any endpoint as yourself) or download
 `/api/docs/openapi.json` and import it into Postman. A test checks that every documented endpoint exists.
 Conventions: JSON `{ success, message, data }`; writes need `X-Requested-With: testpilot`; login cookie `tp_token`
 (httpOnly). Groups: System, Auth, Users, Notifications, Dashboard, Projects, Requirements, Test cases, Test runs, Exploratory testing, Schedules, Automated results,
@@ -515,12 +515,12 @@ testpilot-ai/
 ├── .github/workflows/ci.yml     GitHub Actions
 ├── scripts/                     local-db.js, setup-env.js
 ├── backend/
-│   ├── prisma/                  schema.prisma, 16 migrations, seed.js
+│   ├── prisma/                  schema.prisma, 17 migrations, seed.js
 │   ├── public/demo/             Demo Shop (practice site)
 │   ├── src/
 │   │   ├── app.js · server.js · scheduler.js · config.js · db.js · notify.js · openapi.js · constants.js
 │   │   ├── middleware/auth.js
-│   │   ├── routes/              27 route modules
+│   │   ├── routes/              28 route modules
 │   │   ├── ai/                  providers.js, prompts.js, context.js, parseTestCases.js, check.js
 │   │   ├── rag/                 extract.js, chunk.js, search.js, embeddings.js, retrieve.js
 │   │   ├── automation/          worker.js, guard.js, examples.js
@@ -528,7 +528,7 @@ testpilot-ai/
 │   │   ├── security/            headers.js, selfcheck.js, sandbox.js
 │   │   ├── testdata/            generators.js
 │   │   └── utils/               http.js, safeRequest.js, assertions.js, secrets.js, files.js, readiness.js, twoFactor.js, audit.js and others
-│   └── tests/                   24 integration test files + fake AI server
+│   └── tests/                   25 integration test files + fake AI server
 ├── frontend/
 │   ├── vercel.json              frontend deployment + API proxy rewrites
 │   └── src/
@@ -537,7 +537,7 @@ testpilot-ai/
 │       ├── lib/                 api.js, exporters.js (Word, Excel, CSV, text, clipboard)
 │       ├── components/          ui.jsx, WaterlineArt.jsx
 │       └── pages/               27 pages
-├── e2e/                         26 test files
+├── e2e/                         27 test files
 └── docs/                        HOW_IT_WORKS.md, DESIGN_SYSTEM.md, DEPLOYMENT.md, screenshots/
 ```
 
@@ -571,8 +571,8 @@ testpilot-ai/
 
 | Level | Tool | Files | Tests | Result |
 |---|---|---|---|---|
-| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (24) | 121 | ✅ all pass |
-| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (26) | 77 | ✅ all pass |
+| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (25) | 128 | ✅ all pass |
+| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (27) | 81 | ✅ all pass |
 | Real tools inside tests | Playwright worker runs, k6 v2.4 runs, PDF/Word parsing, Excel/Word files opened and checked | | | ✅ |
 | CI | GitHub Actions | `.github/workflows/ci.yml` | all of the above | ready |
 
@@ -650,7 +650,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 > performance lab on k6 or a built-in engine, a security lab with SQL-injection and XSS sandboxes plus a
 > self-assessment of the app's own API, and reports. The AI assistant generates test cases straight into the
 > repository, writes test documents, answers questions from uploaded documents with citations (RAG with BM25 or
-> hybrid search), and writes Playwright scripts. It has 121 integration tests against a real database and 77
+> hybrid search), and writes Playwright scripts. It has 128 integration tests against a real database and 81
 > Playwright end-to-end tests in CI, and the security choices — SSRF protection, role checks on the server, encrypted
 > secrets, sandboxing — are tested by attacking the app itself."
 
