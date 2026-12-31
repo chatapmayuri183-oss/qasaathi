@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, ListChecks, MessageSquareText, Search, Upload } from 'lucide-react';
+import { Download, FileText, ListChecks, MessageSquareText, Search, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { api, upload } from '../lib/api.js';
-import { Async, Badge, Modal, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
+import { Async, Badge, Modal, RowMenu, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const size = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
@@ -65,24 +65,26 @@ export default function Documents() {
           </p>
           {documents.length === 0 ? <div className="card text-center text-sm text-2">No documents yet.</div> : (
             <div className="card overflow-x-auto !p-0">
-              <table className="w-full">
+              <table className="stack w-full">
                 <thead><tr>{['Document', 'Status', 'Pages', 'Passages', 'Size', 'Uploaded', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
                 <tbody>{documents.map((d) => (
                   <tr key={d.id}>
-                    <td className="td"><span className="flex items-center gap-2"><FileText size={16} />{d.name}</span>
+                    <td className="td main"><span className="flex items-center gap-2"><FileText size={16} />{d.name}</span>
                       {d.error && <span className="block text-xs text-fail">{d.error}</span>}
                       {d.embeddingError && <span className="block text-xs text-warn">{d.embeddingError}</span>}</td>
                     <td className="td"><Badge value={d.status === 'READY' ? 'READY' : 'NOT_READABLE'} /></td>
-                    <td className="td">{d.pages || '—'}</td>
-                    <td className="td">{d.chunkCount}</td>
+                    <td className="td" data-label="Pages">{d.pages || '—'}</td>
+                    <td className="td" data-label="Passages">{d.chunkCount}</td>
                     <td className="td whitespace-nowrap">{size(d.size)}</td>
                     <td className="td whitespace-nowrap text-xs">{d.uploadedBy.name}<br />{new Date(d.createdAt).toLocaleDateString()}</td>
-                    <td className="td"><div className="flex flex-wrap gap-1">
-                      {d.status === 'READY' && <button className="btn btn-sm" onClick={() => setViewing(d)}>View</button>}
-                      {d.status === 'READY' && <button className="btn btn-sm" onClick={() => navigate('/ai-assistant', { state: { mode: 'documents', documentIds: [d.id] } })}>Ask</button>}
-                      {d.status === 'READY' && !readOnly && <button className="btn btn-sm" onClick={() => setExtracting(d)}><ListChecks size={14} />Requirements</button>}
-                      <a className="btn btn-sm" href={`/api${base}/${d.id}/download`} download>Download</a>
-                      {!readOnly && <button className="btn-danger btn-sm" onClick={() => remove(d)}>Delete</button>}
+                    <td className="td actions"><div className="flex gap-1">
+                      {d.status === 'READY' && <button className="btn-soft btn-sm" onClick={() => setViewing(d)}>View</button>}
+                      <RowMenu label={d.name} items={[
+                        d.status === 'READY' && { label: 'Ask about it', icon: MessageSquareText, onClick: () => navigate('/ai-assistant', { state: { mode: 'documents', documentIds: [d.id] } }) },
+                        d.status === 'READY' && !readOnly && { label: 'Find requirements', icon: ListChecks, onClick: () => setExtracting(d) },
+                        { label: 'Download', icon: Download, href: `/api${base}/${d.id}/download`, download: true },
+                        !readOnly && { label: 'Delete', icon: Trash2, danger: true, onClick: () => remove(d) },
+                      ]} />
                     </div></td>
                   </tr>
                 ))}</tbody>

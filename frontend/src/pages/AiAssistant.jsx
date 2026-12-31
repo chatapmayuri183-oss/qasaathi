@@ -69,7 +69,7 @@ export default function AiAssistant() {
   const location = useLocation();
   const navigate = useNavigate();
   const base = `/projects/${project.id}/ai`;
-  // Opened from a requirement ("AI tests"): prefill the prompt and link the generated cases to it.
+  // Opened from a requirement ("Write tests with AI"): prefill the prompt and link the generated cases to it.
   const [requirement, setRequirement] = useState(location.state?.requirement || null);
   const status = useLoad('/ai/status');
   const sessions = useLoad(`${base}/sessions`);

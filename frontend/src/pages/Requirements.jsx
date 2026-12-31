@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
+import { Pencil, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { useOpenOnArrival } from '../lib/arrival.js';
 import { api, label } from '../lib/api.js';
-import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
+import { Async, Badge, Field, FilterBar, Modal, RowMenu, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const STATUSES = ['DRAFT', 'REVIEW', 'APPROVED', 'IMPLEMENTED', 'OBSOLETE'];
 const PRIORITIES = ['P0', 'P1', 'P2', 'P3'].map((p) => ({ value: p, label: p }));
@@ -71,33 +71,35 @@ export default function Requirements() {
       </div>
 
       {tab === 'list' && <>
-        <div className="grid gap-2 sm:grid-cols-3">
-          <input className="input" placeholder="Search ID, title, module" aria-label="Search requirements" value={query.search} onChange={(e) => setQuery({ ...query, search: e.target.value })} />
+        <FilterBar active={['status', 'priority'].filter((k) => query[k]).length}
+          search={<input className="input" placeholder="Search ID, title, module" aria-label="Search requirements" value={query.search} onChange={(e) => setQuery({ ...query, search: e.target.value })} />}>
           <select className="input" aria-label="Filter by status" value={query.status} onChange={(e) => setQuery({ ...query, status: e.target.value })}>
             <option value="">All statuses</option>{STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
           </select>
           <select className="input" aria-label="Filter by priority" value={query.priority} onChange={(e) => setQuery({ ...query, priority: e.target.value })}>
             <option value="">All priorities</option>{PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
-        </div>
+        </FilterBar>
         <Async state={list} isEmpty={(d) => !d.length} empty="No requirements yet. Add one, or import a CSV with columns title, description, acceptanceCriteria, module, priority, status.">{(items) => (
           <div className="card overflow-x-auto !p-0">
-            <table className="w-full">
+            <table className="stack w-full">
               <thead><tr>{['ID', 'Requirement', 'Priority', 'Status', 'Tests', 'Coverage', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>{items.map((r) => (
                 <tr key={r.id}>
                   <td className="td whitespace-nowrap font-mono text-xs">{r.code}</td>
-                  <td className="td">{r.title}{r.module && <span className="block text-xs text-2">{r.module}</span>}</td>
+                  <td className="td main">{r.title}{r.module && <span className="block text-xs text-2">{r.module}</span>}</td>
                   <td className="td"><Badge value={r.priority} /></td>
                   <td className="td">{label(r.status)}</td>
-                  <td className="td">{r.testCases.length}</td>
+                  <td className="td" data-label="Tests">{r.testCases.length}</td>
                   <td className="td"><CoverageBadge value={r.coverage} /></td>
-                  <td className="td">{!readOnly && (
+                  <td className="td actions">{!readOnly && (
                     <div className="flex gap-1 whitespace-nowrap">
                       <button className="btn-soft btn-sm" onClick={() => setLinking(r)}>Link tests</button>
-                      <button className="btn btn-sm" onClick={() => generate(r)} title="Generate test cases for this requirement with AI"><Sparkles size={14} />AI tests</button>
-                      <button className="btn btn-sm" onClick={() => setEditing(r)}>Edit</button>
-                      <button className="btn-danger btn-sm" onClick={async () => (await confirm(`Delete ${r.code}? Linked test cases are kept.`)) && act(() => api(`${base}/${r.id}`, { method: 'DELETE' }), 'Requirement deleted')}>Delete</button>
+                      <RowMenu label={r.code} items={[
+                        { label: 'Write tests with AI', icon: Sparkles, onClick: () => generate(r) },
+                        { label: 'Edit', icon: Pencil, onClick: () => setEditing(r) },
+                        { label: 'Delete', icon: Trash2, danger: true, onClick: async () => (await confirm(`Delete ${r.code}? Linked test cases are kept.`)) && act(() => api(`${base}/${r.id}`, { method: 'DELETE' }), 'Requirement deleted') },
+                      ]} />
                     </div>
                   )}</td>
                 </tr>

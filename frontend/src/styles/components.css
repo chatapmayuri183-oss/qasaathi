@@ -112,6 +112,19 @@ select.input {
 tbody tr { transition: background-color .12s; }
 tbody tr:hover { background: var(--card-hover); }
 
+/* On a phone each row of a "stack" table becomes a card. Give every cell a data-label; "main" cells take a full line without one. */
+@media (width < 40rem) {
+  table.stack, table.stack > tbody { display: block; }
+  table.stack > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; padding: .9rem 1rem; border-top: 1px solid var(--divider); }
+  table.stack > tbody > tr:first-child { border-top: 0; }
+  table.stack > tbody > tr > td { display: flex; align-items: center; gap: .4rem; padding: 0; border: 0; }
+  table.stack > tbody > tr > td[data-label]::before { content: attr(data-label); font-size: 12px; color: var(--text-2); }
+  table.stack > tbody > tr > td.main { display: block; flex-basis: 100%; }
+  table.stack > tbody > tr > td.actions { flex-basis: 100%; }
+  table.stack > tbody > tr > td:empty { display: none; }
+}
+
 /* ───────────────────────── Code ───────────────────────── */
 @utility code-block { @apply overflow-auto rounded-xl border p-3 text-xs; background: var(--code-bg); color: var(--code-text); border-color: var(--border); }
 @utility terminal { @apply overflow-auto rounded-xl p-4 text-xs; background: var(--terminal-bg); color: var(--terminal-text); }

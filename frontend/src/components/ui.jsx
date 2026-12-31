@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { CircleAlert, CircleCheck, Inbox } from 'lucide-react';
+import { CircleAlert, CircleCheck, Ellipsis, Inbox, SlidersHorizontal } from 'lucide-react';
 import { api, label } from '../lib/api.js';
 import { navItem } from '../lib/nav.js';
 
@@ -188,6 +189,75 @@ export const PageHeader = ({ icon: Icon, title, subtitle, children }) => (
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
   </div>
 );
+
+/**
+ * The "⋯" menu at the end of a table row, for everything except the row's main action.
+ * items: [{ label, onClick or href, icon, danger, download }]. Empty values are skipped. It opens on top of the page, so a scrolling table never cuts it off.
+ */
+export function RowMenu({ label: name, items }) {
+  const [at, setAt] = useState(null); // position while open
+  const button = useRef(null);
+  const menu = useRef(null);
+  const shown = items.filter(Boolean);
+  const close = (focus = true) => { setAt(null); if (focus) button.current?.focus(); };
+  const toggle = () => {
+    if (at) return close();
+    const r = button.current.getBoundingClientRect();
+    const height = shown.length * 38 + 14;
+    const up = r.bottom + height > window.innerHeight && r.top > height;
+    return setAt({ right: Math.max(8, document.documentElement.clientWidth - r.right), ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }) });
+  };
+  useEffect(() => {
+    if (!at) return undefined;
+    menu.current.querySelector('[role="menuitem"]')?.focus();
+    const outside = (e) => { if (!menu.current?.contains(e.target) && !button.current?.contains(e.target)) close(false); };
+    const away = () => close(false);
+    document.addEventListener('mousedown', outside);
+    window.addEventListener('scroll', away, true);
+    window.addEventListener('resize', away);
+    return () => { document.removeEventListener('mousedown', outside); window.removeEventListener('scroll', away, true); window.removeEventListener('resize', away); };
+  }, [at]);
+  const onKeyDown = (e) => {
+    const all = [...menu.current.querySelectorAll('[role="menuitem"]')];
+    const i = all.indexOf(document.activeElement);
+    const to = { ArrowDown: (i + 1) % all.length, ArrowUp: (i - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); all[to].focus(); }
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    if (e.key === 'Tab') close();
+  };
+  if (!shown.length) return null;
+  return (
+    <>
+      <button ref={button} type="button" className="btn-ghost btn-sm !px-2" onClick={toggle} aria-label={`More actions for ${name}`} title="More actions" aria-haspopup="menu" aria-expanded={!!at}><Ellipsis size={18} /></button>
+      {at && createPortal(
+        <div ref={menu} role="menu" aria-label={`Actions for ${name}`} className="pop fixed z-50 min-w-44 popover" style={at} onKeyDown={onKeyDown}>
+          {shown.map(({ label: text, icon: Icon, onClick, href, danger, download }) => {
+            const props = { role: 'menuitem', className: `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none hover:bg-[var(--nav-hover)] focus:bg-[var(--nav-hover)] ${danger ? 'mt-1 border-t border-theme hover:text-fail focus:text-fail' : ''}` };
+            const body = <>{Icon && <Icon size={16} className="shrink-0" aria-hidden="true" />}{text}</>;
+            return href
+              ? <a key={text} {...props} href={href} download={download} onClick={() => close(false)}>{body}</a>
+              : <button key={text} type="button" {...props} onClick={() => { close(); onClick(); }}>{body}</button>;
+          })}
+        </div>, document.body)}
+    </>
+  );
+}
+
+/**
+ * Search box and filters above a list. On a phone the filters wait behind one button, so the list starts near the top.
+ * search: the search input. active: how many filters are set.
+ */
+export function FilterBar({ search, active = 0, columns = 'sm:grid-cols-3', children }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className={`grid grid-cols-[minmax(0,1fr)_auto] gap-2 ${columns}`}>
+      {search}
+      <button type="button" className="btn sm:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={id}><SlidersHorizontal size={16} />Filters{active > 0 && ` (${active})`}</button>
+      <div id={id} className={`col-span-2 grid gap-2 sm:contents ${open ? '' : 'max-sm:hidden'}`}>{children}</div>
+    </div>
+  );
+}
 
 export const Pager = ({ data, onPage }) => (
   <div className="flex items-center justify-between text-sm text-2">
