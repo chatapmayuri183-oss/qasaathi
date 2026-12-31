@@ -8,6 +8,7 @@ import { api, label, store, upload } from '../lib/api.js';
 import { Async, Badge, Field, Modal, useLoad, useUi } from './ui.jsx';
 
 export const RESULTS = ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED'];
+const SOURCES = { API: 'API collection', AUTOMATION: 'Automation Lab', CI: 'Automated' };
 const STEP_RESULTS = ['NOT_RUN', ...RESULTS];
 const KEYS = { p: 'PASSED', f: 'FAILED', b: 'BLOCKED', s: 'SKIPPED' };
 const typing = (el) => ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName);
@@ -153,7 +154,7 @@ function HistoryRow({ result: x, tc, path, canChange, onChange }) {
   return (
     <details className="tile">
       <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1"><Badge value={x.status} /><span>{x.executedBy.name} · {new Date(x.executedAt).toLocaleString()}</span>
-        {where && <span className="text-2">{where}</span>}{x.attachments.length > 0 && <span className="flex items-center gap-1 text-2"><Paperclip size={13} aria-hidden="true" />{x.attachments.length} file{x.attachments.length === 1 ? '' : 's'}</span>}{old && <span className="tag tone-warn">Test case changed since</span>}</summary>
+        {x.source !== 'MANUAL' && <span className="tag tone-neutral">{SOURCES[x.source]}</span>}{where && <span className="text-2">{where}</span>}{x.attachments.length > 0 && <span className="flex items-center gap-1 text-2"><Paperclip size={13} aria-hidden="true" />{x.attachments.length} file{x.attachments.length === 1 ? '' : 's'}</span>}{old && <span className="tag tone-warn">Test case changed since</span>}</summary>
       <div className="mt-2 space-y-1">
         {x.actualResult && <p className="whitespace-pre-wrap"><b>Actual:</b> {x.actualResult}</p>}
         {!x.snapshot ? <p className="text-2">Recorded before the tested steps were kept with each result.</p> : <>

@@ -96,7 +96,7 @@ function PassRate({ statuses }) {
 }
 
 export default function Dashboard() {
-  const { user, readOnly, projects } = useApp();
+  const { user, canCreate, projects } = useApp();
   const [only, setOnly] = useState(''); // one project, or all of them
   const state = useLoad(`/dashboard${only ? `?projectId=${only}` : ''}`);
   return (
@@ -107,7 +107,7 @@ export default function Dashboard() {
           <div className="max-w-md">
             <h1 className="page-title !text-[28px] !leading-9 !text-white">Dashboard</h1>
             <p className="mt-1 text-base text-white/90">Welcome back, {user.name.split(' ')[0]}! Here’s your testing overview.</p>
-            {!readOnly && <Link to="/projects" state={{ create: true }} className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]"><Plus size={16} />New project</Link>}
+            {canCreate && <Link to="/projects" state={{ create: true }} className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]"><Plus size={16} />New project</Link>}
           </div>
           {state.data && <PassRate statuses={state.data.statuses} />}
         </div>
@@ -159,7 +159,7 @@ export default function Dashboard() {
             <section className="card flex flex-col !p-5 lg:col-span-3">
               <CardTitle icon={Zap}>Quick actions</CardTitle>
               <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
-                {ACTIONS.filter((a) => !a.write || !readOnly).map(({ to, state: linkState, title, hint, icon: Icon, color }) => (
+                {ACTIONS.filter((a) => !a.write || canCreate).map(({ to, state: linkState, title, hint, icon: Icon, color }) => (
                   <Link key={to} to={to} state={linkState} className="tile card-hover flex flex-col !p-4">
                     <IconChip icon={Icon} color={color} />
                     <p className="mt-3 text-sm font-semibold text-[color:var(--heading)]">{title}</p>

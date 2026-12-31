@@ -65,11 +65,11 @@ const STEPS = [
 
 /** First steps for a new person. It ticks itself off from what they really did, and can be hidden. */
 export function FirstSteps() {
-  const { user, setUser, projects, selectProject, readOnly } = useApp();
+  const { user, setUser, projects, selectProject, canCreate } = useApp();
   const { toast } = useUi();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const hidden = user.settings?.hideGuide || readOnly;
+  const hidden = user.settings?.hideGuide || !canCreate;
   const { data } = useLoad(hidden ? '/auth/me' : '/dashboard/guide');
   if (hidden || !data || data.project === undefined) return null;
   const done = STEPS.filter(([k]) => data[k]).length;

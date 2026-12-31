@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { Logo } from '../components/Logo.jsx';
 import { Field, WakingNotice, formData } from '../components/ui.jsx';
 
 export default function Login({ onLogin, waking = false, session }) {
-  const [mode, setMode] = useState('login');
+  const from = useLocation().state; // an invitation already knows the email
+  const [mode, setMode] = useState(from?.mode || 'login');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState('');
@@ -44,7 +45,7 @@ export default function Login({ onLogin, waking = false, session }) {
           <div className="pb-1"><h1 className="!text-[28px] !leading-9">{title}</h1>{sub && <p className="mt-1 text-sm text-2">{sub}</p>}</div>
           {waking && <WakingNotice />}
           {mode === 'register' && <Field name="name" label="Name" required minLength={2} autoComplete="name" />}
-          <Field name="email" label="Email" type="email" required autoComplete="email" />
+          <Field name="email" label="Email" type="email" required autoComplete="email" defaultValue={from?.email} />
           {mode !== 'forgot' && <Field name="password" label="Password" type="password" required minLength={mode === 'register' ? 8 : 1}
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />}
           {mode === 'register' && <p className="-mt-2 text-xs">At least 8 characters, with letters and numbers.</p>}

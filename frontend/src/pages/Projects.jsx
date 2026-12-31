@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import JiraSettings from '../components/JiraSettings.jsx';
+import Team from '../components/Team.jsx';
 import { useOpenOnArrival } from '../lib/arrival.js';
 import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
 import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 export default function Projects() {
-  const { projects, selectProject, readOnly, project, user } = useApp();
-  const canEdit = (p) => user.role === 'ADMIN' || p.createdById === user.id; // members see who is in the project, but cannot change its details
+  const { projects, selectProject, canCreate, project } = useApp();
+  const canEdit = (p) => p.myRole === 'LEAD'; // others see who is in the project, but cannot change its details
   const { toast } = useUi();
   const [editing, setEditing] = useState(null);
-  useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "New project" on the dashboard
+  useOpenOnArrival('create', () => { if (canCreate) setEditing({}); }); // "New project" on the dashboard
 
   const [adding, setAdding] = useState(false);
   const sample = async () => {
@@ -30,8 +32,8 @@ export default function Projects() {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <ModuleTitle className="mr-auto">Projects</ModuleTitle>
-        {!readOnly && <button className="btn" disabled={adding} onClick={sample}>{adding ? 'Creating…' : 'Add sample project'}</button>}
-        {!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New project</button>}
+        {canCreate && <button className="btn" disabled={adding} onClick={sample}>{adding ? 'Creating…' : 'Add sample project'}</button>}
+        {canCreate && <button className="btn-primary" onClick={() => setEditing({})}>New project</button>}
       </div>
       <Async state={projects} isEmpty={(d) => !d.length} empty="No projects yet. Create your first one.">{(list) => (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -42,7 +44,7 @@ export default function Projects() {
               <p className="text-xs text-2">{p.type} · {p.environment} · {p._count.testCases} test cases · {p._count.bugs} bugs · {p._count.members} members</p>
               <div className="flex gap-2">
                 <button className="btn" onClick={() => selectProject(p.id)}>Open</button>
-                {!readOnly && <button className="btn" onClick={() => setEditing(p)}>{canEdit(p) ? 'Manage' : 'Members and suites'}</button>}
+                {canCreate && <button className="btn" onClick={() => setEditing(p)}>{canEdit(p) ? 'Manage' : 'Members and suites'}</button>}
               </div>
             </article>
           ))}
@@ -73,7 +75,7 @@ function Manage({ id, onDeleted }) {
   const { user } = useApp();
   const { toast, confirm } = useUi();
   const act = async (path, options, message) => {
-    try { await api(path, options); await state.reload(); toast(message); return true; }
+    try { if (path) await api(path, options); await state.reload(); toast(message); return true; }
     catch (err) { toast(err.message, 'error'); return false; }
   };
   const add = (path, message) => async (e) => {
@@ -88,23 +90,20 @@ function Manage({ id, onDeleted }) {
 
   return (
     <Async state={state}>{(p) => {
-      const owner = user.role === 'ADMIN' || p.createdById === user.id;
+      const creator = user.role === 'ADMIN' || p.createdById === user.id;
+      const canWork = ['LEAD', 'TESTER'].includes(p.myRole);
       return (
         <div className="mt-4 space-y-3 border-t border-theme pt-4">
-          <h3 className="font-semibold">Members</h3>
-          {p.members.map((m) => (
-            <div key={m.id} className="flex justify-between text-sm"><span>{m.name} ({m.email})</span>
-              {owner && m.id !== p.createdById && <button className="btn-danger" onClick={() => act(`/projects/${id}/members/${m.id}`, { method: 'DELETE' }, 'Member removed')}>Remove</button>}</div>
-          ))}
-          {owner && <form onSubmit={add('members', 'Member added')} className="flex gap-2"><input className="input" name="email" type="email" placeholder="Registered user's email *" aria-label="Member email" required /><button className="btn">Add member</button></form>}
+          <Team project={p} act={act} />
+          {p.myRole === 'LEAD' && <JiraSettings projectId={id} />}
           <h3 className="font-semibold">Test suites</h3>
           {p.suites.length === 0 && <p className="text-sm text-2">No suites yet.</p>}
           {p.suites.map((s) => (
             <div key={s.id} className="flex justify-between text-sm"><span>{s.name} ({s._count.testCases} cases)</span>
-              <button className="btn-danger" onClick={async () => (await confirm(`Delete suite "${s.name}"? Its test cases are kept.`)) && act(`/projects/${id}/suites/${s.id}`, { method: 'DELETE' }, 'Suite deleted')}>Delete</button></div>
+              {canWork && <button className="btn-danger" onClick={async () => (await confirm(`Delete suite "${s.name}"? Its test cases are kept.`)) && act(`/projects/${id}/suites/${s.id}`, { method: 'DELETE' }, 'Suite deleted')}>Delete</button>}</div>
           ))}
-          <form onSubmit={add('suites', 'Suite created')} className="flex gap-2"><input className="input" name="name" placeholder="New suite name *" aria-label="Suite name" required minLength={2} /><button className="btn">Add suite</button></form>
-          {owner && <button className="btn-danger" onClick={remove}>Delete project</button>}
+          {canWork && <form onSubmit={add('suites', 'Suite created')} className="flex gap-2"><input className="input" name="name" placeholder="New suite name *" aria-label="Suite name" required minLength={2} /><button className="btn">Add suite</button></form>}
+          {creator && <button className="btn-danger" onClick={remove}>Delete project</button>}
         </div>
       );
     }}</Async>

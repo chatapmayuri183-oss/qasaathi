@@ -68,7 +68,7 @@ export default function Automation() {
           {st.enabled && !st.canRun && <p>Only Admins and Automation Engineers can run scripts. You can view and edit them.</p>}
         </div>
       )}
-      <p className="text-xs text-2">Scripts are Playwright tests in JavaScript. <code>page.goto('login.html')</code> opens the built-in Demo Shop. Each run may take up to 2 minutes and can only open approved sites.</p>
+      <p className="text-xs text-2">Scripts are Playwright tests in JavaScript. <code>page.goto('login.html')</code> opens the built-in Demo Shop. Each run may take up to 2 minutes and can only open approved sites. Start a test title with a test case ID, such as <code>{project.key}-TC-001</code>, and every run gives that test case a result.</p>
 
       <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
         <aside className="card h-fit space-y-1">

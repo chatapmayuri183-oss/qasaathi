@@ -27,10 +27,11 @@ const checkDates = (start, end) => {
 
 router.get('/', async (req, res) => {
   const where = req.user.role === 'ADMIN' ? {} : { members: { some: { userId: req.user.id } } };
-  ok(res, await prisma.project.findMany({
+  const list = await prisma.project.findMany({
     where, orderBy: { createdAt: 'desc' },
-    include: { _count: { select: { testCases: { where: { archivedAt: null } }, bugs: { where: { archivedAt: null } }, members: true } } },
-  }));
+    include: { members: { where: { userId: req.user.id } }, _count: { select: { testCases: { where: { archivedAt: null } }, bugs: { where: { archivedAt: null } }, members: true } } },
+  });
+  ok(res, list.map(({ members, ...p }) => ({ ...p, myRole: projectRole(req.user, p, members[0]) })));
 });
 
 router.post('/', async (req, res) => {

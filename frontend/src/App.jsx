@@ -25,6 +25,7 @@ const Docs = lazy(() => import('./pages/Docs.jsx'));
 const TestCases = lazy(() => import('./pages/TestCases.jsx'));
 const TestRuns = lazy(() => import('./pages/TestRuns.jsx'));
 const ReleasePage = lazy(() => import('./pages/ReleasePage.jsx'));
+const Invite = lazy(() => import('./pages/Invite.jsx'));
 const SharedRelease = lazy(() => import('./pages/SharedRelease.jsx'));
 const Bugs = lazy(() => import('./pages/Bugs.jsx'));
 const ApiTester = lazy(() => import('./pages/ApiTester.jsx'));
@@ -37,9 +38,9 @@ const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
 
 export default function App() {
-  // A shared release page opens for anyone who has the link, logged in or not.
-  if (useLocation().pathname.startsWith('/share/')) {
-    return <Suspense fallback={<Splash />}><Routes><Route path="/share/releases/:token" element={<SharedRelease />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes></Suspense>;
+  // A shared release page and an invitation open for anyone who has the link, logged in or not.
+  if (/^\/(share|invite)\//.test(useLocation().pathname)) {
+    return <Suspense fallback={<Splash />}><Routes><Route path="/share/releases/:token" element={<SharedRelease />} /><Route path="/invite/:token" element={<Invite />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes></Suspense>;
   }
   return <Site />;
 }
@@ -136,7 +137,7 @@ function Shell({ user, setUser }) {
   };
 
   return (
-    <AppContext.Provider value={{ user, setUser, project, projects, selectProject, readOnly: user.role === 'VIEWER', owner: user.role === 'ADMIN' || project?.createdById === user.id }}>
+    <AppContext.Provider value={{ user, setUser, project, projects, selectProject, canCreate: user.role !== 'VIEWER', readOnly: !['LEAD', 'TESTER'].includes(project?.myRole), bugsReadOnly: !project || project.myRole === 'VIEWER', owner: project?.myRole === 'LEAD' }}>
       <div className="min-h-screen lg:flex">
         {/* Laptop and desktop: sidebar always visible, can shrink to icons. */}
         <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-theme print:!hidden lg:block ${collapsed ? 'w-[76px]' : 'w-[248px]'} transition-[width] duration-200`}

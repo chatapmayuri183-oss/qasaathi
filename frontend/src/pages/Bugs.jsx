@@ -4,6 +4,7 @@ import { useApp } from '../App.jsx';
 import Attachments, { ACCEPT } from '../components/Attachments.jsx';
 import BugTimeline from '../components/BugTimeline.jsx';
 import { BulkBar, BulkSelect, pickAll, pickOne } from '../components/BulkBar.jsx';
+import JiraLink from '../components/JiraLink.jsx';
 import CopyLink from '../components/CopyLink.jsx';
 import { api, label, upload } from '../lib/api.js';
 import { useFilters } from '../lib/filters.js';
@@ -20,7 +21,7 @@ const REASONS = [
 const reasonText = (v) => (v === 'FIXED' ? 'Fixed' : REASONS.find((r) => r.value === v)?.label || label(v));
 
 export default function Bugs() {
-  const { project, readOnly } = useApp();
+  const { project, bugsReadOnly: readOnly } = useApp();
   const { code: open } = useParams(); // /bugs/SHOP-BUG-001 opens that bug
   const { toast, confirm } = useUi();
   const [picked, setPicked] = useState([]);
@@ -31,6 +32,7 @@ export default function Bugs() {
   const list = useLoad(`${base}/bugs?${search}`);
   const detail = useLoad(base);
   const [creating, setCreating] = useState(location.state?.draft || null);
+  const jira = useLoad(`${base}/jira`);
   const setOpen = (code) => navigate({ pathname: `/bugs${code ? `/${code}` : ''}`, search: window.location.search });
   const members = [{ value: '', label: 'Unassigned' }, ...(detail.data?.members.map((m) => ({ value: m.id, label: m.name })) || [])];
   const closeCreate = () => { setCreating(null); navigate('.', { replace: true, state: null }); };
@@ -48,11 +50,12 @@ export default function Bugs() {
     const files = form.getAll('files').filter((f) => f.size);
     form.delete('files');
     const body = { ...formData(e), testCaseId: creating.testCaseId || null, executionId: creating.executionId || null };
-    delete body.files;
+    const toJira = body.toJira; delete body.files; delete body.toJira;
     try {
       const bug = await api(`${base}/bugs`, { method: 'POST', body });
       const failed = [];
       for (const file of files) { try { await upload(`${base}/bugs/${bug.id}/attachments`, file); } catch (err) { failed.push(err.message); } }
+      if (toJira) { try { await api(`${base}/bugs/${bug.id}/jira`, { method: 'POST', body: {} }); } catch (err) { toast(`The bug is saved here, but not in Jira: ${err.message}`, 'error'); } }
       closeCreate(); list.reload();
       toast(failed.length ? `Bug reported, but ${failed.length} file(s) were not attached: ${failed[0]}` : 'Bug reported', failed.length ? 'error' : 'success');
     } catch (err) { toast(err.message, 'error'); }
@@ -109,6 +112,7 @@ export default function Bugs() {
             <BugFields bug={{ environment: project.environment, ...creating }} members={members} />
             <label className="text-sm sm:col-span-2"><span className="mb-1 block font-medium">Attachments (screenshots, logs, PDF · up to 5 MB each)</span>
               <input type="file" name="files" multiple accept={ACCEPT} className="text-sm" /></label>
+            {jira.data?.connected && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="toJira" value="1" />Also create an issue in Jira ({jira.data.projectKey})</label>}
             <div className="text-right sm:col-span-2"><button className="btn-primary">Submit bug</button></div>
           </form>
         </Modal>
@@ -199,6 +203,7 @@ function BugDetail({ path, members, readOnly, onClose }) {
             </div>
             {mode === 'close' && <CloseWithReason bug={b} onCancel={() => setMode(null)} onSave={(body) => patch(body, `${b.code} closed`)} />}
           </>}
+          <JiraLink path={path} bug={b} readOnly={readOnly} act={act} />
           <Attachments path={path} files={b.attachments} readOnly={readOnly} onChange={state.reload} />
           <BugTimeline path={path} bug={b} members={members.filter((m) => m.value).map((m) => ({ id: m.value, name: m.label }))} readOnly={readOnly} onChange={state.reload} />
           {!readOnly && <>

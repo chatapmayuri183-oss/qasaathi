@@ -7,6 +7,7 @@ const LONG = ['description', 'steps', 'expectedResult', 'actualResult'];
 const PLAIN = ['title', 'module', 'environment', 'assignee', 'priority'];
 const value = (field, v) => (v ? (PLAIN.includes(field) ? v : label(v)) : field === 'assignee' ? 'nobody' : 'empty');
 const eventText = (e) => {
+  if (e.field === 'jira') return e.to ? `linked Jira issue ${e.to}` : `unlinked Jira issue ${e.from}`;
   if (e.field === 'archived') return e.to ? 'archived this bug' : 'restored this bug';
   if (LONG.includes(e.field)) return `changed the ${FIELD[e.field]}`;
   return <>changed the {FIELD[e.field] || e.field} from <b>{value(e.field, e.from)}</b> to <b>{value(e.field, e.to)}</b></>;

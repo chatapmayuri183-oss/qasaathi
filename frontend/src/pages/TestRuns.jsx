@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ListRestart, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
+import ImportResults from '../components/ImportResults.jsx';
 import ExecuteCase from '../components/ExecuteCase.jsx';
 import { suiteOptions } from '../components/Suites.jsx';
 import { RunProgress } from '../components/RunProgress.jsx';
@@ -29,6 +30,7 @@ function RunList() {
   const releases = useLoad(`${base}/releases`);
   const [creating, setCreating] = useState(null);
   const [managing, setManaging] = useState(false);
+  const [importing, setImporting] = useState(false);
   useOpenOnArrival('create', (preset) => { if (!readOnly) setCreating(typeof preset === 'object' ? preset : {}); });
 
   return (
@@ -36,6 +38,7 @@ function RunList() {
       <div className="flex flex-wrap items-center gap-2">
         <ModuleTitle className="mr-auto">Test Runs</ModuleTitle>
         <button className="btn" onClick={() => setManaging(true)}>Releases</button>
+        {!readOnly && <button className="btn" onClick={() => setImporting(true)}>Import automated results</button>}
         {!readOnly && <button className="btn-primary" onClick={() => setCreating({})}>New test run</button>}
       </div>
       <p className="max-w-3xl text-sm text-2">A test run is one round of testing for one build or release. Its results stay on their own, so testing version 2 never overwrites the results of version 1.</p>
@@ -63,6 +66,7 @@ function RunList() {
         </div>
       )}</Async>
       {creating && <NewRun base={base} releases={releases.data || []} preset={creating} onReleases={releases.reload} onClose={() => setCreating(null)} onDone={(run) => navigate(`/test-runs/${run.code}`)} />}
+      {importing && <ImportResults releases={releases.data || []} onClose={() => { setImporting(false); runs.reload(); }} onDone={(run) => (run ? navigate(`/test-runs/${run.code}`) : setImporting(false))} />}
       {managing && <Releases base={base} state={releases} readOnly={readOnly} onClose={() => { setManaging(false); runs.reload(); }} />}
     </>
   );

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CasePicker } from '../components/ImportResults.jsx';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../App.jsx';
 import { api, label } from '../lib/api.js';
@@ -30,11 +31,14 @@ export default function ApiTester() {
   const [runResult, setRunResult] = useState(null);
   const [running, setRunning] = useState(null);
   const [stopOnFailure, setStopOnFailure] = useState(false);
+  const [testCase, setTestCase] = useState(null); // the test case this request checks
+  const [testRunId, setTestRunId] = useState('');
+  const openRuns = useLoad(`/projects/${project.id}/runs?state=OPEN`);
   const activeEnv = environments.data?.find((e) => e.id === envId);
   const chooseEnv = (id) => { setEnvId(id); store.set(`api-env-${project.id}`, id); };
   const runCollection = async (collection) => {
     setRunning(collection);
-    try { setRunResult(await api(`${base}/run-collection`, { method: 'POST', body: { collection, stopOnFailure, ...(activeEnv && { environmentId: activeEnv.id }) } })); runs.reload(); history.reload(); }
+    try { setRunResult(await api(`${base}/run-collection`, { method: 'POST', body: { collection, stopOnFailure, ...(testRunId && { testRunId }), ...(activeEnv && { environmentId: activeEnv.id }) } })); runs.reload(); history.reload(); }
     catch (err) { toast(err.message, 'error'); }
     finally { setRunning(null); }
   };
@@ -50,11 +54,11 @@ export default function ApiTester() {
   };
   const save = async (e) => {
     const extra = formData(e); const form = e.currentTarget;
-    try { setLoaded(await api(`${base}/saved`, { method: 'POST', body: { ...req, ...extra } })); form.reset(); saved.reload(); toast('Saved. Credentials are never stored.'); }
+    try { setLoaded(await api(`${base}/saved`, { method: 'POST', body: { ...req, ...extra, testCaseId: testCase?.id } })); form.reset(); saved.reload(); toast('Saved. Credentials are never stored.'); }
     catch (err) { toast(err.message, 'error'); }
   };
   const update = async () => {
-    try { setLoaded(await api(`${base}/saved/${loaded.id}`, { method: 'PUT', body: { ...req, name: loaded.name, collection: loaded.collection } })); saved.reload(); toast(`"${loaded.name}" updated. Credentials are never stored.`); }
+    try { setLoaded(await api(`${base}/saved/${loaded.id}`, { method: 'PUT', body: { ...req, name: loaded.name, collection: loaded.collection, testCaseId: testCase?.id } })); saved.reload(); toast(`"${loaded.name}" updated. Credentials are never stored.`); }
     catch (err) { toast(err.message, 'error'); }
   };
   const failedChecks = response?.checks.filter((c) => !c.passed) || [];
@@ -183,14 +187,15 @@ export default function ApiTester() {
           <Async state={saved} isEmpty={(d) => !d.length} empty="Nothing saved yet.">{(items) => (
             <div className="space-y-3">
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={stopOnFailure} onChange={(e) => setStopOnFailure(e.target.checked)} />Stop a run at the first failure</label>
+            {openRuns.data?.length > 0 && items.some((i) => i.testCase) && <label className="block text-xs">Put results into a test run<select className="input mt-1" value={testRunId} onChange={(e) => setTestRunId(e.target.value)}><option value="">No, only the test case history</option>{openRuns.data.map((r) => <option key={r.id} value={r.id}>{r.code} {r.name}</option>)}</select></label>}
             {[...new Set(items.map((i) => i.collection))].map((collection) => (
             <div key={collection}>
             <div className="mb-1 flex items-center justify-between"><span className="text-xs font-semibold uppercase text-2">{collection}</span>
               <button className="btn btn-sm !px-2" disabled={!!running} onClick={() => runCollection(collection)} aria-label={`Run collection ${collection}`}><Play size={12} />{running === collection ? 'Running…' : 'Run'}</button></div>
             <ul className="space-y-1 text-sm">{items.filter((i) => i.collection === collection).map((item) => (
               <li key={item.id} className="flex items-center gap-1">
-                <button className="flex-1 truncate text-left hover:underline" onClick={() => { setReq({ method: item.method, url: item.url, query: item.query, headers: item.headers, body: item.body, assertions: item.assertions, extract: item.extract || [] }); setLoaded(item); setResponse(null); }} aria-current={loaded?.id === item.id || undefined}>
-                  <span className="text-xs text-2">{item.method}</span><br />{item.name}</button>
+                <button className="flex-1 truncate text-left hover:underline" onClick={() => { setReq({ method: item.method, url: item.url, query: item.query, headers: item.headers, body: item.body, assertions: item.assertions, extract: item.extract || [] }); setLoaded(item); setTestCase(item.testCase && { id: item.testCaseId, ...item.testCase }); setResponse(null); }} aria-current={loaded?.id === item.id || undefined}>
+                  <span className="text-xs text-2">{item.method}</span>{item.testCase && <span className="text-xs text-2"> · {item.testCase.code}</span>}<br />{item.name}</button>
                 <button className="btn-ghost btn-sm !px-2 hover:text-[color:var(--danger)]" aria-label={`Delete ${item.name}`} onClick={() => remove(item)}>✕</button>
               </li>
             ))}</ul>
@@ -198,10 +203,11 @@ export default function ApiTester() {
             ))}
             </div>
           )}</Async>
+          <div className="space-y-1 border-t border-theme pt-3 text-sm"><span className="label-text">Counts for test case</span><CasePicker value={testCase} onChange={setTestCase} label="Counts for test case" /><p className="text-xs text-2">Optional. Save the request to keep it. Running its collection then passes or fails this test case.</p></div>
           {loaded && <div className="space-y-2 border-t border-theme pt-3 text-sm">
             <p>Open: <b>{loaded.name}</b></p>
             <div className="flex gap-2"><button className="btn-soft flex-1" disabled={!req.url} onClick={update}>Update “{loaded.name.length > 16 ? `${loaded.name.slice(0, 15)}…` : loaded.name}”</button>
-              <button className="btn" onClick={() => { setLoaded(null); setReq(EMPTY); setResponse(null); }}>New</button></div>
+              <button className="btn" onClick={() => { setLoaded(null); setReq(EMPTY); setTestCase(null); setResponse(null); }}>New</button></div>
           </div>}
           <form onSubmit={save} className="space-y-2 border-t border-theme pt-3">
             <input className="input" name="name" aria-label="Request name" placeholder="Request name *" required />
@@ -214,6 +220,7 @@ export default function ApiTester() {
       {runResult && (
         <Modal title={`Run: ${runResult.collection} — ${runResult.passed}/${runResult.total} passed`} onClose={() => setRunResult(null)}>
           <p className="mb-2 text-sm text-2">{runResult.environment ? `Environment ${runResult.environment}` : 'No environment'} · {runResult.durationMs} ms · {new Date(runResult.createdAt).toLocaleString()}</p>
+          {runResult.testCases?.length > 0 && <p className="mb-2 text-sm" role="status">Test cases updated: {runResult.testCases.map((t) => `${t.code} ${label(t.status).toLowerCase()}`).join(', ')}{runResult.testRun && ` in ${runResult.testRun.code}`}.</p>}
           <div className="max-h-[60vh] space-y-2 overflow-y-auto" data-testid="run-results">
             {runResult.results.map((r, i) => (
               <div key={i} className="tile text-sm">
