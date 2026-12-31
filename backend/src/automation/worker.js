@@ -1,5 +1,5 @@
 // Runs Playwright scripts one at a time in a separate Node.js process.
-// Isolation measures: own process, hard time limit, environment without any TestPilot secrets,
+// Isolation measures: own process, hard time limit, environment without any Plimsure secrets,
 // browsing limited to approved hosts, and a static check of the script (guard.js).
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -48,7 +48,7 @@ export const test = base.extend({
     await context.route('**/*', (route) => {
       const url = new URL(route.request().url());
       if (['data:', 'blob:', 'about:'].includes(url.protocol) || allowed.includes(url.host.toLowerCase())) return route.continue();
-      console.log('[TestPilot] Blocked request to ' + url.host + ' (not an approved host)');
+      console.log('[Plimsure] Blocked request to ' + url.host + ' (not an approved host)');
       return route.abort('blockedbyclient');
     });
     await use(context);

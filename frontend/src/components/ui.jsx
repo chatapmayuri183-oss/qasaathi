@@ -124,7 +124,7 @@ export function Async({ state, empty, isEmpty, children }) {
 /** Shown while the free server starts after a quiet spell. */
 export const WakingNotice = () => (
   <div role="status" className="callout tone-info">
-    <p className="font-semibold text-[color:var(--heading)]">TestPilot is starting up</p>
+    <p className="font-semibold text-[color:var(--heading)]">Plimsure is starting up</p>
     <p className="text-2">It rests when nobody is using it. This takes up to a minute, and only the first time.</p>
     <span className="mt-2.5 block h-1 overflow-hidden rounded-full surface-2" aria-hidden="true"><span className="block h-full w-1/3 rounded-full" style={{ background: 'var(--mint-line)', animation: 'tp-wait 1.6s ease-in-out infinite' }} /></span>
   </div>

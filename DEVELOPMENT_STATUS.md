@@ -9,7 +9,7 @@ _Last updated: 29 Dec 2026_
 Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Waiting for input").
 
 ## Verified
-- 70 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
+- 85 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
 - 49 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
 - Production build succeeds; every page checked by screenshot; Word/Excel exports opened and checked
 
@@ -28,8 +28,8 @@ Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Wa
 | 10 | Security Testing Lab | ✅ |
 | 11 | Reports & Analytics | ✅ |
 | 12 | Users & Settings (password reset, notifications) | ✅ |
-| + | Flightpath design system (docs/DESIGN_SYSTEM.md, /design-system) | ✅ |
-| + | Helmet logo in the app, browser tab and phone icons | ✅ |
+| + | Waterline design system (docs/DESIGN_SYSTEM.md, /design-system) | ✅ |
+| + | Plimsure name and ring-and-waterline logo in the app, browser tab and phone icons | ✅ |
 | + | One menu link per page, duplicates removed (e2e/no-duplicates.spec.js) | ✅ |
 | + | Design review points: calm tables, phone cards, signature colours, three text sizes, faster first visit | ✅ |
 | + | API Docs (OpenAPI), CI, deployment config | ✅ |

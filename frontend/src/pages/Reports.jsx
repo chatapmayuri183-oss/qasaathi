@@ -146,7 +146,7 @@ export default function Reports() {
                   <Table columns={['Requirement', 'Title', 'Priority']} rows={r.coverage.failingRequirements.map((x) => [x.code, x.title, <Badge key="p" value={x.priority} />])} empty="No requirement has a failing test." /></div>
               </div>
             </Section>
-            <p className="text-xs text-2">Generated {new Date(r.range.generatedAt).toLocaleString()} by TestPilot AI.</p>
+            <p className="text-xs text-2">Generated {new Date(r.range.generatedAt).toLocaleString()} by Plimsure.</p>
           </div>
         );
       }}</Async>

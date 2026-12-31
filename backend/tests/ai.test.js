@@ -164,7 +164,7 @@ test('project data: included when ticked (live test cases, bugs, help), left out
   assert.match(systemOf(), /PROJECT DATA/);
   assert.match(systemOf(), new RegExp(`${tc.body.data.code} \\| Checkout applies coupon once`));
   assert.match(systemOf(), /AIP-BUG-001 \| Coupon applied twice \| HIGH/);
-  assert.match(systemOf(), /ABOUT TESTPILOT/);
+  assert.match(systemOf(), /ABOUT PLIMSURE/);
 
   await send(id, { content: 'Which bugs are open?', useProjectData: false });
   assert.doesNotMatch(systemOf(), /PROJECT DATA|Coupon applied twice/);

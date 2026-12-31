@@ -1,6 +1,6 @@
-# Flightpath: the TestPilot AI design system
+# Waterline: the Plimsure design system
 
-Flightpath keeps the colours TestPilot already had (soft lavender by day, deep navy by night, indigo as the brand colour) and turns them into one set of rules. The name comes from the product: a release is a flight, and each test is a checkpoint on the route. That picture appears on the dashboard only, so the working pages stay calm. The login and password reset pages use one soft gradient across the whole page (`login-bg`), with no panels and no illustration.
+Waterline keeps the colours Plimsure already had (soft lavender by day, deep navy by night, indigo as the brand colour) and turns them into one set of rules. The name comes from the product. A ship carries a mark on its hull, the Plimsoll line, that shows if it is safe to sail. Plimsure does that for a release. That picture appears on the dashboard only, so the working pages stay calm. The login and password reset pages use one soft gradient across the whole page (`login-bg`), with no panels and no illustration.
 
 **See it live:** log in and open `/design-system`. That page uses the same components as the app, in light and dark.
 
@@ -13,7 +13,7 @@ Flightpath keeps the colours TestPilot already had (soft lavender by day, deep n
 | Default look of headings, inputs, focus, print | `frontend/src/styles/base.css` |
 | Buttons, cards, tables, tags, tabs | `frontend/src/styles/components.css` |
 | AI answers (Markdown) | `frontend/src/styles/markdown.css` |
-| React components | `frontend/src/components/ui.jsx`, `FlightArt.jsx` |
+| React components | `frontend/src/components/ui.jsx`, `WaterlineArt.jsx` |
 | Logo | `frontend/src/components/Logo.jsx`, files in `frontend/public` |
 | Module icons and colours | `frontend/src/lib/nav.js` |
 | Chart colours | `frontend/src/lib/theme.js` |
@@ -23,10 +23,10 @@ To change a colour for the whole app, change it once in `tokens.css`: the first 
 
 ## Logo
 
-A pilot's helmet: the helmet is the "Pilot", the green tick in the visor is the "Test" that passed, the tilted horizon is a release in flight, and the star is the AI.
+The name is Plimsoll + sure. The white ring is the safety mark on a ship's hull. The mint line is the waterline: it runs into the ring and rises into a tick, a release that passed its checks. Navy is the deep water, and mint is the colour of a pass across the app.
 
 - Always use `<Logo />` or `<LogoMark size={...} />`. Do not draw the logo by hand in a page.
-- `logo.svg` has the full detail. Below 48 px the component switches to `favicon.svg`, a simpler drawing that stays clear.
+- `logo.svg` has the full detail. Below 48 px the component switches to `favicon.svg`, a bolder drawing that stays clear.
 - Do not recolour, stretch or tilt it. The browser tab, phone and home screen icons are in `frontend/public`.
 
 ## Colour

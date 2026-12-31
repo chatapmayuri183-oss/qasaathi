@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Plus, Sparkles, XCircle, Zap } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { FlightBanner } from '../components/FlightArt.jsx';
+import { WaterlineBanner } from '../components/WaterlineArt.jsx';
 import { Async, CardTitle, EmptyState, IconChip, useLoad } from '../components/ui.jsx';
 import { label } from '../lib/api.js';
 import { chartTheme } from '../lib/theme.js';
@@ -99,7 +99,7 @@ export default function Dashboard() {
   return (
     <>
       <section className="hero rounded-2xl px-5 py-6 shadow-[var(--shadow-md)] sm:px-8 sm:py-7">
-        <FlightBanner className="absolute inset-y-0 right-0 h-full w-full md:w-[78%]" wideOnly />
+        <WaterlineBanner className="absolute inset-y-0 right-0 h-full w-full md:w-[78%]" wideOnly />
         <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
           <div className="max-w-md">
             <h1 className="page-title !text-[28px] !leading-9 !text-white">Dashboard</h1>

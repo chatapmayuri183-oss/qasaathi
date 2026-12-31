@@ -221,7 +221,7 @@ function SetupCard({ reason }) {
     return (
       <div className="callout tone-warn" role="alert">
         <p className="font-semibold">The AI assistant is not set up yet</p>
-        <p className="text-2">An admin needs to switch it on. Everything else in TestPilot works without it.</p>
+        <p className="text-2">An admin needs to switch it on. Everything else in Plimsure works without it.</p>
       </div>
     );
   }
@@ -253,7 +253,7 @@ function Answer({ message, base, project, onSaved }) {
   const ids = cases ? caseIds(meta) : {};
   const tokens = (meta.usage?.input || 0) + (meta.usage?.output || 0);
   const isDocument = message.mode === 'document';
-  const docTitle = titleOf(message.content, isDocument ? 'Test document' : 'TestPilot answer');
+  const docTitle = titleOf(message.content, isDocument ? 'Test document' : 'Plimsure answer');
   const casesTitle = `${project.key} test cases`;
   const baseName = cases ? `${slug(project.key)}-test-cases-${new Date().toISOString().slice(0, 10)}` : slug(docTitle);
   const hasTable = /^\s*\|.+\|\s*$/m.test(message.content);
@@ -273,7 +273,7 @@ function Answer({ message, base, project, onSaved }) {
       { title: casesTitle, project: `${project.key} — ${project.name}`, summary: '', assumptions: [] }), `${baseName}.xlsx`) },
     { label: 'Word (.docx)', icon: FileText, run: async () => download(await toDocx({ markdown: message.content, title: casesTitle,
       project: `${project.key} — ${project.name}`, cases, ids }), `${baseName}.docx`) },
-    { label: 'CSV (TestPilot import format)', icon: FileSpreadsheet, run: async () => download(new Blob([casesToCsv(cases)], { type: 'text/csv' }), `${baseName}.csv`) },
+    { label: 'CSV (Plimsure import format)', icon: FileSpreadsheet, run: async () => download(new Blob([casesToCsv(cases)], { type: 'text/csv' }), `${baseName}.csv`) },
     { label: 'Text (.txt)', icon: FileText, run: async () => download(new Blob([`${markdownToText(message.content)}\n${casesToText(cases, ids, casesTitle)}`], { type: 'text/plain' }), `${baseName}.txt`) },
   ] : [
     { label: 'Word (.docx)', icon: FileText, run: async () => download(await toDocx({ markdown: isDocument ? documentPart(message.content) : message.content,

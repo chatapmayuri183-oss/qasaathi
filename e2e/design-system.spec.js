@@ -66,7 +66,7 @@ test('secret environment variables have a show and hide button', async ({ page }
 test('design system page shows the live components', async ({ page }) => {
   await login(page);
   await page.goto('/design-system');
-  await expect(page.getByRole('heading', { name: 'Flightpath design system' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Waterline design system' })).toBeVisible();
   await page.getByRole('button', { name: 'Success message' }).click();
   await expect(page.getByText('Test case saved')).toBeVisible();
   await page.getByRole('button', { name: 'Dialog' }).click();
@@ -75,12 +75,12 @@ test('design system page shows the live components', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('the helmet logo shows on the login page, in the app and in the browser tab', async ({ page, request }) => {
+test('the logo shows on the login page, in the app and in the browser tab', async ({ page, request }) => {
   const loaded = () => page.getByTestId('logo-mark').evaluateAll((all) => all.length > 0 && all.every((i) => i.complete && i.naturalWidth > 0));
   await page.goto('/login');
   await expect.poll(loaded).toBe(true);
   await login(page);
-  await expect(page.getByRole('link', { name: 'TestPilot AI home' }).filter({ visible: true }).getByTestId('logo-mark')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Plimsure home' }).filter({ visible: true }).getByTestId('logo-mark')).toBeVisible();
   await expect.poll(loaded).toBe(true);
   // A missing file would answer with the app's own HTML page, so check the type as well as the status.
   for (const [path, type] of [['/favicon.svg', 'image/svg+xml'], ['/logo.svg', 'image/svg+xml'], ['/favicon.ico', 'image/'], ['/apple-touch-icon.png', 'image/png'], ['/icon-192.png', 'image/png'], ['/icon-512.png', 'image/png'], ['/icon-maskable-512.png', 'image/png'], ['/site.webmanifest', 'json']]) {

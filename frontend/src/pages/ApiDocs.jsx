@@ -16,9 +16,9 @@ export default function ApiDocs() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <ModuleTitle className="mr-auto">API Docs</ModuleTitle>
-        <a className="btn" href="/api/docs/openapi.json" download="testpilot-openapi.json"><Download size={16} />OpenAPI JSON (import into Postman)</a>
+        <a className="btn" href="/api/docs/openapi.json" download="plimsure-openapi.json"><Download size={16} />OpenAPI JSON (import into Postman)</a>
       </div>
-      <p className="text-sm text-2">Every endpoint of TestPilot's REST API. "Try it" calls the API as you, using your current login. Responses look like <code>{'{ success, message, data }'}</code>; write requests need the header <code>X-Requested-With: testpilot</code>.</p>
+      <p className="text-sm text-2">Every endpoint of Plimsure's REST API. "Try it" calls the API as you, using your current login. Responses look like <code>{'{ success, message, data }'}</code>; write requests need the header <code>X-Requested-With: testpilot</code>.</p>
       <input className="input" placeholder="Filter by path, tag or description" aria-label="Filter endpoints" value={filter} onChange={(e) => setFilter(e.target.value)} />
       <Async state={{ ...spec, reload: load }}>{(s) => <Groups spec={s} filter={filter.toLowerCase()} />}</Async>
     </div>

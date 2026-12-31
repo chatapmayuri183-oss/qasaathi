@@ -1,4 +1,4 @@
-// TestPilot tests its own API for common weaknesses (OWASP Top 10 categories), using a temporary local server.
+// Plimsure tests its own API for common weaknesses (OWASP Top 10 categories), using a temporary local server.
 import jwt from 'jsonwebtoken';
 import { once } from 'node:events';
 import { config } from '../config.js';

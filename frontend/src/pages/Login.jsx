@@ -36,11 +36,11 @@ export default function Login({ onLogin, waking = false, session }) {
       <header className="mx-auto w-full max-w-[76rem]"><Logo large /></header>
       <main className="mx-auto grid w-full max-w-[76rem] flex-1 content-start justify-items-center gap-x-20 pb-10 pt-[9vh] lg:content-center lg:items-center lg:py-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:justify-items-start">
         <div className="hidden space-y-6 lg:block">
-          <h2 className="max-w-[13ch] text-balance text-[clamp(44px,5vw,72px)] font-semibold leading-[1.04] tracking-[-0.035em]">See what’s tested, and what isn’t.</h2>
-          <p className="max-w-[30rem] text-base leading-relaxed">Trace every requirement to its tests, bugs and results. API, performance and security testing are in the same place, with an AI assistant that knows your project.</p>
+          <h2 className="max-w-[13ch] text-balance text-[clamp(44px,5vw,72px)] font-semibold leading-[1.04] tracking-[-0.035em]">Know it’s safe to ship.</h2>
+          <p className="max-w-[30rem] text-base leading-relaxed">A ship carries a line on its hull that shows if it is safe to sail. Plimsure draws that line for your release, from requirements, tests, bugs and results in one place.</p>
         </div>
         <form onSubmit={submit} className="w-full max-w-[24rem] space-y-4">
-          <p className="font-display text-base font-semibold text-[color:var(--heading)] lg:hidden">See what’s tested, and what isn’t.</p>
+          <p className="font-display text-base font-semibold text-[color:var(--heading)] lg:hidden">Know it’s safe to ship.</p>
           <div className="pb-1"><h1 className="!text-[28px] !leading-9">{title}</h1>{sub && <p className="mt-1 text-sm text-2">{sub}</p>}</div>
           {waking && <WakingNotice />}
           {mode === 'register' && <Field name="name" label="Name" required minLength={2} autoComplete="name" />}
@@ -50,7 +50,7 @@ export default function Login({ onLogin, waking = false, session }) {
           {mode === 'register' && <p className="-mt-2 text-xs">At least 8 characters, with letters and numbers.</p>}
           {sent && <p role="status" className="callout tone-pass">{sent}</p>}
           {error && <p role="alert" className="callout tone-fail text-fail">{error}</p>}
-          <button className="btn-primary w-full !py-2.5" disabled={busy}>{busy ? (waking ? 'Waiting for TestPilot to start…' : 'Please wait…') : mode === 'login' ? 'Log in' : mode === 'forgot' ? 'Send reset link' : 'Register'}</button>
+          <button className="btn-primary w-full !py-2.5" disabled={busy}>{busy ? (waking ? 'Waiting for Plimsure to start…' : 'Please wait…') : mode === 'login' ? 'Log in' : mode === 'forgot' ? 'Send reset link' : 'Register'}</button>
           {mode === 'login' && <button type="button" className="w-full text-sm text-2 hover:underline" onClick={() => { setMode('forgot'); setError(''); setSent(''); }}>Forgot password?</button>}
           <p className="pt-1 text-center text-sm">
             <button type="button" className="font-medium text-brand hover:underline" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setSent(''); }}>
@@ -59,7 +59,7 @@ export default function Login({ onLogin, waking = false, session }) {
           </p>
         </form>
       </main>
-      <footer className="mx-auto w-full max-w-[76rem] text-xs">© {new Date().getFullYear()} Mayuri Chatap · TestPilot AI</footer>
+      <footer className="mx-auto w-full max-w-[76rem] text-xs">© {new Date().getFullYear()} Mayuri Chatap · Plimsure</footer>
     </div>
   );
 }
