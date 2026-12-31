@@ -182,10 +182,10 @@ function Sidebar({ user, collapsed = false, onToggle, onClose }) {
                 <li key={to}>
                   <NavLink to={to} end={to === '/'} title={collapsed ? text : undefined} aria-label={collapsed ? text : undefined}
                     className={`group relative flex items-center gap-3 rounded-lg py-[7px] text-sm font-medium transition-colors hover:bg-[var(--nav-hover)] ${collapsed ? 'justify-center px-2' : 'px-3'}`}
-                    style={({ isActive }) => (isActive ? { background: 'var(--nav-active-bg)', color: 'var(--heading)', boxShadow: 'var(--shadow-sm)' } : { color: 'var(--text-2)' })}>
+                    style={({ isActive }) => (isActive ? { background: 'var(--nav-active-bg)', color: 'var(--heading)', boxShadow: 'var(--shadow-sm), inset 3px 0 0 var(--mint-line)' } : { color: 'var(--text-2)' })}>
                     {({ isActive }) => (
                       <>
-                        <Icon size={18} strokeWidth={isActive ? 2.2 : 1.9} className="shrink-0" style={{ color }} />
+                        <Icon size={18} strokeWidth={isActive ? 2.2 : 1.9} className="shrink-0" style={isActive ? { color } : undefined} />
                         {!collapsed && <span className="truncate group-hover:text-[color:var(--text)]">{text}</span>}
                       </>
                     )}
