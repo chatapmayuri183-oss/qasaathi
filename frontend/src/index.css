@@ -6,4 +6,5 @@
 @import "./styles/base.css";
 @import "./styles/components.css";
 @import "./styles/markdown.css";
+@source inline("tone-{pass,fail,warn,info,skip,neutral,navy,brand}"); /* Badge builds these names, so Tailwind cannot find them by itself */
 @custom-variant dark (&:where(.dark, .dark *));

@@ -209,13 +209,15 @@ export function RowMenu({ label: name, items }) {
   };
   useEffect(() => {
     if (!at) return undefined;
-    menu.current.querySelector('[role="menuitem"]')?.focus();
+    menu.current.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+    const top = button.current.getBoundingClientRect().top;
     const outside = (e) => { if (!menu.current?.contains(e.target) && !button.current?.contains(e.target)) close(false); };
     const away = () => close(false);
+    const scrolled = () => { if (!button.current || Math.abs(button.current.getBoundingClientRect().top - top) > 4) close(false); };
     document.addEventListener('mousedown', outside);
-    window.addEventListener('scroll', away, true);
+    window.addEventListener('scroll', scrolled, true);
     window.addEventListener('resize', away);
-    return () => { document.removeEventListener('mousedown', outside); window.removeEventListener('scroll', away, true); window.removeEventListener('resize', away); };
+    return () => { document.removeEventListener('mousedown', outside); window.removeEventListener('scroll', scrolled, true); window.removeEventListener('resize', away); };
   }, [at]);
   const onKeyDown = (e) => {
     const all = [...menu.current.querySelectorAll('[role="menuitem"]')];
