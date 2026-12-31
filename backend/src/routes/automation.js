@@ -97,7 +97,7 @@ router.get('/runs/:id/artifacts/:artifactId', async (req, res) => {
 // The AI writes a Playwright script for the Demo Shop (or a described page); the tester reviews it before running.
 router.post('/generate', async (req, res) => {
   const { description } = parse(z.object({ description: z.string().trim().min(5).max(4000) }), req.body);
-  const system = `You write Playwright tests in JavaScript (ES modules) for TestPilot's Automation Lab.
+  const system = `You write Playwright tests in JavaScript (ES modules) for Plimsure's Automation Lab.
 Rules: start with "import { test, expect } from '@playwright/test';" and import nothing else. No require, process, fs, eval or dynamic import.
 Use role/label/test-id locators (getByRole, getByLabel, getByTestId), web-first assertions (await expect(...).toBeVisible()), relative URLs.
 One behaviour per test, clear test titles, short comments. Reply with only the code, no explanation.

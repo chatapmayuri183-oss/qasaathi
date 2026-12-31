@@ -1,7 +1,7 @@
-/* ───────────────────────── Flightpath tokens ─────────────────────────
+/* ───────────────────────── Waterline tokens ─────────────────────────
    The only place where colours, shadows and corner sizes are defined. Pages use the names, never raw hex values.
    Light ("Daybreak"): soft lavender canvas, white cards, deep navy headings.
-   Dark ("Night flight"): layered navy, lavender accents.
+   Dark ("Deep water"): layered navy, lavender accents.
    Every text colour reads at 4.5:1 or better on the canvas and on cards (e2e/design-system.spec.js checks it). */
 :root {
   color-scheme: light;

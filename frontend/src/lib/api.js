@@ -13,7 +13,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (!res.ok || !json) {
     if (res.status === 401 && !path.startsWith('/auth/')) window.location.assign('/login');
     const error = new Error(json?.message || `The server did not answer properly (${res.status}). Please try again in a minute.`);
-    if (json) error.status = res.status; // set only when TestPilot itself answered, not the host's "starting up" page
+    if (json) error.status = res.status; // set only when Plimsure itself answered, not the host's "starting up" page
     throw error;
   }
   return json.data;
@@ -23,7 +23,7 @@ const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /**
  * Finds out who is logged in: the user, or null. The free server sleeps when nobody uses it and needs about a minute
- * to start, so this keeps asking until TestPilot answers. After two minutes it gives up with an error.
+ * to start, so this keeps asking until Plimsure answers. After two minutes it gives up with an error.
  */
 export async function findSession({ every = 3000, giveUpAfter = 120_000 } = {}) {
   const started = Date.now();

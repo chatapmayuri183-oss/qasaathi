@@ -45,7 +45,7 @@ function SelfCheck() {
   const [{ busy, data }, run] = useRun();
   return (
     <section className="card space-y-3">
-      <p className="text-sm">TestPilot attacks its own API with common techniques — missing or forged login tokens, opening another project's data, cross-site requests, SQL injection, SSRF, weak passwords — and reports what it found, grouped by OWASP Top 10 category.</p>
+      <p className="text-sm">Plimsure attacks its own API with common techniques — missing or forged login tokens, opening another project's data, cross-site requests, SQL injection, SSRF, weak passwords — and reports what it found, grouped by OWASP Top 10 category.</p>
       <button className="btn-primary" disabled={busy} onClick={() => run(() => api('/security/self-check', { method: 'POST' }))}><ShieldCheck size={16} />{busy ? 'Running probes…' : 'Run self-assessment'}</button>
       {data && (
         <>
@@ -162,7 +162,7 @@ function Xss() {
   const load = (e) => { e.preventDefault(); setFired(false); setSrc(`/api/sandbox/xss?mode=${mode}&q=${encodeURIComponent(payload)}&t=${Date.now()}`); };
   return (
     <section className="card space-y-3 text-sm">
-      <p>The sandbox shop's search page repeats what you searched for. If it does not escape your input, HTML and JavaScript in it will run (reflected XSS). The page is shown in an isolated frame with no access to TestPilot. The default payload only sends a signal back so you can see it ran.</p>
+      <p>The sandbox shop's search page repeats what you searched for. If it does not escape your input, HTML and JavaScript in it will run (reflected XSS). The page is shown in an isolated frame with no access to Plimsure. The default payload only sends a signal back so you can see it ran.</p>
       <ModeSwitch mode={mode} setMode={setMode} options={[['vulnerable', 'Vulnerable (no escaping)'], ['escaped', 'Fixed: output escaped'], ['csp', 'Not escaped, but CSP blocks scripts']]} />
       <form className="flex gap-2" onSubmit={load}>
         <input className="input font-mono" aria-label="XSS payload" value={payload} onChange={(e) => setPayload(e.target.value)} />

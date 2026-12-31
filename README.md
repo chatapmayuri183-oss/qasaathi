@@ -1,4 +1,4 @@
-# TestPilot AI
+# Plimsure
 
 An AI-powered QA platform covering the whole testing life cycle: requirements with a traceability matrix, test cases
 with step-by-step execution, bug tracking with attachments, a Postman-style API tester with environments and collection
@@ -65,7 +65,7 @@ Free tiers have rate limits; the app tells you when one is reached.
 
 | Feature | What to do |
 |---|---|
-| k6 for the Performance Lab | Install k6 (Windows: `winget install k6`). TestPilot uses it automatically; otherwise its built-in engine runs. |
+| k6 for the Performance Lab | Install k6 (Windows: `winget install k6`). Plimsure uses it automatically; otherwise its built-in engine runs. |
 | Semantic document search | `EMBEDDINGS_PROVIDER="gemini"` (uses `GEMINI_API_KEY`) or `"ollama"`. Without it, keyword search (BM25) is used. |
 | Password reset and notification emails | Fill in `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Without email, reset links appear in the server console and admins can create them in User Management. |
 | Your own systems in the labs | `AUTOMATION_ALLOWED_HOSTS`, `PERF_ALLOWED_TARGETS`, `SECURITY_ALLOWED_TARGETS` (host:port lists). Only systems you own. |
@@ -75,7 +75,7 @@ Deploying: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). CI: `.github/workflows/
 ## Updating after new code
 
 Shortest way: stop `npm run dev` (Ctrl+C), keep `npm run db` running, then run **`npm run update`** (installs packages, adds new settings to `backend/.env`, updates the database) and start `npm run dev` again.
-In VS Code you can do the same without typing: **Terminal → Run Task… → "TestPilot: 2. Update after new code"**, then **"TestPilot: 3. Start app"**.
+In VS Code you can do the same without typing: **Terminal → Run Task… → "Plimsure: 2. Update after new code"**, then **"Plimsure: 3. Start app"**.
 
 
 ```bash

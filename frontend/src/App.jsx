@@ -139,7 +139,7 @@ function Shell({ user, setUser }) {
           <header className="sticky top-0 z-30 flex items-center gap-1 border-b border-theme px-3 py-2.5 print:hidden sm:gap-1.5 sm:px-5 lg:px-6"
             style={{ background: 'color-mix(in oklab, var(--topbar) 82%, transparent)', backdropFilter: 'saturate(1.5) blur(14px)' }}>
             <button className="btn-ghost lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><Menu size={20} /></button>
-            <span className="lg:hidden"><Link to="/" aria-label="TestPilot AI home"><Logo compact /></Link></span>
+            <span className="lg:hidden"><Link to="/" aria-label="Plimsure home"><Logo compact /></Link></span>
             <PageSearch role={user.role} />
             <span className="hidden md:ml-auto md:block" />
             <NavLink to="/docs" className="btn-ghost" title="Documentation" aria-label="Documentation"
@@ -185,7 +185,7 @@ function Sidebar({ user, collapsed = false, onToggle, onClose }) {
   return (
     <div className="flex h-full flex-col">
       <div className={`flex h-[61px] shrink-0 items-center ${collapsed ? 'justify-center px-2' : 'justify-between pl-5 pr-3'}`}>
-        <Link to="/" aria-label="TestPilot AI home"><Logo compact={collapsed} /></Link>
+        <Link to="/" aria-label="Plimsure home"><Logo compact={collapsed} /></Link>
         {onClose && <button className="btn-ghost !px-2" onClick={onClose} aria-label="Close menu" title="Close menu"><ChevronLeft size={20} /></button>}
       </div>
       <nav className="flex-1 space-y-3 overflow-y-auto px-3 pb-3 pt-1">

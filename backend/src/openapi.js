@@ -1,4 +1,4 @@
-// OpenAPI 3.1 description of the TestPilot REST API (served at /api/docs/openapi.json, importable into Postman).
+// OpenAPI 3.1 description of the Plimsure REST API (served at /api/docs/openapi.json, importable into Postman).
 const P = '/projects/{projectId}';
 // [method, path, tag, summary, example body?]
 const ENDPOINTS = [
@@ -111,7 +111,7 @@ const ENDPOINTS = [
   ['get', `${P}/performance/runs`, 'Performance', 'Run history'],
   ['get', `${P}/performance/runs/{id}`, 'Performance', 'Run with summary, checks and live timeline'],
   ['post', '/security/headers', 'Security', 'Grade a site\'s security headers', { url: 'https://example.com' }],
-  ['post', '/security/self-check', 'Security', 'TestPilot probes its own API (OWASP categories)'],
+  ['post', '/security/self-check', 'Security', 'Plimsure probes its own API (OWASP categories)'],
   ['post', '/security/sandbox/sqli/login', 'Security', 'Sandbox login (vulnerable or safe)', { username: "admin' --", password: 'x', mode: 'vulnerable' }],
   ['post', '/security/sandbox/sqli/search', 'Security', 'Sandbox product search (vulnerable or safe)', { q: 'mug', mode: 'safe' }],
   ['post', '/security/rate-limit', 'Security', 'Burst test against the sandbox or approved hosts', { target: 'sandbox', count: 10 }],
@@ -134,7 +134,7 @@ export function openapiSpec() {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'TestPilot AI API', version: '1.0.0', description: 'REST API of TestPilot AI. Responses use { success, message, data }. Write requests need the header X-Requested-With: testpilot. Authentication uses the httpOnly cookie set by /auth/login.' },
+    info: { title: 'Plimsure API', version: '1.0.0', description: 'REST API of Plimsure. Responses use { success, message, data }. Write requests need the header X-Requested-With: testpilot. Authentication uses the httpOnly cookie set by /auth/login.' },
     servers: [{ url: '/api' }],
     components: {
       securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: 'tp_token' }, csrf: { type: 'apiKey', in: 'header', name: 'X-Requested-With' } },

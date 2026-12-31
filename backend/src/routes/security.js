@@ -9,13 +9,13 @@ import { sandboxLogin, sandboxSearch, xssPage } from '../security/sandbox.js';
 import { safeRequest } from '../utils/safeRequest.js';
 import { HttpError, ok, parse } from '../utils/http.js';
 
-// ---- Public sandbox page (reflected XSS demo). Runs in a CSP sandbox: an opaque origin with no access to TestPilot. ----
+// ---- Public sandbox page (reflected XSS demo). Runs in a CSP sandbox: an opaque origin with no access to Plimsure. ----
 export const sandboxPublic = Router();
 sandboxPublic.get('/xss', (req, res) => {
   const mode = ['vulnerable', 'escaped', 'csp'].includes(req.query.mode) ? req.query.mode : 'vulnerable';
   const { html, csp } = xssPage(String(req.query.q || '').slice(0, 2000), mode);
   res.set({ 'Content-Security-Policy': csp, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-  res.removeHeader('X-Frame-Options'); // shown inside TestPilot's own iframe
+  res.removeHeader('X-Frame-Options'); // shown inside Plimsure's own iframe
   res.send(html);
 });
 // A deliberately small limit so the rate-limit checker has something to find.
@@ -29,7 +29,7 @@ const burst = rateLimit({ windowMs: 60_000, limit: 10, skip: () => config.isTest
 
 router.post('/headers', burst, async (req, res) => {
   const { url } = parse(z.object({ url: z.string().trim().url('Enter a full URL, for example https://example.com').max(2000) }), req.body);
-  const response = await safeRequest({ method: 'GET', url, headers: { 'user-agent': 'TestPilot-SecurityLab/1.0' } });
+  const response = await safeRequest({ method: 'GET', url, headers: { 'user-agent': 'Plimsure-SecurityLab/1.0' } });
   if (response.error) throw new HttpError(502, response.error);
   ok(res, { url: response.finalUrl || url, status: response.status, ...analyzeHeaders(response.headers, response.finalUrl || url) });
 });

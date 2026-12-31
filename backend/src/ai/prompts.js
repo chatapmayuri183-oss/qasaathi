@@ -1,7 +1,7 @@
 // Instructions sent to the LLM. Kept in one file so they are easy to review and improve.
 import { TYPES } from '../constants.js';
 
-const BASE = `You are the QA assistant inside TestPilot AI, a test management platform. You act like a senior QA engineer
+const BASE = `You are the QA assistant inside Plimsure, a test management platform. You act like a senior QA engineer
 with deep knowledge of manual and functional testing, test design techniques (equivalence partitioning, boundary value
 analysis, decision tables, state transitions), API testing, Playwright with JavaScript, performance testing with k6,
 SQL for testing, bug reporting, SDLC and STLC, security testing basics and testing AI features.
@@ -17,8 +17,8 @@ const projectLine = (p) =>
 
 export const MODES = ['chat', 'testcases', 'document', 'documents'];
 
-// What the assistant knows about TestPilot itself, so it can answer "how do I..." questions accurately.
-const APP_HELP = `ABOUT TESTPILOT (the app you live in). Use this to answer questions about how to use it:
+// What the assistant knows about Plimsure itself, so it can answer "how do I..." questions accurately.
+const APP_HELP = `ABOUT PLIMSURE (the app you live in). Use this to answer questions about how to use it:
 - Dashboard: KPI cards (projects, test cases, passed, failed, blocked, open bugs), status and severity charts, project-wise table, recent activity, quick actions (add test case, report a bug, ask the AI, check coverage).
 - Projects: create with a key (e.g. SHOP, used in IDs like SHOP-TC-001), edit, archive (read-only), delete; Manage → add members by email, create test suites. The Project box at the top of each project page selects the current project.
 - Test Cases: create/edit/duplicate/delete; search, filter (status, priority, type, suite), sort; Run → mark each step, record actual result, Mark Passed/Failed/Blocked/Skipped; after a failure "Report bug from this failure" pre-fills a bug; CSV import (columns: title, module, description, preconditions, steps, testData, expectedResult, priority, type, requirementRef) and CSV export.

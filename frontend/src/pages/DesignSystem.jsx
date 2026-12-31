@@ -1,11 +1,11 @@
-// Live reference for the Flightpath design system. Everything here is the real component or token used by the app,
+// Live reference for the Waterline design system. Everything here is the real component or token used by the app,
 // so this page can never drift away from the product. Rules and reasons: docs/DESIGN_SYSTEM.md.
 import { useState } from 'react';
 import { Bug, CircleCheck, CircleX, Download, Palette, Play, Plus, TriangleAlert } from 'lucide-react';
 import { ThemeSwitcher } from '../App.jsx';
 import { Badge, CardTitle, EmptyState, Field, IconChip, Modal, PageHeader, useUi } from '../components/ui.jsx';
 import { Logo, LogoMark } from '../components/Logo.jsx';
-import { FlightBanner } from '../components/FlightArt.jsx';
+import { WaterlineBanner } from '../components/WaterlineArt.jsx';
 import { NAV_ITEMS } from '../lib/nav.js';
 
 const SURFACES = [['--bg', 'Canvas'], ['--sidebar', 'Sidebar'], ['--card', 'Card'], ['--surface-2', 'Inner surface'], ['--border', 'Border'], ['--brand-soft', 'Brand soft'], ['--brand-btn', 'Brand button'], ['--brand', 'Brand text'], ['--heading', 'Heading'], ['--text', 'Body text'], ['--text-2', 'Secondary text'], ['--muted', 'Muted text']];
@@ -28,9 +28,9 @@ export default function DesignSystem() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <PageHeader icon={Palette} title="Flightpath design system" subtitle="Colours, type and components used across TestPilot AI, shown live."><ThemeSwitcher full /></PageHeader>
+      <PageHeader icon={Palette} title="Waterline design system" subtitle="Colours, type and components used across Plimsure, shown live."><ThemeSwitcher full /></PageHeader>
 
-      <Section title="Logo" note="A pilot's helmet with a passed test in the visor. Under 48 px the app uses a simpler drawing, so it stays clear.">
+      <Section title="Logo" note="The safety ring from a ship's hull, with a waterline that rises into a tick. Under 48 px the app uses a bolder drawing, so it stays clear.">
         <div className="flex flex-wrap items-center gap-6"><LogoMark size={96} /><LogoMark size={64} /><LogoMark size={32} /><LogoMark size={16} /><Logo large /></div>
       </Section>
 
@@ -107,7 +107,7 @@ export default function DesignSystem() {
         <div className="flex flex-wrap gap-4">{SERIES.map((t, i) => <span key={t} className="flex items-center gap-2 text-sm"><span className="size-4 rounded" style={{ background: `var(${t})` }} />Series {i + 1}</span>)}</div>
       </Section>
 
-      <section className="hero h-44 rounded-2xl p-6"><FlightBanner className="absolute inset-0 size-full" /><h2 className="relative text-xl font-semibold !text-white">Flightpath hero</h2><p className="relative mt-1 max-w-[14rem] text-sm text-white">A release, drawn as a flight.</p></section>
+      <section className="hero h-44 rounded-2xl p-6"><WaterlineBanner className="absolute inset-0 size-full" /><h2 className="relative text-xl font-semibold !text-white">Waterline hero</h2><p className="relative mt-1 max-w-[14rem] text-sm text-white">The mark on a ship’s hull, above the water.</p></section>
       {open && <Modal title="Example dialog" onClose={() => setOpen(false)}><CardTitle>Dialogs hold one task</CardTitle><p className="text-sm text-2">Escape, the close button and Cancel all close a dialog without saving.</p></Modal>}
     </>
   );

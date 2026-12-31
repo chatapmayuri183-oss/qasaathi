@@ -22,7 +22,7 @@ export function mailStatus() {
   return process.env.SMTP_HOST ? { configured: true, mode: 'smtp', host: process.env.SMTP_HOST } : { configured: false, mode: 'none' };
 }
 
-/** "TestPilot AI <me@x.com>" → { name, email } */
+/** "Plimsure <me@x.com>" → { name, email } */
 export function parseSender(from) {
   const m = String(from).match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
   return m ? { name: m[1].replace(/^"|"$/g, '') || undefined, email: m[2].trim() } : { email: String(from).trim() };
@@ -43,7 +43,7 @@ async function sendViaBrevo(mail) {
 /** Sends an email. Never throws and never waits longer than about 15 seconds. */
 export async function sendMail({ to, subject, text }) {
   const status = mailStatus();
-  const mail = { from: process.env.SMTP_FROM || 'TestPilot AI <no-reply@example.com>', to, subject, text };
+  const mail = { from: process.env.SMTP_FROM || 'Plimsure <no-reply@example.com>', to, subject, text };
   if (status.mode === 'memory') { outbox.push(mail); if (outbox.length > 50) outbox.shift(); return true; }
   try {
     if (status.mode === 'brevo-api') { await sendViaBrevo(mail); return true; }
@@ -72,7 +72,7 @@ export async function alertOwners(subject, lines) {
   const to = ownerEmails();
   if (!to.length) return false;
   const text = `${lines.join('\n')}\n\nTime: ${new Date().toISOString()}\nSite: ${config.clientOrigin}\nManage users: ${config.clientOrigin}/users`;
-  try { return await sendMail({ to: to.join(', '), subject: `TestPilot owner alert: ${subject}`, text }); } catch { return false; }
+  try { return await sendMail({ to: to.join(', '), subject: `Plimsure owner alert: ${subject}`, text }); } catch { return false; }
 }
 
 /** Called after a successful login: records it and alerts owners when someone else returns (at most once a day per user). */
@@ -84,7 +84,7 @@ export async function recordLogin(user) {
     data: { lastLoginAt: now },
   })).count;
   const updated = await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: now, loginCount: { increment: 1 } } });
-  if (claimed) await alertOwners(`${user.name} is using TestPilot`, [`${user.name} <${user.email}> logged in.`, `Role: ${user.role}`, `Logins so far: ${updated.loginCount}`]);
+  if (claimed) await alertOwners(`${user.name} is using Plimsure`, [`${user.name} <${user.email}> logged in.`, `Role: ${user.role}`, `Logins so far: ${updated.loginCount}`]);
 }
 
 /** Never notifies people about their own actions. Email failures never break the action that triggered them. */
@@ -95,7 +95,7 @@ export async function notify({ userId, actorId, type, message, link }) {
     if (!user) return;
     await prisma.notification.create({ data: { userId, type, message, link } });
     if (prefsOf(user).email[type]) {
-      sendMail({ to: user.email, subject: `TestPilot: ${message}`, text: `${message}\n\n${link ? `Open: ${config.clientOrigin}${link}\n\n` : ''}Change which emails you get in Settings → Notifications.` });
+      sendMail({ to: user.email, subject: `Plimsure: ${message}`, text: `${message}\n\n${link ? `Open: ${config.clientOrigin}${link}\n\n` : ''}Change which emails you get in Settings → Notifications.` });
     }
   } catch (error) {
     console.error('Notification failed:', error.message);

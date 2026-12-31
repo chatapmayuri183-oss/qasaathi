@@ -1,15 +1,15 @@
-# TestPilot AI — Complete Project Guide and Roadmap
+# Plimsure — Complete Project Guide and Roadmap
 
 > **Owner:** Mayuri Chatap · **Status:** all 12 modules working locally, tested end to end · **Last updated:** 26 Dec 2026
 >
-> The single place to understand TestPilot AI: what it is, how it is built, how to log in, where every page is, how
+> The single place to understand Plimsure: what it is, how it is built, how to log in, where every page is, how
 > data flows, what each module does, how it is tested, and what comes next. Updated as the project grows.
 
 ---
 
 ## Contents
 
-1. [What TestPilot AI is](#1-what-testpilot-ai-is)
+1. [What Plimsure is](#1-what-plimsure-is)
 2. [Where the project lives](#2-where-the-project-lives)
 3. [How to run it and log in](#3-how-to-run-it-and-log-in)
 4. [Architecture](#4-architecture)
@@ -32,11 +32,11 @@
 
 ---
 
-## 1. What TestPilot AI is
+## 1. What Plimsure is
 
 A web application for software testers and QA teams that covers the Software Testing Life Cycle in one place:
 
-| STLC stage | Where in TestPilot |
+| STLC stage | Where in Plimsure |
 |---|---|
 | Requirement analysis | Requirements, Documents (upload specs, extract requirements with AI), traceability matrix |
 | Test planning | AI assistant writes test plans and strategies; Reports |
@@ -171,7 +171,7 @@ Legend: ✅ done and tested
 | 7 | AI QA Assistant + RAG | ✅ | Conversations; modes: QA chat, generate test cases (review → save), write test documents, **ask your documents (cited answers)**; reads live project data; knows the app; copy buttons; Word/Excel/CSV/text/Markdown downloads; generate for a requirement; use documents as context |
 | 8 | Requirements Management | ✅ | CRUD, CSV import, **extract from uploaded documents with AI**, link tests, traceability matrix, coverage %, CSV export |
 | 9 | Test Data Generator | ✅ | 30+ field types, valid/invalid/mixed with reasons, India/US/UK formats, presets, repeatable seeds, boundary value analysis, CSV/JSON/Excel, saved data sets |
-| 10 | Security Testing Lab | ✅ | **Self-assessment of TestPilot's own API (OWASP categories)**, header checker with grade, SQL-injection and XSS labs (vulnerable vs fixed), rate-limit checker, payload library |
+| 10 | Security Testing Lab | ✅ | **Self-assessment of Plimsure's own API (OWASP categories)**, header checker with grade, SQL-injection and XSS labs (vulnerable vs fixed), rate-limit checker, payload library |
 | 11 | Reports & Analytics | ✅ | Execution, defect, API and coverage reports by period; charts; Excel of all tables; CSV per area; print / save as PDF |
 | 12 | User & Settings Management | ✅ | Register/login, 4 roles, profile, password change, **forgot/reset password (email or admin link)**, **notification bell + email preferences**, **owner alerts by email (new sign-ups, returning users) and last-login column**, theme, AI status |
 | + | API documentation | ✅ | OpenAPI 3.1 spec of 114 endpoints, in-app API Docs page with "Try it", Postman import |
@@ -288,7 +288,7 @@ valid/invalid/mixed, options), rows, locale, seed → **Generate**. Preview (inv
 CSV/Excel/JSON/Copy JSON, **Save data set**. **Boundary value analysis** for numbers or text length. Saved data sets.
 
 ### 6.14 Security Testing — `/security`
-Tabs: **Self-assessment** (TestPilot probes its own API), **Header checker** (grade A–F with fixes), **SQL injection lab**
+Tabs: **Self-assessment** (Plimsure probes its own API), **Header checker** (grade A–F with fixes), **SQL injection lab**
 (login bypass and UNION data leak, vulnerable vs parameterised), **XSS lab** (vulnerable, escaped, CSP-blocked; runs in
 an isolated frame), **Rate limits** (finds where 429 starts), **Payload library**.
 
@@ -469,7 +469,7 @@ testpilot-ai/
 │       ├── App.jsx · main.jsx · index.css
 │       ├── styles/              tokens.css, base.css, components.css, fonts.css, markdown.css
 │       ├── lib/                 api.js, exporters.js (Word, Excel, CSV, text, clipboard)
-│       ├── components/          ui.jsx, FlightArt.jsx
+│       ├── components/          ui.jsx, WaterlineArt.jsx
 │       └── pages/               19 pages
 ├── e2e/                         19 test files
 └── docs/                        HOW_IT_WORKS.md, DESIGN_SYSTEM.md, DEPLOYMENT.md, screenshots/
@@ -514,7 +514,7 @@ attack the app (SSRF, token forgery, IDOR, CSRF, SQL injection); a test that eve
 Bugs found by these tests and fixed: generic messages hiding provider errors; chat question/answer order; document
 chunks labelled with the wrong section; API docs page not loading; demo viewer missing from the demo project.
 
-Planned: use TestPilot on itself (TestPilot's own test cases, bugs and runs inside TestPilot).
+Planned: use Plimsure on itself (Plimsure's own test cases, bugs and runs inside Plimsure).
 
 ---
 
@@ -552,7 +552,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 ## 17. What's next
 
 1. **Ship:** create the GitHub repository, push, watch CI go green, deploy (needs Mayuri's accounts — section 18).
-2. **Use TestPilot on itself:** a "TestPilot" project with its own requirements, test cases and bugs.
+2. **Use Plimsure on itself:** a "Plimsure" project with its own requirements, test cases and bugs.
 3. **Polish ideas:** AI answer evaluation dashboard (rate accuracy, relevance, hallucination); scheduled runs;
    Excel (.xlsx) test case import; test runs/cycles; a code editor with highlighting for scripts; containerised automation worker
    so the Automation Lab can be on in production; Swagger-style schemas for request/response bodies.
@@ -574,7 +574,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 
 ## 19. How to explain this project in an interview
 
-> "TestPilot AI is a QA platform I designed, built and tested end to end. React frontend, Express REST API, PostgreSQL
+> "Plimsure is a QA platform I designed, built and tested end to end. React frontend, Express REST API, PostgreSQL
 > through Prisma. It covers the whole testing life cycle: requirements with a traceability matrix, test cases with
 > step-by-step execution, a bug lifecycle the server enforces, a Postman-style API tester with environments,
 > encrypted secrets and collection runs, a Playwright automation lab that runs scripts in an isolated worker, a
@@ -613,3 +613,4 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 29 Dec 2026 | Login page simplified: one gradient over the whole page instead of two panels, no illustration, larger headline, shorter form titles. Password reset uses the same background. |
 | 29 Dec 2026 | Duplicates removed: one link each for Documentation and Settings, one theme switch, one AI status, one test status chart, one coverage CSV, no breadcrumb. Dashboard quick actions open the form they name. Fixed: page search and notifications were cut off on phones; the AI assistant said the Automation, Performance and Security labs were not built. 43 e2e tests, including one that fails if a page gets a second menu link. |
 | 31 Dec 2026 | Design review points built: calmer tables with a "⋯" menu, one Filters button and cards on phones, red only for problems, navy and mint as signature colours, a quieter sidebar, plain words instead of developer terms, three text sizes, and a login form that works while the free server is starting. Pages now load when they are opened, so the first download fell from 303 KB to about 99 KB. 70 integration and 49 e2e tests passing. |
+| 31 Dec 2026 | Renamed from TestPilot AI to **Plimsure** (Plimsoll line + sure: the mark that shows if a ship is safe to sail). New ring-and-waterline logo in the app, browser tab and phone icons, new login headline, dashboard picture, email, AI assistant and export wording. The design system is now called Waterline. Addresses, repository, database names, the `X-Requested-With: testpilot` header and the demo logins keep the old name. |
