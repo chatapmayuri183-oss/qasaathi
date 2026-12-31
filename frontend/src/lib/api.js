@@ -1,3 +1,5 @@
+import { rememberPage } from './drafts.js';
+
 export async function api(path, { method = 'GET', body } = {}) {
   let res;
   try {
@@ -11,7 +13,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   const json = await res.json().catch(() => null);
   if (!res.ok || !json) {
-    if (res.status === 401 && !path.startsWith('/auth/')) window.location.assign('/login');
+    if (res.status === 401 && !path.startsWith('/auth/')) { rememberPage(); window.location.assign('/login'); }
     throw new Error(json?.message || `Request failed (${res.status}). Is the backend running?`);
   }
   return json.data;

@@ -4,6 +4,8 @@ import { Bell, FolderKanban, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRig
 import { Logo } from './components/Logo.jsx';
 import { api, label, store } from './lib/api.js';
 import { NAV_ITEMS, navFor, navItem } from './lib/nav.js';
+import { clearAllDrafts, rememberPage, takeRememberedPage } from './lib/drafts.js';
+import { projectKeyOf } from './lib/filters.js';
 import { useTheme } from './lib/theme.js';
 import { useLoad } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
@@ -20,6 +22,7 @@ import Performance from './pages/Performance.jsx';
 import ApiDocs from './pages/ApiDocs.jsx';
 import Docs from './pages/Docs.jsx';
 import TestCases from './pages/TestCases.jsx';
+import TestRuns from './pages/TestRuns.jsx';
 import Bugs from './pages/Bugs.jsx';
 import ApiTester from './pages/ApiTester.jsx';
 import Users from './pages/Users.jsx';
@@ -33,7 +36,7 @@ export const useApp = () => useContext(AppContext);
 
 export default function App() {
   const [user, setUser] = useState(undefined);
-  useEffect(() => { api('/auth/me').then(setUser).catch(() => setUser(null)); }, []);
+  useEffect(() => { api('/auth/me').then(setUser).catch(() => { rememberPage(); setUser(null); }); }, []); // a link opened while logged out is opened after login
   if (user === undefined) return <Splash />;
   if (!user) {
     return (
@@ -85,25 +88,32 @@ function Shell({ user, setUser }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
   }, [drawer]);
 
-  const project = projects.data?.find((p) => p.id === selected) || projects.data?.[0] || null;
+  // A link to one bug, test case or run opens in the project it belongs to, whichever project was open before.
+  const linkedKey = projectKeyOf(location.pathname);
+  const linked = linkedKey && projects.data?.find((p) => p.key === linkedKey);
+  useEffect(() => { if (linked) { setSelected(linked.id); store.set('project', linked.id); } }, [linked?.id]);
+  const project = linked || projects.data?.find((p) => p.id === selected) || projects.data?.[0] || null;
   const selectProject = (id) => { setSelected(id); store.set('project', id); };
-  const logout = async () => { await api('/auth/logout', { method: 'POST' }); setUser(null); navigate('/login'); };
+  // Filters and open items belong to one project, so changing it on a page starts from the plain list.
+  const changeProject = (id) => { selectProject(id); navigate(`/${location.pathname.split('/')[1]}`, { replace: true }); };
+  const logout = async () => { await api('/auth/logout', { method: 'POST' }); clearAllDrafts(); setUser(null); navigate('/login'); };
   const toggleCollapsed = () => setCollapsed((c) => { store.set('sidebar', c ? 'open' : 'collapsed'); return !c; });
 
   const needsProject = (element) => {
     if (!projects.data) return <p className="text-sm text-2">{projects.error || 'Loading…'}</p>;
     if (!project) return <div className="card text-sm">Create a project first. <NavLink className="text-brand underline" to="/projects">Go to Projects</NavLink></div>;
+    if (linkedKey && !linked) return <div className="card text-sm">This link belongs to project {linkedKey}, which you cannot open. Ask its owner to add you as a member.</div>;
     // The key remounts the page when the project changes, so no data leaks between projects.
     return (
       <div key={project.id} className="space-y-5">
-        <ProjectScope project={project} projects={projects.data} onChange={selectProject} />
+        <ProjectScope project={project} projects={projects.data} onChange={changeProject} />
         {element}
       </div>
     );
   };
 
   return (
-    <AppContext.Provider value={{ user, setUser, project, projects, selectProject, readOnly: user.role === 'VIEWER' }}>
+    <AppContext.Provider value={{ user, setUser, project, projects, selectProject, readOnly: user.role === 'VIEWER', owner: user.role === 'ADMIN' || project?.createdById === user.id }}>
       <div className="min-h-screen lg:flex">
         {/* Laptop and desktop: sidebar always visible, can shrink to icons. */}
         <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-theme print:!hidden lg:block ${collapsed ? 'w-[76px]' : 'w-[248px]'} transition-[width] duration-200`}
@@ -135,7 +145,7 @@ function Shell({ user, setUser }) {
             <NotificationBell />
             <UserMenu user={user} onLogout={logout} />
           </header>
-          <main key={location.pathname} className="page-in mx-auto w-full max-w-[1600px] flex-1 space-y-5 p-3 sm:p-5 lg:p-6">
+          <main key={location.pathname.split('/')[1]} className="page-in mx-auto w-full max-w-[1600px] flex-1 space-y-5 p-3 sm:p-5 lg:p-6">
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/projects" element={<Projects />} />
@@ -146,8 +156,9 @@ function Shell({ user, setUser }) {
               <Route path="/security" element={<Security />} />
               <Route path="/automation" element={needsProject(<Automation />)} />
               <Route path="/performance" element={needsProject(<Performance />)} />
-              <Route path="/test-cases" element={needsProject(<TestCases />)} />
-              <Route path="/bugs" element={needsProject(<Bugs />)} />
+              <Route path="/test-cases/:code?" element={needsProject(<TestCases />)} />
+              <Route path="/test-runs/:code?" element={needsProject(<TestRuns />)} />
+              <Route path="/bugs/:code?" element={needsProject(<Bugs />)} />
               <Route path="/api-testing" element={needsProject(<ApiTester />)} />
               <Route path="/ai-assistant" element={needsProject(<Suspense fallback={<p className="text-sm text-2">Loading…</p>}><AiAssistant /></Suspense>)} />
               {user.role === 'ADMIN' && <Route path="/users" element={<Users />} />}
@@ -156,6 +167,7 @@ function Shell({ user, setUser }) {
               <Route path="/api-docs" element={<ApiDocs />} />
               <Route path="/design-system" element={<Suspense fallback={<p className="text-sm text-2">Loading…</p>}><DesignSystem /></Suspense>} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/login" element={<BackToPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
@@ -163,6 +175,12 @@ function Shell({ user, setUser }) {
       </div>
     </AppContext.Provider>
   );
+}
+
+/** After logging in again: back to the page that was open when the login expired. */
+function BackToPage() {
+  const [page] = useState(takeRememberedPage);
+  return <Navigate to={page} replace />;
 }
 
 function Sidebar({ user, collapsed = false, onToggle, onClose }) {

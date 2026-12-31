@@ -14,10 +14,12 @@
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm": "^3.1.0",
     "micromark-extension-gfm": "^3.0.0",
+    "papaparse": "^5.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.8",
+    "read-excel-file": "^9.3.35",
     "recharts": "^3.11.3",
     "remark-gfm": "^4.0.1",
     "write-excel-file": "^4.1.23"
