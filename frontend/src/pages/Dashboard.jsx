@@ -86,8 +86,8 @@ function PassRate({ statuses }) {
       </svg>
       <div>
         <p className="kpi !text-white">{executed ? `${rate}%` : 'No runs'}</p>
-        <p className="text-[13px] font-medium text-white">Pass rate</p>
-        <p className="text-[13px] text-white/85">{executed} executed so far</p>
+        <p className="text-[13px] font-medium text-white">Pass rate of tests run</p>
+        <p className="text-[13px] text-white/85">{executed ? `${statuses.PASSED || 0} of ${executed} passed. ${statuses.NOT_RUN || 0} not run yet.` : 'Run a test to see it.'}</p>
       </div>
     </div>
   );
@@ -161,7 +161,7 @@ export default function Dashboard() {
           </div>
 
           <section className="card !p-0">
-            <div className="flex items-center justify-between px-5 pb-3 pt-5"><h2 className="flex items-center gap-2 text-[15px] font-semibold"><FolderKanban size={18} className="text-brand" />Project-wise testing</h2>
+            <div className="flex items-center justify-between px-5 pb-3 pt-5"><h2 className="flex items-center gap-2 text-[15px] font-semibold"><FolderKanban size={18} className="text-brand" />Results by project</h2>
               <Link to="/projects" className="text-xs font-medium text-brand hover:underline">All projects</Link></div>
             {d.projects.length === 0 ? <p className="px-5 pb-5 text-sm text-2">No projects yet.</p> : (
               <div className="overflow-x-auto">

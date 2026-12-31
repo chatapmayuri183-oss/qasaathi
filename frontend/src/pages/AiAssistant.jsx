@@ -216,6 +216,15 @@ export default function AiAssistant() {
 }
 
 function SetupCard({ reason }) {
+  const { user } = useApp();
+  if (user.role !== 'ADMIN') {
+    return (
+      <div className="callout tone-warn" role="alert">
+        <p className="font-semibold">The AI assistant is not set up yet</p>
+        <p className="text-2">An admin needs to switch it on. Everything else in TestPilot works without it.</p>
+      </div>
+    );
+  }
   return (
     <div className="callout tone-warn space-y-2" role="alert">
       <p className="font-semibold">The AI assistant is not set up yet</p>

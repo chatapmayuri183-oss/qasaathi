@@ -23,13 +23,13 @@ export default function Settings() {
         <p className="text-xs text-2">You always see notifications under the bell. Choose which ones also come by email.</p>
         <Async state={notif}>{({ prefs, types, mail }) => (
           <>
-            {!mail.configured && <p className="text-xs text-warn">Email is not set up on this server (SMTP settings in backend/.env), so only in-app notifications are sent.</p>}
+            {!mail.configured && <p className="text-xs text-warn">Emails are not switched on yet, so you will only see notifications under the bell.{user.role === 'ADMIN' && <> Admin: add <code>BREVO_API_KEY</code> or the SMTP settings on the server.</>}</p>}
             {Object.entries(types).map(([key, text]) => (
               <label key={key} className="flex items-center gap-2">
                 <input type="checkbox" checked={prefs.email[key]} aria-label={`Email: ${text}`} onChange={async (e) => {
                   try { await api('/notifications/preferences', { method: 'PUT', body: { email: { [key]: e.target.checked } } }); notif.reload(); toast('Preferences saved'); }
                   catch (err) { toast(err.message, 'error'); }
-                }} />Email me when {text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}</label>
+                }} />Email me when {text.replace(/^(?!I\b)[A-Z](?![A-Z])/, (c) => c.toLowerCase())}</label>
             ))}
           </>
         )}</Async>

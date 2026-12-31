@@ -7,12 +7,12 @@ export async function api(path, { method = 'GET', body } = {}) {
       body: body && JSON.stringify(body),
     });
   } catch {
-    throw new Error('Cannot reach the server. Is the backend running?');
+    throw new Error('Cannot reach the server. Check your internet connection and try again.');
   }
   const json = await res.json().catch(() => null);
   if (!res.ok || !json) {
     if (res.status === 401 && !path.startsWith('/auth/')) window.location.assign('/login');
-    throw new Error(json?.message || `Request failed (${res.status}). Is the backend running?`);
+    throw new Error(json?.message || `The server did not answer properly (${res.status}). Please try again in a minute.`);
   }
   return json.data;
 }
@@ -35,7 +35,7 @@ export async function upload(path, file, name = file.name) {
       headers: { 'X-Requested-With': 'testpilot', 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(name) },
       body: file,
     });
-  } catch { throw new Error('Cannot reach the server. Is the backend running?'); }
+  } catch { throw new Error('Cannot reach the server. Check your internet connection and try again.'); }
   const json = await res.json().catch(() => null);
   if (res.status === 413) throw new Error(`${name} is larger than 5 MB`);
   if (!res.ok || !json) throw new Error(json?.message || `Upload failed (${res.status})`);

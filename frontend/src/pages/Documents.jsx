@@ -8,7 +8,7 @@ import { Async, Badge, Modal, useLoad, useUi, ModuleTitle } from '../components/
 const size = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
 export default function Documents() {
-  const { project, readOnly } = useApp();
+  const { project, readOnly, user } = useApp();
   const { toast, confirm } = useUi();
   const navigate = useNavigate();
   const base = `/projects/${project.id}/documents`;
@@ -24,7 +24,7 @@ export default function Documents() {
     for (const file of files) {
       try {
         const doc = await upload(base, file);
-        toast(doc.status === 'READY' ? `${doc.name}: ${doc.chunkCount} chunks ready` : `${doc.name}: ${doc.error}`, doc.status === 'READY' ? 'success' : 'error');
+        toast(doc.status === 'READY' ? `${doc.name} is ready to search` : `${doc.name}: ${doc.error}`, doc.status === 'READY' ? 'success' : 'error');
       } catch (err) { toast(err.message, 'error'); }
     }
     setBusy(false); docs.reload();
@@ -44,7 +44,7 @@ export default function Documents() {
         <ModuleTitle className="mr-auto">Documents</ModuleTitle>
         <button className="btn" onClick={() => navigate('/ai-assistant', { state: { mode: 'documents' } })}><MessageSquareText size={16} />Ask your documents</button>
       </div>
-      <p className="text-sm text-2">Upload requirement specs, user stories or test plans. TestPilot reads them, splits them into searchable chunks, and the AI assistant answers questions with citations, extracts requirements, or uses them to generate test cases.</p>
+      <p className="text-sm text-2">Upload requirement specs, user stories or test plans. TestPilot reads them, and the AI assistant can then answer questions with quotes from them, find requirements in them, or use them to write test cases.</p>
 
       {!readOnly && (
         <label className={`card flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed py-8 text-center text-sm ${busy ? 'opacity-60' : 'hover:border-[var(--brand)] hover:bg-[var(--card-hover)]'}`}
@@ -60,18 +60,19 @@ export default function Documents() {
       <Async state={docs}>{({ documents, embeddings }) => (
         <>
           <p className="text-xs text-2" data-testid="search-mode">
-            Search: {embeddings.provider ? `hybrid (keywords + ${embeddings.model} embeddings)` : 'keyword ranking (BM25). Set EMBEDDINGS_PROVIDER for semantic search.'}
+            {embeddings.provider ? 'Search finds the words you type and passages with a similar meaning.' : 'Search finds passages that contain the words you type.'}
+            {!embeddings.provider && user.role === 'ADMIN' && <> Admin: to also search by meaning, set <code>EMBEDDINGS_PROVIDER</code> on the server.</>}
           </p>
           {documents.length === 0 ? <div className="card text-center text-sm text-2">No documents yet.</div> : (
             <div className="card overflow-x-auto !p-0">
               <table className="w-full">
-                <thead><tr>{['Document', 'Status', 'Pages', 'Chunks', 'Size', 'Uploaded', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+                <thead><tr>{['Document', 'Status', 'Pages', 'Passages', 'Size', 'Uploaded', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
                 <tbody>{documents.map((d) => (
                   <tr key={d.id}>
                     <td className="td"><span className="flex items-center gap-2"><FileText size={16} />{d.name}</span>
                       {d.error && <span className="block text-xs text-fail">{d.error}</span>}
                       {d.embeddingError && <span className="block text-xs text-warn">{d.embeddingError}</span>}</td>
-                    <td className="td"><Badge value={d.status === 'READY' ? 'PASSED' : 'FAILED'} /></td>
+                    <td className="td"><Badge value={d.status === 'READY' ? 'READY' : 'NOT_READABLE'} /></td>
                     <td className="td">{d.pages || '—'}</td>
                     <td className="td">{d.chunkCount}</td>
                     <td className="td whitespace-nowrap">{size(d.size)}</td>
@@ -93,15 +94,15 @@ export default function Documents() {
 
       <section className="card space-y-2">
         <h2 className="font-semibold">Search inside documents</h2>
-        <p className="text-xs text-2">See exactly which passages the assistant would use for a question — handy for testing retrieval quality.</p>
+        <p className="text-xs text-2">See which passages the AI assistant would use to answer a question.</p>
         <form onSubmit={search} className="flex gap-2">
           <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. account lockout after failed attempts *" aria-label="Search documents" required />
           <button className="btn-primary"><Search size={16} />Search</button>
         </form>
-        {found && (found.results.length === 0 ? <p className="text-sm text-2">No passage matches. Searched {found.searched} chunks.</p> : (
+        {found && (found.results.length === 0 ? <p className="text-sm text-2">No passage matches. Searched {found.searched} passages.</p> : (
           <ol className="space-y-2 text-sm" data-testid="search-results">{found.results.map((r, i) => (
             <li key={r.id} className="tile">
-              <p className="text-xs text-2">[{i + 1}] <b>{r.documentName}</b>{r.page ? ` · page ${r.page}` : ''}{r.heading ? ` · ${r.heading}` : ''} · score {r.score} ({r.method})</p>
+              <p className="text-xs text-2">[{i + 1}] <b>{r.documentName}</b>{r.page ? ` · page ${r.page}` : ''}{r.heading ? ` · ${r.heading}` : ''}</p>
               <p className="whitespace-pre-wrap">{r.text.length > 500 ? `${r.text.slice(0, 500)}…` : r.text}</p>
             </li>
           ))}</ol>
@@ -120,10 +121,10 @@ function ViewChunks({ base, doc, onClose }) {
     <Modal title={doc.name} onClose={onClose}>
       <Async state={state}>{(d) => (
         <div className="max-h-[65vh] space-y-2 overflow-y-auto text-sm">
-          <p className="text-xs text-2">{d.chunkCount} chunks · {d.characters.toLocaleString()} characters{d.embeddingModel ? ` · embedded with ${d.embeddingModel}` : ''}</p>
+          <p className="text-xs text-2">{d.chunkCount} passages · {d.characters.toLocaleString()} characters</p>
           {d.chunks.map((c) => (
             <div key={c.index} className="tile">
-              <p className="text-xs text-2">Chunk {c.index + 1}{c.page ? ` · page ${c.page}` : ''}{c.heading ? ` · ${c.heading}` : ''}</p>
+              <p className="text-xs text-2">Passage {c.index + 1}{c.page ? ` · page ${c.page}` : ''}{c.heading ? ` · ${c.heading}` : ''}</p>
               <p className="whitespace-pre-wrap">{c.text}</p>
             </div>
           ))}

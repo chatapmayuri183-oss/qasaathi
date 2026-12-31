@@ -66,8 +66,8 @@ export default function Performance() {
 
   return (
     <div className="space-y-4">
-      <ModuleTitle>Performance Testing Lab</ModuleTitle>
-      <p className="text-sm text-2">Engine: {st.k6 === 'installed' ? 'k6 (installed)' : 'built-in load engine (k6 not installed, scripts can still be downloaded)'} · limits {st.maxVus} virtual users, {st.maxDurationSec}s · allowed targets: {st.allowedTargets.join(', ')}. Only load-test systems you own.</p>
+      <ModuleTitle>Performance Testing</ModuleTitle>
+      <p className="text-sm text-2">See how a website or API behaves when many people use it at once. A test can have up to {st.maxVus} virtual users for {st.maxDurationSec} seconds. You can test: {st.allowedTargets.join(', ')}. Only test systems you own.</p>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
         <section className="card space-y-3">

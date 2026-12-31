@@ -26,7 +26,7 @@ export default function Security() {
   const [tab, setTab] = useState('self');
   return (
     <div className="space-y-4">
-      <ModuleTitle>Security Testing Lab</ModuleTitle>
+      <ModuleTitle>Security Testing</ModuleTitle>
       <p className="text-sm text-2">Attack demos run only against the built-in sandbox, which uses a throw-away database and an isolated page. Bursts of requests go only to the sandbox or to hosts an administrator approved. Never test systems you don't own.</p>
       <div className="seg-group" role="tablist">
         {TABS.map(([id, text]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'seg-on' : 'seg'} onClick={() => setTab(id)}>{text}</button>)}

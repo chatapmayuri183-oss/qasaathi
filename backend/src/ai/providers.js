@@ -45,7 +45,7 @@ export function aiStatus() {
 }
 
 const providerError = (label, status, detail = '') => {
-  if (status === 401 || status === 403) return new HttpError(502, `${label} rejected the API key. Check the key in backend/.env.`);
+  if (status === 401 || status === 403) return new HttpError(502, `${label} did not accept the AI key. Please tell your admin.`);
   if (status === 404) return new HttpError(502, `${label} does not know this model (it may have been retired). Run "npm run ai:check" to see the models your key can use, then update the model name in backend/.env. ${String(detail).slice(0, 200)}`.trim());
   if (status === 429) return new HttpError(429, `${label} rate limit reached (free tiers have limits). Wait a minute and try again.`);
   return new HttpError(502, `${label} returned an error (${status}). ${String(detail).slice(0, 200)}`.trim());

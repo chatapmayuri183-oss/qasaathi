@@ -135,8 +135,8 @@ export function Field({ name, label: text, as: Tag = 'input', options, ...props 
 export const formData = (event) => { event.preventDefault(); return Object.fromEntries(new FormData(event.currentTarget)); };
 
 // Status tones come from the design tokens, so they match in every theme and on every page.
-const TONE_OF = { PASSED: 'pass', VERIFIED: 'pass', CLOSED: 'pass', ACTIVE: 'pass', DONE: 'pass', COMPLETED: 'pass', COVERED: 'pass',
-  FAILED: 'fail', CRITICAL: 'fail', REOPENED: 'fail', P0: 'fail', ERROR: 'fail',
+const TONE_OF = { PASSED: 'pass', VERIFIED: 'pass', CLOSED: 'pass', ACTIVE: 'pass', DONE: 'pass', COMPLETED: 'pass', COVERED: 'pass', READY: 'pass',
+  FAILED: 'fail', CRITICAL: 'fail', REOPENED: 'fail', P0: 'fail', ERROR: 'fail', NOT_READABLE: 'fail',
   BLOCKED: 'warn', HIGH: 'warn', P1: 'warn', RETEST: 'warn', WARNING: 'warn',
   IN_PROGRESS: 'info', RUNNING: 'info', QUEUED: 'info', OPEN: 'info', ASSIGNED: 'info', FIXED: 'info', NEW: 'info', MEDIUM: 'info', SKIPPED: 'skip' };
 export const Badge = ({ value }) => (

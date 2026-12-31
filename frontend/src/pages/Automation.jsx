@@ -8,7 +8,7 @@ const STATE_BADGE = { PASSED: 'PASSED', FAILED: 'FAILED', ERROR: 'FAILED', TIMEO
 const NEW_SCRIPT = { name: '', code: "import { test, expect } from '@playwright/test';\n\ntest('my first test', async ({ page }) => {\n  await page.goto('index.html');\n  await expect(page.getByRole('heading', { name: 'Welcome to Demo Shop' })).toBeVisible();\n});\n" };
 
 export default function Automation() {
-  const { project, readOnly } = useApp();
+  const { project, readOnly, user } = useApp();
   const { toast, confirm } = useUi();
   const base = `/projects/${project.id}/automation`;
   const status = useLoad(`${base}/status`);
@@ -63,12 +63,12 @@ export default function Automation() {
       </div>
       {st && (!st.enabled || !st.browserReady || !st.canRun) && (
         <div className="callout tone-warn" role="alert">
-          {!st.enabled && <p>Running scripts is switched off on this server (<code>AUTOMATION_ENABLED</code>). You can still write and save scripts.</p>}
-          {st.enabled && !st.browserReady && <p>The Chromium browser for Playwright is not installed on the server. In the project folder run <code>npx playwright install chromium</code>, then restart <code>npm run dev</code>.</p>}
+          {!st.enabled && <p>Running scripts is switched off on this website, to keep it safe for everyone. You can still write and save scripts here, then run them on your own computer.{user.role === 'ADMIN' && <> Admin: the setting is <code>AUTOMATION_ENABLED</code>.</>}</p>}
+          {st.enabled && !st.browserReady && <p>Scripts cannot run yet because the test browser is not installed.{user.role === 'ADMIN' ? <> Admin: in the project folder run <code>npx playwright install chromium</code>, then restart the app.</> : ' Please tell your admin.'}</p>}
           {st.enabled && !st.canRun && <p>Only Admins and Automation Engineers can run scripts. You can view and edit them.</p>}
         </div>
       )}
-      <p className="text-xs text-2">Scripts are Playwright tests in JavaScript. <code>page.goto('login.html')</code> opens the built-in Demo Shop. Runs happen in a separate process with a 2-minute limit, without access to TestPilot's secrets, and can only open approved sites.</p>
+      <p className="text-xs text-2">Scripts are Playwright tests in JavaScript. <code>page.goto('login.html')</code> opens the built-in Demo Shop. Each run may take up to 2 minutes and can only open approved sites.</p>
 
       <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
         <aside className="card h-fit space-y-1">
