@@ -13,7 +13,7 @@ const router = Router({ mergeParams: true });
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_CHUNKS = 2000;
 const listSelect = { id: true, name: true, mimeType: true, size: true, status: true, error: true, pages: true, chunkCount: true, characters: true,
-  embeddingModel: true, embeddingError: true, createdAt: true, uploadedBy: { select: { name: true } } };
+  embeddingModel: true, embeddingError: true, createdAt: true, uploadedBy: { select: { name: true } }, requirements: { select: { code: true }, orderBy: { code: 'asc' } } };
 
 router.get('/', async (req, res) => ok(res, {
   documents: await prisma.document.findMany({ where: { projectId: req.project.id }, orderBy: { createdAt: 'desc' }, select: listSelect }),

@@ -9,6 +9,8 @@ const value = (field, v) => (v ? (PLAIN.includes(field) ? v : label(v)) : field 
 const eventText = (e) => {
   if (e.field === 'jira') return e.to ? `linked Jira issue ${e.to}` : `unlinked Jira issue ${e.from}`;
   if (e.field === 'archived') return e.to ? 'archived this bug' : 'restored this bug';
+  if (e.field === 'foundBy') return e.to === 'CUSTOMER' ? 'marked this bug as found by a customer' : 'marked this bug as found by testing';
+  if (e.field === 'missedReason') return 'recorded why testing missed it';
   if (LONG.includes(e.field)) return `changed the ${FIELD[e.field]}`;
   return <>changed the {FIELD[e.field] || e.field} from <b>{value(e.field, e.from)}</b> to <b>{value(e.field, e.to)}</b></>;
 };

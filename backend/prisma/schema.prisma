@@ -125,6 +125,7 @@ model User {
   resultFiles      ExecutionAttachment[]
   bugEvents        BugEvent[]
   releaseDecisions Release[]             @relation("releaseDecisions")
+  testingPoints    TestingPoint[]
 }
 
 model Project {
@@ -175,6 +176,7 @@ model Project {
   collectionRuns    ApiCollectionRun[]
   releases          Release[]
   testRuns          TestRun[]
+  testingPoints     TestingPoint[]
 }
 
 enum MemberRole {
@@ -228,6 +230,7 @@ model TestCase {
   type           TestType  @default(FUNCTIONAL)
   status         RunStatus @default(NOT_RUN)
   requirementRef String    @default("")
+  recheck        String    @default("") // IDs of requirements that changed after this test case was last looked at
   suiteId        String?
   version        Int       @default(1) // goes up when the steps, data or expected result change
   archivedAt     DateTime?
@@ -304,6 +307,9 @@ model Bug {
   jiraStatus     String?
   jiraCheckedAt  DateTime?
   custom         Json      @default("{}")
+  foundBy        String    @default("TESTING") // TESTING or CUSTOMER
+  missedReason   String? // why testing missed a bug that a customer found
+  missedNote     String    @default("")
   archivedAt     DateTime?
   createdById    String
   createdAt      DateTime  @default(now())
@@ -459,6 +465,8 @@ model Requirement {
   project            Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdBy          User       @relation("createdRequirements", fields: [createdById], references: [id])
   testCases          TestCase[] @relation("RequirementTestCases")
+  documentId         String? // the document it was taken from
+  document           Document?  @relation(fields: [documentId], references: [id], onDelete: SetNull)
 
   @@unique([projectId, code])
 }
@@ -546,8 +554,29 @@ model Document {
   project        Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   uploadedBy     User            @relation(fields: [uploadedById], references: [id])
   chunks         DocumentChunk[]
+  requirements   Requirement[]
 
   @@index([projectId, createdAt])
+}
+
+/// A question about the testing itself: a gap, a double or an old test. A person accepts or rejects it.
+model TestingPoint {
+  id          String    @id @default(cuid())
+  projectId   String
+  key         String // the same finding is kept once, also after it was answered
+  kind        String // GAP, DUPLICATE, OLD
+  text        String
+  codes       Json      @default("[]")
+  byAi        Boolean   @default(false)
+  state       String    @default("OPEN") // OPEN, ACCEPTED, REJECTED
+  reason      String    @default("")
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  decidedBy   User?     @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, key])
 }
 
 model DocumentChunk {

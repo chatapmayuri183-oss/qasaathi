@@ -1,7 +1,7 @@
 // One list of pages. Each page has ONE permanent way in: the sidebar (NAV_GROUPS) or the top bar (TOP_BAR_PAGES).
 import {
   LayoutDashboard, FolderKanban, ClipboardList, ClipboardCheck, Bug, Webhook, Bot, Gauge, Sparkles, FileText,
-  Database, ListChecks, Rocket, Compass, CalendarClock, ShieldCheck, ChartColumn, Users, BookOpen, FileCode2, Settings,
+  Database, ListChecks, Rocket, Compass, SearchCheck, CalendarClock, ShieldCheck, ChartColumn, Users, BookOpen, FileCode2, Settings,
 } from 'lucide-react';
 
 export const NAV_GROUPS = [
@@ -27,6 +27,7 @@ export const NAV_GROUPS = [
   { title: 'Track & report', items: [
     { to: '/bugs', label: 'Bug Management', icon: Bug, color: 'var(--m-bugs)' },
     { to: '/releases', label: 'Releases', icon: Rocket, color: 'var(--m-reports)' },
+    { to: '/testing-gaps', label: 'Testing Gaps', icon: SearchCheck, color: 'var(--m-reports)' },
     { to: '/reports', label: 'Reports & Analytics', icon: ChartColumn, color: 'var(--m-reports)' },
   ] },
   { title: 'AI', items: [

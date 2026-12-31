@@ -72,7 +72,7 @@ test('red is kept for problems: a top priority and Log out are not red', async (
 
 test('text on the main pages uses only the agreed sizes', async ({ page }) => {
   await login(page);
-  for (const path of ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/sessions', '/schedules', '/activity', '/documents', '/bugs', '/reports', '/settings', '/docs']) {
+  for (const path of ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/testing-gaps', '/sessions', '/schedules', '/activity', '/documents', '/bugs', '/reports', '/settings', '/docs']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const odd = await page.evaluate(() => [...document.querySelectorAll('body *')]

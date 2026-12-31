@@ -25,6 +25,7 @@ function answer(d) {
   if (d.decision === 'NO_GO') return ['Not safe to ship', 'The decision for this release is: do not ship.'];
   if (!d.ready) return ['Not safe to ship yet', `${d.missing} ${d.missing === 1 ? 'thing keeps' : 'things keep'} it back.`];
   if (!d.release) return ['Results look good', 'Test a release to make it official.'];
+  if (d.risks.length && d.decision !== 'GO') return ['Safe to ship, with risks', `Everything is met. Know before you decide: ${d.risks.join(', ')}.`];
   return ['Safe to ship', d.decision === 'GO' ? 'Everything is met and the decision is made.' : 'Everything is met. The decision is still open.'];
 }
 

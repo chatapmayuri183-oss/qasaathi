@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useOpenOnArrival } from '../lib/arrival.js';
 import { Download, FileText, ListChecks, MessageSquareText, Search, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { api, upload, dateOnly } from '../lib/api.js';
@@ -15,6 +16,7 @@ export default function Documents() {
   const docs = useLoad(base);
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState(null);
+  useOpenOnArrival('view', setViewing); // from a requirement that was taken from the document
   const [extracting, setExtracting] = useState(null);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState(null);
@@ -70,6 +72,7 @@ export default function Documents() {
                 <tbody>{documents.map((d) => (
                   <tr key={d.id}>
                     <td className="td main"><span className="flex items-center gap-2"><FileText size={16} />{d.name}</span>
+                      {d.requirements?.length > 0 && <span className="block text-xs text-2">Requirements: {d.requirements.slice(0, 5).map((r, i) => <span key={r.code}>{i > 0 && ', '}<Link className="link" to={`/requirements/${r.code}`}>{r.code}</Link></span>)}{d.requirements.length > 5 && ` and ${d.requirements.length - 5} more`}</span>}
                       {d.error && <span className="block text-xs text-fail">{d.error}</span>}
                       {d.embeddingError && <span className="block text-xs text-warn">{d.embeddingError}</span>}</td>
                     <td className="td"><Badge value={d.status === 'READY' ? 'READY' : 'NOT_READABLE'} /></td>
@@ -151,7 +154,7 @@ function ExtractRequirements({ base, projectId, doc, onClose }) {
   const save = async () => {
     try {
       const items = state.data.requirements.filter((_, i) => chosen.has(i));
-      const { codes } = await api(`/projects/${projectId}/requirements/bulk`, { method: 'POST', body: { items } });
+      const { codes } = await api(`/projects/${projectId}/requirements/bulk`, { method: 'POST', body: { items, documentId: doc.id } });
       toast(`Added ${codes.length} requirements`); onClose(); navigate('/requirements');
     } catch (err) { toast(err.message, 'error'); }
   };

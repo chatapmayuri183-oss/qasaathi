@@ -33,7 +33,7 @@ export async function buildReport(project, query) {
   const openBugs = { ...live, status: { in: OPEN } };
   const results = { testCase: { projectId }, ...(since && { executedAt: { gte: since } }) };
 
-  const [byModule, byPriority, byType, runsByStatus, perDay, topFailing, testers, bugStatus, bugModule, openSeverity, openPriority, createdInRange, closedInRange, age, oldest, api, endpoints, rtm, unstable] = await Promise.all([
+  const [byModule, byPriority, byType, runsByStatus, perDay, topFailing, testers, bugStatus, bugModule, openSeverity, openPriority, createdInRange, closedInRange, age, oldest, api, endpoints, rtm, unstable, missed] = await Promise.all([
     prisma.testCase.groupBy({ by: ['module', 'status'], where: live, _count: true }),
     prisma.testCase.groupBy({ by: ['priority'], where: live, _count: true }),
     prisma.testCase.groupBy({ by: ['type'], where: live, _count: true }),
@@ -61,6 +61,7 @@ export async function buildReport(project, query) {
       FROM "ApiExecution" WHERE "projectId" = ${projectId} AND "createdAt" >= ${from} GROUP BY 1 ORDER BY "avgMs" DESC LIMIT 15`,
     loadRtm(projectId),
     unstableTests(projectId),
+    prisma.bug.groupBy({ by: ['missedReason'], where: { ...live, foundBy: 'CUSTOMER', ...(since && { createdAt: { gte: since } }) }, _count: true }),
   ]);
 
   // ---- Test execution ----
@@ -96,6 +97,7 @@ export async function buildReport(project, query) {
       byPriority: toMap(byPriority, 'priority'), byType: toMap(byType, 'type'), topFailing, byTester, unstable,
     },
     defects: {
+      missed: { total: missed.reduce((n, r) => n + r._count, 0), byReason: Object.fromEntries(missed.map((r) => [r.missedReason || 'UNKNOWN', r._count])) },
       total: total(byStatus), open, createdInRange, closedInRange,
       bySeverityOpen: toMap(openSeverity, 'severity'), byStatus, byPriorityOpen: toMap(openPriority, 'priority'),
       avgOpenAgeDays: Math.round(age[0].days * 10) / 10,

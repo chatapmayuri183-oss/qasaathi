@@ -7,7 +7,7 @@ const shellLinks = (page) => page.locator('aside a, header a, [role="menu"][aria
     .map((a) => a.getAttribute('href').replace(/^\/projects\/.+/, '/projects/CURRENT')));
 
 const ADMIN_PAGES = ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/test-data', '/documents', '/api-testing', '/automation', '/performance', '/security',
-  '/sessions', '/schedules', '/releases', '/projects/CURRENT', '/bugs', '/reports', '/ai-assistant', '/users', '/api-docs', '/docs', '/settings'].sort();
+  '/sessions', '/schedules', '/releases', '/testing-gaps', '/projects/CURRENT', '/bugs', '/reports', '/ai-assistant', '/users', '/api-docs', '/docs', '/settings'].sort();
 
 // Regression: Documentation was in the sidebar, the top bar and the account menu; Settings was in two places.
 test('every page has exactly one link in the menus, on desktop and phone', async ({ page }) => {

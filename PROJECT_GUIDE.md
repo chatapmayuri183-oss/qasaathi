@@ -327,6 +327,14 @@ charts, oldest open bugs, defect density, API endpoints, requirement coverage. *
 **Excel (all tables)**, CSV for executions, defects and API. **Unstable automated tests** lists tests that keep
 changing between passed and failed (at least 5 automated results). Coverage as CSV is **Export matrix CSV** on Requirements.
 
+### 6.15b Testing Gaps — `/testing-gaps`
+Questions the testing itself. **Check my testing** compares and counts, without AI: requirements and customer bugs without a
+test, modules with only happy-path tests, test cases that say the same, and tests that are old or were never run. **Ask the AI too**
+shows only when AI is set up. A person accepts or rejects every point (`TestingPoint`); nothing is changed automatically.
+
+Three related helpers: changing the wording of a requirement marks its test cases **Check again**; a bug can be **Found by a customer**,
+with the reason testing missed it and a suggested test case, counted in Reports; and requirements remember the document they came from.
+
 ### 6.16 User Management — `/users` (admin)
 See when each user joined, last logged in and how often. Change roles; **Reset link** creates a one-time password link to pass on when email isn't set up.
 Switch off two-step login for someone who lost their phone. **Account events**: logins, failed logins, role and password changes.
@@ -678,3 +686,4 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 31 Dec 2026 | All 24 points of the QA review built. Testing: test runs and releases with readiness rules, a decision and a page to share; step results with screenshots; exploratory sessions; shared steps, data rows, versions and reviews; bulk changes; archive instead of delete. Teamwork: project roles, invitations, My work, @names, bug history, own fields, Jira issues, activity log. Automation: results from JUnit reports and build servers, schedules, unstable tests. Safety: two-step login, company sign-in, account events. Report totals now come from the database: a report over 10,000 test cases and 30,000 results took under 0.2 seconds on a test computer. Only additions to the database; existing data stays. 118 integration and 72 e2e tests passing. |
 | 31 Dec 2026 | Projects really open: a grid of all projects on the dashboard, and a project page with everything that belongs to the project. The current project is always in the side menu; Releases, Exploratory Sessions and Schedules have their own menu entries. Fixed: Open only marked the project as chosen. A broken card or page now shows a message instead of an empty window. |
 | 31 Dec 2026 | Every point of both reviews checked again in the running app. The dashboard banner now answers "Is it safe to ship?" with real results, also for a project without a release. The first visit to Test Runs shows the four ways to test. Fixed: the test case count beside Suites stayed old after adding one, the module table in Reports was cut off, and advice after saving looked like an error. |
+| 31 Dec 2026 | The ideas after the 24 points built too: Testing Gaps, Check again after a requirement changes, bugs found by customers, what was not tested and known risks on the release page, and links between documents and requirements. |

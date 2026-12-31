@@ -18,7 +18,9 @@ const schema = z.object({
   status: z.enum(REQ_STATUSES).optional(),
 });
 
-const caseSelect = { id: true, code: true, title: true, status: true, priority: true };
+const bulkSchema = z.object({ items: z.array(schema).min(1).max(100), documentId: z.string().optional() });
+
+const caseSelect = { id: true, code: true, title: true, status: true, priority: true, recheck: true };
 
 /**
  * Coverage of one requirement, from the latest status of its linked test cases.
@@ -56,7 +58,7 @@ export async function loadRtm(projectId) {
 
 const find = async (req) => {
   const requirement = await prisma.requirement.findFirst({
-    where: { projectId: req.project.id, OR: [{ id: req.params.id }, { code: req.params.id }] }, include: { testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } },
+    where: { projectId: req.project.id, OR: [{ id: req.params.id }, { code: req.params.id }] }, include: { document: { select: { id: true, name: true } }, testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } },
   });
   if (!requirement) throw new HttpError(404, 'Requirement not found');
   return { ...requirement, coverage: coverageOf(requirement.testCases) };
@@ -110,8 +112,9 @@ router.post('/', async (req, res) => {
 
 // Saves several reviewed requirements at once (used by "Extract requirements from a document").
 router.post('/bulk', async (req, res) => {
-  const { items } = parse(z.object({ items: z.array(schema).min(1).max(100) }), req.body);
-  const created = await createRequirements(req, items);
+  const { items, documentId } = parse(bulkSchema, req.body);
+  if (documentId && !(await prisma.document.findFirst({ where: { id: documentId, projectId: req.project.id }, select: { id: true } }))) throw new HttpError(400, 'Document not found in this project');
+  const created = await createRequirements(req, items.map((item) => ({ ...item, ...(documentId && { documentId }) })));
   ok(res, { created: created.length, codes: created.map((r) => r.code) }, `Added ${created.length} requirements`, 201);
 });
 
@@ -140,8 +143,15 @@ router.patch('/:id', async (req, res) => {
   const requirement = await find(req);
   const data = parse(schema.partial(), req.body);
   await prisma.requirement.update({ where: { id: requirement.id }, data });
-  await logActivity(prisma, req, `Updated requirement ${requirement.code}`);
-  ok(res, await find(req), 'Requirement updated');
+  // New wording can make its test cases wrong, so each one is marked until somebody has looked at it.
+  const reworded = ['title', 'description', 'acceptanceCriteria'].some((k) => data[k] !== undefined && data[k].trim() !== requirement[k].trim());
+  const recheck = reworded ? requirement.testCases : [];
+  for (const t of recheck) {
+    const codes = t.recheck.split(' ').filter(Boolean);
+    if (!codes.includes(requirement.code)) await prisma.testCase.update({ where: { id: t.id }, data: { recheck: [...codes, requirement.code].join(' ') } });
+  }
+  await logActivity(prisma, req, `Updated requirement ${requirement.code}${recheck.length ? `. ${recheck.length} test case${recheck.length === 1 ? '' : 's'} to check again` : ''}`);
+  ok(res, { ...(await find(req)), recheck: recheck.length }, 'Requirement updated');
 });
 
 router.delete('/:id', async (req, res) => {

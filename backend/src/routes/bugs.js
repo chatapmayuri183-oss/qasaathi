@@ -30,6 +30,8 @@ export const RESOLUTIONS = ['FIXED', 'DUPLICATE', 'NOT_A_BUG', 'WONT_FIX', 'CANN
 
 const text = z.string().max(5000).optional();
 const link = z.preprocess((v) => v || null, z.string().nullable()).optional();
+/** Why testing missed a bug that a customer found. */
+export const MISSED_REASONS = ['NO_TEST', 'NOT_RUN', 'TOO_SHALLOW', 'ENVIRONMENT', 'OTHER'];
 const schema = z.object({
   title: z.string().trim().min(3).max(200),
   description: text, steps: text, expectedResult: text, actualResult: text,
@@ -41,6 +43,9 @@ const schema = z.object({
   testCaseId: link,
   executionId: link,
   custom: customSchema,
+  foundBy: z.enum(['TESTING', 'CUSTOMER']).optional(),
+  missedReason: z.preprocess((v) => v || null, z.enum(MISSED_REASONS).nullable()).optional(),
+  missedNote: text,
 });
 
 const words = (v) => v.toLowerCase().replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
@@ -67,7 +72,7 @@ const include = {
 };
 
 // Changes that are worth a line in the history. Long texts only say that they changed.
-const TRACKED = ['title', 'status', 'resolution', 'severity', 'priority', 'module', 'environment', 'description', 'steps', 'expectedResult', 'actualResult'];
+const TRACKED = ['title', 'status', 'resolution', 'severity', 'priority', 'module', 'environment', 'description', 'steps', 'expectedResult', 'actualResult', 'foundBy', 'missedReason'];
 const LONG = ['description', 'steps', 'expectedResult', 'actualResult'];
 const recordEvents = (db, req, bugId, events) => (events.length ? db.bugEvent.createMany({ data: events.map((e) => ({ bugId, userId: req.user.id, ...e })) }) : null);
 const nameOf = async (id) => (id ? (await prisma.user.findUnique({ where: { id }, select: { name: true } }))?.name || '' : '');

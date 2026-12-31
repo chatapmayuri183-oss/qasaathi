@@ -100,7 +100,9 @@ export default function ExecuteCase({ caseId, run, item, position, onNext, onClo
           {tc.unstable && <p className="callout tone-warn">Unstable: the automated result of this test switched {tc.unstable.switches} times in its last {tc.unstable.results.length} runs.</p>}
           {tc.preconditions && <p className="whitespace-pre-wrap"><b>Preconditions:</b> {tc.preconditions}</p>}
           {tc.testData && <p className="whitespace-pre-wrap"><b>Test data:</b> {tc.testData}</p>}
-          {tc.requirements?.length > 0 && <p><b>Requirements:</b> {tc.requirements.map((r) => `${r.code} ${r.title}`).join(', ')}</p>}
+          {tc.requirements?.length > 0 && <p><b>Requirements:</b> {tc.requirements.map((r, i) => <span key={r.id}>{i > 0 && ', '}<Link className="link" to={`/requirements/${r.code}`}>{r.code}</Link> {r.title}</span>)}</p>}
+          {tc.recheck && <div className="callout tone-warn flex flex-wrap items-center gap-2"><span className="mr-auto"><b>Check again:</b> {tc.recheck.split(' ').join(', ')} changed after this test case was written.</span>
+            {!readOnly && <button className="btn btn-sm" onClick={async () => { try { await api(`${base}/testcases/${tc.id}/checked`, { method: 'POST' }); await state.reload(); toast('Marked as still right'); } catch (err) { toast(err.message, 'error'); } }}>It is still right</button>}</div>}
           <CustomValues fields={fields} values={tc.custom} />
           {project.reviewCases && !run && <Review base={base} tc={tc} onChange={state.reload} />}
           {tc.dataTable.rows?.length > 0 && <DataRows table={tc.dataTable} results={rows} row={row} onRow={setRow} onResult={!locked && !saved ? (i, v) => { setRows({ ...rows, [i]: v }); setRow(i); } : undefined} />}
