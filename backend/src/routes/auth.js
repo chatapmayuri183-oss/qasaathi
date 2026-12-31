@@ -14,7 +14,7 @@ import { providers } from './sso.js';
 import { alertOwners, isOwnerEmail, mailStatus, ownerEmails, recordLogin, sendMail } from '../notify.js';
 
 const router = Router();
-const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, skip: () => config.isTest,
+const limiter = rateLimit({ windowMs: 15 * 60_000, limit: Number(process.env.AUTH_RATE_LIMIT) || 30, standardHeaders: 'draft-7', legacyHeaders: false, skip: () => config.isTest,
   message: { success: false, message: 'Too many attempts, try again later' } });
 // Login counts only failed attempts: password guessing is still blocked, people who log in successfully never are.
 const loginLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 20, skipSuccessfulRequests: true, standardHeaders: 'draft-7', legacyHeaders: false, skip: () => config.isTest,

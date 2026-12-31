@@ -31,6 +31,7 @@ test('invite someone by email: they open the link, create an account, join as a 
   await dev.locator('[name=password]').fill(PASSWORD);
   await dev.getByRole('button', { name: 'Register' }).click();
   await dev.getByRole('button', { name: 'Join the project' }).click();
+  await expect(dev).not.toHaveURL(/invite/); // joined, before going on
   await dev.goto('/test-cases');
   await expect(dev.getByRole('row', { name: new RegExp(`${key}-TC-001`) })).toBeVisible();
   await expect(dev.getByRole('button', { name: 'New test case' })).toHaveCount(0);

@@ -1,7 +1,7 @@
 # Plimsure
 
 An AI-powered QA platform covering the whole testing life cycle: requirements with a traceability matrix, test cases
-with step-by-step execution, bug tracking with attachments, a Postman-style API tester with environments and collection
+with step-by-step execution, test runs with release readiness, exploratory sessions, scheduled runs, bug tracking with attachments, a Postman-style API tester with environments and collection
 runs, a Playwright automation lab, a k6 / built-in performance lab, a security testing lab, a test data generator,
 reports, and an AI assistant that generates test cases and documents and answers questions from uploaded documents with
 citations. Built with React, Node.js/Express, PostgreSQL and Prisma.
@@ -68,6 +68,9 @@ Free tiers have rate limits; the app tells you when one is reached.
 | k6 for the Performance Lab | Install k6 (Windows: `winget install k6`). Plimsure uses it automatically; otherwise its built-in engine runs. |
 | Semantic document search | `EMBEDDINGS_PROVIDER="gemini"` (uses `GEMINI_API_KEY`) or `"ollama"`. Without it, keyword search (BM25) is used. |
 | Password reset and notification emails | Fill in `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Without email, reset links appear in the server console and admins can create them in User Management. |
+| Company sign-in (Google, Microsoft, or any OpenID Connect provider) | Create a free client ID at the provider, enter the redirect address `<CLIENT_ORIGIN>/api/auth/sso/google/callback` (or `microsoft`, `company`) there, and fill in the settings under "Company sign-in" in `backend/.env`. The button appears after a restart. |
+| Results from your build server | Test Runs → Import automated results → From CI, automatically: create an access key and copy the command. Any tool that writes a JUnit report works. |
+| Jira | Projects → Manage → Jira: your Jira address, email and API token. Bugs can then become Jira issues. |
 | Your own systems in the labs | `AUTOMATION_ALLOWED_HOSTS`, `PERF_ALLOWED_TARGETS`, `SECURITY_ALLOWED_TARGETS` (host:port lists). Only systems you own. |
 
 Deploying: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). CI: `.github/workflows/ci.yml` runs all tests on every push.
@@ -89,9 +92,9 @@ npm run dev
 ## Tests
 
 ```bash
-npm test               # 85 backend integration tests (uses a separate testpilot_test database)
+npm test               # 118 backend integration tests (uses a separate testpilot_test database)
 npx playwright install chromium   # first time only
-npm run test:e2e       # 49 Playwright end-to-end tests (database must be running: npm run db)
+npm run test:e2e       # 70 Playwright end-to-end tests (database must be running: npm run db)
 ```
 
 ## Project layout

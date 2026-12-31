@@ -36,10 +36,12 @@ Browser ──► Vercel (React app)
 | `API_ALLOWED_PRIVATE_HOSTS` | empty | The API tester must not reach private networks |
 | `AUTOMATION_ENABLED` | `false` | Running user-written scripts on a shared server needs container isolation |
 | `PERF_ALLOWED_TARGETS` | empty or your own hosts | Load tests must only hit systems you own |
+| `GOOGLE_*`, `MICROSOFT_*`, `OIDC_*`, `SSO_ALLOWED_DOMAINS` | optional | Company sign-in; a button shows only when its settings are filled in |
 | `SMTP_*` | optional | Password reset emails and notification emails |
 
 ## Things to know
 - Render's free web services may sleep when idle; the first request after a pause is slow.
+- Schedules start only while the server is awake. A missed one runs once, late, after the server wakes.
 - Uploads (documents up to 10 MB, attachments up to 5 MB) pass through the Vercel rewrite; if large uploads fail,
   check Vercel's current request size limits for rewrites.
 - Playwright browsers and k6 are not installed on Render's free tier, which is another reason the Automation Lab is
