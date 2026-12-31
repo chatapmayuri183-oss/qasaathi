@@ -125,16 +125,28 @@ router.get('/saved', async (req, res) => ok(res, await prisma.apiRequest.findMan
   where: { projectId: req.project.id }, orderBy: [{ collection: 'asc' }, { createdAt: 'asc' }],
 })));
 
-router.post('/saved', async (req, res) => {
+const savedData = (req) => {
   const data = parse(requestSchema.extend({ name: z.string().trim().min(1).max(100), collection: z.string().trim().max(60).default('General') }), req.body);
   // Credentials are never stored: secret-looking values are blanked unless they are {{variable}} references.
   const blank = (list) => list.map((p) => (SECRET.test(p.key) && !hasVar(p.value) ? { ...p, value: '' } : p));
-  const saved = await prisma.apiRequest.create({ data: {
+  return {
     ...data, collection: data.collection || 'General', headers: blank(data.headers), query: blank(data.query),
     url: hasVar(data.url) ? data.url : redact(data.url, []), projectId: req.project.id,
-  } });
+  };
+};
+
+router.post('/saved', async (req, res) => {
+  const saved = await prisma.apiRequest.create({ data: savedData(req) });
   await logActivity(prisma, req, `Saved API request "${saved.name}"`);
   ok(res, saved, 'Request saved', 201);
+});
+
+router.put('/saved/:id', async (req, res) => {
+  const existing = await prisma.apiRequest.findFirst({ where: { id: req.params.id, projectId: req.project.id } });
+  if (!existing) throw new HttpError(404, 'Saved request not found');
+  const saved = await prisma.apiRequest.update({ where: { id: existing.id }, data: savedData(req) });
+  await logActivity(prisma, req, `Updated API request "${saved.name}"`);
+  ok(res, saved, 'Request updated');
 });
 
 router.delete('/saved/:id', async (req, res) => {

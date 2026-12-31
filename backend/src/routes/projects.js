@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
-import { projectAccess, logActivity } from '../middleware/auth.js';
+import { projectAccess, logActivity, ownerOrAdmin } from '../middleware/auth.js';
 import { notify } from '../notify.js';
 import { HttpError, ok, parse } from '../utils/http.js';
 
@@ -24,7 +24,7 @@ router.get('/', async (req, res) => {
   const where = req.user.role === 'ADMIN' ? {} : { members: { some: { userId: req.user.id } } };
   ok(res, await prisma.project.findMany({
     where, orderBy: { createdAt: 'desc' },
-    include: { _count: { select: { testCases: true, bugs: true, members: true } } },
+    include: { _count: { select: { testCases: { where: { archivedAt: null } }, bugs: { where: { archivedAt: null } }, members: true } } },
   }));
 });
 
@@ -45,24 +45,23 @@ router.post('/', async (req, res) => {
 router.get('/:projectId', projectAccess, async (req, res) => {
   const [members, suites] = await Promise.all([
     prisma.projectMember.findMany({ where: { projectId: req.project.id }, include: { user: { select: { id: true, name: true, email: true, role: true } } } }),
-    prisma.testSuite.findMany({ where: { projectId: req.project.id }, include: { _count: { select: { testCases: true } } }, orderBy: { name: 'asc' } }),
+    prisma.testSuite.findMany({ where: { projectId: req.project.id }, include: { _count: { select: { testCases: { where: { archivedAt: null } } } } }, orderBy: { name: 'asc' } }),
   ]);
-  ok(res, { ...req.project, members: members.map((m) => m.user), suites });
+  // Normal users never see who the site admins are, and roles are for admins only.
+  const isAdmin = req.user.role === 'ADMIN';
+  const visible = members.map((m) => m.user).filter((u) => isAdmin || u.role !== 'ADMIN' || u.id === req.user.id)
+    .map(({ role, ...u }) => (isAdmin ? { ...u, role } : u));
+  ok(res, { ...req.project, members: visible, suites });
 });
 
 router.patch('/:projectId', projectAccess, async (req, res) => {
+  ownerOrAdmin(req);
   const data = parse(z.object(fields).partial(), req.body);
   checkDates(data.startDate ?? req.project.startDate, data.endDate ?? req.project.endDate);
   const project = await prisma.project.update({ where: { id: req.project.id }, data });
   await logActivity(prisma, req, 'Updated project details');
   ok(res, project, 'Project updated');
 });
-
-const ownerOrAdmin = (req) => {
-  if (req.user.role !== 'ADMIN' && req.project.createdById !== req.user.id) {
-    throw new HttpError(403, 'Only the project creator or an admin can do this');
-  }
-};
 
 router.delete('/:projectId', projectAccess, async (req, res) => {
   ownerOrAdmin(req);

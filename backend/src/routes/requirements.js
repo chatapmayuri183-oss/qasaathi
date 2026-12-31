@@ -48,7 +48,7 @@ export function rtmSummary(rows) {
 
 export async function loadRtm(projectId) {
   const reqs = await prisma.requirement.findMany({
-    where: { projectId }, orderBy: { code: 'asc' }, include: { testCases: { select: caseSelect, orderBy: { code: 'asc' } } },
+    where: { projectId }, orderBy: { code: 'asc' }, include: { testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } },
   });
   const rows = reqs.map((r) => ({ ...r, coverage: coverageOf(r.testCases) }));
   return { rows, summary: rtmSummary(rows) };
@@ -56,7 +56,7 @@ export async function loadRtm(projectId) {
 
 const find = async (req) => {
   const requirement = await prisma.requirement.findFirst({
-    where: { id: req.params.id, projectId: req.project.id }, include: { testCases: { select: caseSelect, orderBy: { code: 'asc' } } },
+    where: { id: req.params.id, projectId: req.project.id }, include: { testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } },
   });
   if (!requirement) throw new HttpError(404, 'Requirement not found');
   return { ...requirement, coverage: coverageOf(requirement.testCases) };
@@ -86,7 +86,7 @@ router.get('/', async (req, res) => {
       OR: ['title', 'code', 'module', 'description'].map((f) => ({ [f]: { contains: search, mode: 'insensitive' } })),
     }),
   };
-  const items = await prisma.requirement.findMany({ where, orderBy: { code: 'asc' }, include: { testCases: { select: caseSelect, orderBy: { code: 'asc' } } } });
+  const items = await prisma.requirement.findMany({ where, orderBy: { code: 'asc' }, include: { testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } } });
   ok(res, items.map((r) => ({ ...r, coverage: coverageOf(r.testCases) })));
 });
 
@@ -156,9 +156,11 @@ router.put('/:id/test-cases', async (req, res) => {
   const requirement = await find(req);
   const { testCaseIds } = parse(z.object({ testCaseIds: z.array(z.string()).max(500) }), req.body);
   const ids = [...new Set(testCaseIds)];
+  // Archived test cases are not on the form, so their links are kept as they are.
+  const archived = await prisma.testCase.findMany({ where: { archivedAt: { not: null }, requirements: { some: { id: requirement.id } } }, select: { id: true } });
   const valid = await prisma.testCase.count({ where: { id: { in: ids }, projectId: req.project.id } });
   if (valid !== ids.length) throw new HttpError(400, 'Some test cases do not belong to this project');
-  await prisma.requirement.update({ where: { id: requirement.id }, data: { testCases: { set: ids.map((id) => ({ id })) } } });
+  await prisma.requirement.update({ where: { id: requirement.id }, data: { testCases: { set: [...ids.map((id) => ({ id })), ...archived] } } });
   await logActivity(prisma, req, `Linked ${ids.length} test case${ids.length === 1 ? '' : 's'} to ${requirement.code}`);
   ok(res, await find(req), 'Links updated');
 });

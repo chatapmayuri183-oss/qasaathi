@@ -32,10 +32,10 @@ export async function buildReport(project, query) {
   const inRange = (field) => (since ? { [field]: { gte: since } } : {});
 
   const [cases, executions, bugs, apiRuns, rtm] = await Promise.all([
-    prisma.testCase.findMany({ where: { projectId }, select: { id: true, code: true, title: true, module: true, type: true, priority: true, status: true } }),
+    prisma.testCase.findMany({ where: { projectId, archivedAt: null }, select: { id: true, code: true, title: true, module: true, type: true, priority: true, status: true } }),
     prisma.testExecution.findMany({ where: { testCase: { projectId }, ...inRange('executedAt') }, orderBy: { executedAt: 'asc' }, take: 20_000,
       select: { status: true, executedAt: true, testCaseId: true, executedBy: { select: { name: true } } } }),
-    prisma.bug.findMany({ where: { projectId }, select: { code: true, title: true, severity: true, priority: true, status: true, module: true, createdAt: true, updatedAt: true, assignee: { select: { name: true } } } }),
+    prisma.bug.findMany({ where: { projectId, archivedAt: null }, select: { code: true, title: true, severity: true, priority: true, status: true, module: true, createdAt: true, updatedAt: true, assignee: { select: { name: true } } } }),
     prisma.apiExecution.findMany({ where: { projectId, ...inRange('createdAt') }, orderBy: { createdAt: 'asc' }, take: 20_000,
       select: { method: true, url: true, statusCode: true, durationMs: true, passed: true, createdAt: true } }),
     loadRtm(projectId),
@@ -56,7 +56,7 @@ export async function buildReport(project, query) {
     m.total += 1; m[c.status] += 1;
   }
   const failuresByCase = countBy(executions.filter((e) => e.status === 'FAILED'), 'testCaseId');
-  const topFailing = Object.entries(failuresByCase).sort((a, b) => b[1] - a[1]).slice(0, 10)
+  const topFailing = Object.entries(failuresByCase).filter(([id]) => caseById[id]).sort((a, b) => b[1] - a[1]).slice(0, 10)
     .map(([id, failures]) => ({ code: caseById[id]?.code, title: caseById[id]?.title, module: caseById[id]?.module, failures, status: caseById[id]?.status }));
   const byTester = Object.entries(countBy(executions, (e) => e.executedBy.name)).map(([name, runs]) => ({ name, runs })).sort((a, b) => b.runs - a.runs);
 
@@ -121,11 +121,11 @@ router.get('/export', async (req, res) => {
   switch (req.query.type) {
     case 'executions':
       rows = (await prisma.testExecution.findMany({ where: { testCase: { projectId }, ...(since && { executedAt: { gte: since } }) }, orderBy: { executedAt: 'desc' },
-        include: { testCase: { select: { code: true, title: true, module: true, priority: true } }, executedBy: { select: { name: true } } } }))
-        .map((e) => ({ executedAt: e.executedAt.toISOString(), testCase: e.testCase.code, title: e.testCase.title, module: e.testCase.module, priority: e.testCase.priority, status: e.status, executedBy: e.executedBy.name, actualResult: e.actualResult }));
+        include: { testCase: { select: { code: true, title: true, module: true, priority: true } }, executedBy: { select: { name: true } }, run: { select: { code: true } } } }))
+        .map((e) => ({ executedAt: e.executedAt.toISOString(), testCase: e.testCase.code, title: e.testCase.title, module: e.testCase.module, priority: e.testCase.priority, status: e.status, executedBy: e.executedBy.name, actualResult: e.actualResult, build: e.build, environment: e.environment, run: e.run?.code || '' }));
       break;
     case 'defects':
-      rows = (await prisma.bug.findMany({ where: { projectId }, orderBy: { createdAt: 'desc' }, include: { assignee: { select: { name: true } }, testCase: { select: { code: true } } } }))
+      rows = (await prisma.bug.findMany({ where: { projectId, archivedAt: null }, orderBy: { createdAt: 'desc' }, include: { assignee: { select: { name: true } }, testCase: { select: { code: true } } } }))
         .map((b) => ({ bug: b.code, title: b.title, severity: b.severity, priority: b.priority, status: b.status, module: b.module, assignee: b.assignee?.name || '', foundBy: b.testCase?.code || '', createdAt: b.createdAt.toISOString(), updatedAt: b.updatedAt.toISOString() }));
       break;
     case 'api':

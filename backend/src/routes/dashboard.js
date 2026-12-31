@@ -8,16 +8,17 @@ const toMap = (rows, field) => Object.fromEntries(rows.map((r) => [r[field], r._
 router.get('/', async (req, res) => {
   const scope = req.user.role === 'ADMIN' ? {} : { members: { some: { userId: req.user.id } } };
   const inScope = { project: scope };
+  const active = { ...inScope, archivedAt: null }; // archived test cases and bugs are not counted
   const [projects, byStatus, bySeverity, openBugs, apiRuns, activities] = await Promise.all([
     prisma.project.findMany({ where: scope, select: { id: true, key: true, name: true }, orderBy: { name: 'asc' } }),
-    prisma.testCase.groupBy({ by: ['status'], where: inScope, _count: true }),
-    prisma.bug.groupBy({ by: ['severity'], where: { ...inScope, status: { notIn: ['VERIFIED', 'CLOSED'] } }, _count: true }),
-    prisma.bug.count({ where: { ...inScope, status: { notIn: ['VERIFIED', 'CLOSED'] } } }),
+    prisma.testCase.groupBy({ by: ['status'], where: active, _count: true }),
+    prisma.bug.groupBy({ by: ['severity'], where: { ...active, status: { notIn: ['VERIFIED', 'CLOSED'] } }, _count: true }),
+    prisma.bug.count({ where: { ...active, status: { notIn: ['VERIFIED', 'CLOSED'] } } }),
     prisma.apiExecution.groupBy({ by: ['passed'], where: inScope, _count: true }),
     prisma.activityLog.findMany({ where: inScope, orderBy: { createdAt: 'desc' }, take: 10,
       include: { user: { select: { name: true } }, project: { select: { key: true } } } }),
   ]);
-  const perProject = await prisma.testCase.groupBy({ by: ['projectId', 'status'], where: inScope, _count: true });
+  const perProject = await prisma.testCase.groupBy({ by: ['projectId', 'status'], where: active, _count: true });
   const statuses = toMap(byStatus, 'status');
   ok(res, {
     totals: {

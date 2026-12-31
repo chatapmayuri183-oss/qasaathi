@@ -2,7 +2,7 @@ import express, { Router } from 'express';
 import { detectType, safeFileName } from '../utils/files.js';
 import { z } from 'zod';
 import { prisma } from '../db.js';
-import { logActivity } from '../middleware/auth.js';
+import { logActivity, ownerOrAdmin } from '../middleware/auth.js';
 import { notify } from '../notify.js';
 import { HttpError, ok, parse, paging } from '../utils/http.js';
 
@@ -22,6 +22,9 @@ export const TRANSITIONS = {
   REOPENED: ['ASSIGNED', 'IN_PROGRESS'],
 };
 
+// Why a bug was closed. Anything except FIXED can be chosen at any open status.
+export const RESOLUTIONS = ['FIXED', 'DUPLICATE', 'NOT_A_BUG', 'WONT_FIX', 'CANNOT_REPRODUCE'];
+
 const text = z.string().max(5000).optional();
 const link = z.preprocess((v) => v || null, z.string().nullable()).optional();
 const schema = z.object({
@@ -33,9 +36,12 @@ const schema = z.object({
   priority: z.enum(PRIORITIES).optional(),
   assigneeId: link,
   testCaseId: link,
+  executionId: link,
 });
 
-const checkLinks = async (req, { assigneeId, testCaseId }) => {
+const words = (v) => v.toLowerCase().replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
+
+const checkLinks = async (req, { assigneeId, testCaseId, executionId }) => {
   const projectId = req.project.id;
   if (assigneeId && !(await prisma.projectMember.findUnique({ where: { projectId_userId: { projectId, userId: assigneeId } } }))) {
     throw new HttpError(400, 'Assignee must be a project member');
@@ -43,17 +49,22 @@ const checkLinks = async (req, { assigneeId, testCaseId }) => {
   if (testCaseId && !(await prisma.testCase.findFirst({ where: { id: testCaseId, projectId } }))) {
     throw new HttpError(400, 'Test case does not belong to this project');
   }
+  if (executionId && !(await prisma.testExecution.findFirst({ where: { id: executionId, testCase: { projectId } } }))) {
+    throw new HttpError(400, 'Test result does not belong to this project');
+  }
 };
 
 const include = {
   assignee: { select: { id: true, name: true } },
   createdBy: { select: { id: true, name: true } },
-  testCase: { select: { id: true, code: true } },
+  testCase: { select: { id: true, code: true, title: true, status: true, archivedAt: true } },
+  execution: { select: { id: true, build: true, environment: true, executedAt: true, run: { select: { code: true, name: true } } } },
+  duplicateOf: { select: { id: true, code: true, title: true } },
 };
 
 const find = async (req) => {
   const bug = await prisma.bug.findFirst({
-    where: { id: req.params.id, projectId: req.project.id },
+    where: { projectId: req.project.id, OR: [{ id: req.params.id }, { code: req.params.id }] },
     include: {
       ...include,
       comments: { orderBy: { createdAt: 'asc' }, include: { author: { select: { name: true } } } },
@@ -69,6 +80,7 @@ router.get('/', async (req, res) => {
   const { search, status, severity, priority } = req.query;
   const where = {
     projectId: req.project.id,
+    archivedAt: req.query.archived === '1' ? { not: null } : null,
     ...(STATUSES.includes(status) && { status }),
     ...(SEVERITIES.includes(severity) && { severity }),
     ...(PRIORITIES.includes(priority) && { priority }),
@@ -99,7 +111,7 @@ router.post('/', async (req, res) => {
     await logActivity(tx, req, `Reported ${created.code} (${created.severity})`);
     return created;
   });
-  await notify({ userId: bug.assigneeId, actorId: req.user.id, type: 'bugAssigned', message: `${bug.code} "${bug.title}" was assigned to you`, link: '/bugs' });
+  await notify({ userId: bug.assigneeId, actorId: req.user.id, type: 'bugAssigned', message: `${bug.code} "${bug.title}" was assigned to you`, link: `/bugs/${bug.code}` });
   ok(res, bug, 'Bug reported', 201);
 });
 
@@ -107,29 +119,79 @@ router.get('/:id', async (req, res) => ok(res, await find(req)));
 
 router.patch('/:id', async (req, res) => {
   const bug = await find(req);
-  const data = parse(schema.partial().extend({ status: z.enum(STATUSES).optional() }), req.body);
+  const data = parse(schema.partial().extend({ status: z.enum(STATUSES).optional(), resolution: z.enum(RESOLUTIONS).optional(), duplicateOf: z.string().trim().max(40).optional() }), req.body);
   await checkLinks(req, data);
-  if (data.status && data.status !== bug.status) {
+  const { duplicateOf, ...changes } = data;
+  if (data.resolution && data.resolution !== 'FIXED') {
+    // Closing without a fix: allowed from any open status, with the reason recorded.
+    if (bug.status === 'CLOSED') throw new HttpError(409, 'This bug is already closed');
+    changes.status = 'CLOSED';
+    if (data.resolution === 'DUPLICATE') {
+      const original = duplicateOf && await prisma.bug.findFirst({ where: { projectId: req.project.id, code: duplicateOf.toUpperCase(), id: { not: bug.id } } });
+      if (!original) throw new HttpError(400, 'Enter the ID of the other bug, for example ' + `${req.project.key}-BUG-001`);
+      changes.duplicateOfId = original.id;
+    }
+  } else if (data.status && data.status !== bug.status) {
     if (!TRANSITIONS[bug.status].includes(data.status)) throw new HttpError(409, `Cannot move a bug from ${bug.status} to ${data.status}`);
     const assignee = data.assigneeId !== undefined ? data.assigneeId : bug.assigneeId;
     if (data.status === 'ASSIGNED' && !assignee) throw new HttpError(400, 'Choose an assignee first');
+    if (data.status === 'CLOSED') changes.resolution = 'FIXED';
+    if (data.status === 'REOPENED') { changes.resolution = null; changes.duplicateOfId = null; }
   }
-  await prisma.bug.update({ where: { id: bug.id }, data });
+  await prisma.bug.update({ where: { id: bug.id }, data: changes });
   if (data.assigneeId && data.assigneeId !== bug.assigneeId) {
-    await notify({ userId: data.assigneeId, actorId: req.user.id, type: 'bugAssigned', message: `${bug.code} "${bug.title}" was assigned to you`, link: '/bugs' });
+    await notify({ userId: data.assigneeId, actorId: req.user.id, type: 'bugAssigned', message: `${bug.code} "${bug.title}" was assigned to you`, link: `/bugs/${bug.code}` });
   }
-  if (data.status && data.status !== bug.status) {
-    await notify({ userId: bug.createdById, actorId: req.user.id, type: 'bugStatus', message: `${bug.code} moved from ${bug.status} to ${data.status}`, link: '/bugs' });
+  const moved = changes.status && changes.status !== bug.status;
+  if (moved) {
+    const why = changes.resolution && changes.resolution !== 'FIXED' ? ` (${words(changes.resolution)})` : '';
+    const retest = changes.status === 'FIXED' && bug.testCase ? `. Run ${bug.testCase.code} again to check the fix` : '';
+    await notify({ userId: bug.createdById, actorId: req.user.id, type: 'bugStatus', message: `${bug.code} moved from ${words(bug.status)} to ${words(changes.status)}${why}${retest}`, link: `/bugs/${bug.code}` });
   }
-  await logActivity(prisma, req, data.status && data.status !== bug.status ? `${bug.code}: ${bug.status} → ${data.status}` : `Updated ${bug.code}`);
+  await logActivity(prisma, req, moved ? `${bug.code}: ${bug.status} → ${changes.status}` : `Updated ${bug.code}`);
   ok(res, await find(req), 'Bug updated');
 });
 
 router.delete('/:id', async (req, res) => {
   const bug = await find(req);
-  await prisma.bug.delete({ where: { id: bug.id } });
-  await logActivity(prisma, req, `Deleted ${bug.code}`);
-  ok(res, null, 'Bug deleted');
+  if (req.query.permanent === '1') {
+    ownerOrAdmin(req);
+    if (!bug.archivedAt) throw new HttpError(409, 'Archive the bug before deleting it for good');
+    await prisma.bug.delete({ where: { id: bug.id } });
+    await logActivity(prisma, req, `Deleted ${bug.code} for good`);
+    return ok(res, null, 'Bug deleted for good');
+  }
+  await prisma.bug.update({ where: { id: bug.id }, data: { archivedAt: new Date() } });
+  await logActivity(prisma, req, `Archived ${bug.code}`);
+  return ok(res, null, 'Bug archived');
+});
+
+router.post('/:id/restore', async (req, res) => {
+  const bug = await find(req);
+  await prisma.bug.update({ where: { id: bug.id }, data: { archivedAt: null } });
+  await logActivity(prisma, req, `Restored ${bug.code}`);
+  ok(res, await find(req), 'Bug restored');
+});
+
+/** Ends the retest: the linked test passed, so the bug is verified; or it failed again, so the bug is reopened. */
+router.post('/:id/retest', async (req, res) => {
+  const bug = await find(req);
+  const { executionId } = parse(z.object({ executionId: z.string() }), req.body);
+  if (!['FIXED', 'RETEST'].includes(bug.status)) throw new HttpError(409, `${bug.code} is not waiting for a retest`);
+  const result = await prisma.testExecution.findFirst({ where: { id: executionId, testCaseId: bug.testCaseId || '' }, include: { testCase: { select: { code: true } }, run: { select: { code: true } } } });
+  if (!result || !['PASSED', 'FAILED'].includes(result.status)) throw new HttpError(400, 'Choose a passed or failed result of the linked test case');
+  const passed = result.status === 'PASSED';
+  const status = passed ? 'VERIFIED' : 'REOPENED';
+  await prisma.$transaction([
+    prisma.bug.update({ where: { id: bug.id }, data: { status } }),
+    prisma.bugComment.create({ data: { bugId: bug.id, authorId: req.user.id,
+      body: `Retest ${passed ? 'passed' : 'failed'}: ${result.testCase.code}${result.run ? ` in ${result.run.code}` : ''}${result.build ? `, build ${result.build}` : ''}${result.environment ? `, ${result.environment}` : ''}.${result.actualResult ? ` Actual result: ${result.actualResult}` : ''}`.slice(0, 2000) } }),
+  ]);
+  for (const userId of new Set([bug.createdById, bug.assigneeId])) {
+    await notify({ userId, actorId: req.user.id, type: 'bugStatus', message: `${bug.code} ${passed ? 'passed its retest and is verified' : 'failed its retest and was reopened'}`, link: `/bugs/${bug.code}` });
+  }
+  await logActivity(prisma, req, `${bug.code}: ${bug.status} → ${status} after retest`);
+  ok(res, await find(req), passed ? `${bug.code} verified` : `${bug.code} reopened`);
 });
 
 router.post('/:id/comments', async (req, res) => {
