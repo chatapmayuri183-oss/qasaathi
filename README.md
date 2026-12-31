@@ -94,7 +94,7 @@ npm run dev
 ```bash
 npm test               # 118 backend integration tests (uses a separate testpilot_test database)
 npx playwright install chromium   # first time only
-npm run test:e2e       # 72 Playwright end-to-end tests (database must be running: npm run db)
+npm run test:e2e       # 75 Playwright end-to-end tests (database must be running: npm run db)
 ```
 
 ## Project layout
@@ -119,6 +119,7 @@ Skip `npm run db`, put your connection string in `DATABASE_URL` in `backend/.env
 | `Can't reach database server at localhost:5433`, or "Database is not reachable" in the app | The `npm run db` terminal was stopped or closed. Start it again and leave it open |
 | `EPERM: operation not permitted, rename ... query_engine-windows.dll.node` during `npm install` | `npm run dev` is still running and Windows has the file locked. Stop it with Ctrl+C, then run `npm install` again |
 | Port 5433 already in use | Set `PGPORT=5434` before `npm run db` and change the port in `DATABASE_URL` |
+| A page or card says it "could not be shown", or a new page misbehaves right after an update | The page is newer than the server. Check that the terminal is in this project's folder, stop `npm run dev` with Ctrl+C, run `npm run update`, then `npm run dev` |
 | `Cannot reach the server` in the browser | The `npm run dev` terminal stopped; restart it |
 | Automation Lab says Chromium is not installed | Run `npx playwright install chromium`, then restart `npm run dev` |
 | Reset link needed but no email set up | Look in the `npm run dev` window for `[dev] Password reset link`, or ask an admin: User Management → Reset link |

@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
 import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Plus, Sparkles, XCircle, Zap } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { WaterlineBanner } from '../components/WaterlineArt.jsx';
+import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { FirstSteps, MyWork, ReleaseProgress } from '../components/MyWork.jsx';
 import { Async, CardTitle, EmptyState, IconChip, useLoad } from '../components/ui.jsx';
 import { label, dateTime, plainText } from '../lib/api.js';
@@ -112,15 +113,15 @@ export default function Dashboard() {
           {state.data && <PassRate statuses={state.data.statuses} />}
         </div>
       </section>
-      <FirstSteps />
-      <MyWork />
+      <ErrorBoundary part="First steps"><FirstSteps /></ErrorBoundary>
+      <ErrorBoundary part="My work"><MyWork /></ErrorBoundary>
       {projects.data?.length > 1 && (
         <label className="flex flex-wrap items-center gap-2 text-sm">Show the numbers for
           <select className="input !w-auto max-w-full" value={only} onChange={(e) => setOnly(e.target.value)}><option value="">All my projects</option>{projects.data.map((p) => <option key={p.id} value={p.id}>{p.key} — {p.name}</option>)}</select></label>
       )}
       <Async state={state}>{(d) => (
         <div className="space-y-5">
-          <ReleaseProgress releases={d.releases} openRuns={d.openRuns} />
+          <ErrorBoundary part="Release progress"><ReleaseProgress releases={d.releases} openRuns={d.openRuns} /></ErrorBoundary>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
             {STATS.map(([name, key, icon, color]) => (
               <div className="card !p-4" key={name} data-testid={`stat-${name}`}>

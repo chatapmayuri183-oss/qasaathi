@@ -7,6 +7,7 @@ import { NAV_ITEMS, navFor, navItem } from './lib/nav.js';
 import { clearAllDrafts, rememberPage, takeRememberedPage } from './lib/drafts.js';
 import { projectKeyOf } from './lib/filters.js';
 import { useTheme } from './lib/theme.js';
+import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { WakingNotice, useLoad } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
@@ -173,6 +174,7 @@ function Shell({ user, setUser }) {
             <UserMenu user={user} onLogout={logout} />
           </header>
           <main key={location.pathname.split('/')[1]} className="page-in mx-auto w-full max-w-[1600px] flex-1 space-y-5 p-3 sm:p-5 lg:p-6">
+            <ErrorBoundary at={location.pathname}>
             <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
@@ -203,6 +205,7 @@ function Shell({ user, setUser }) {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             </Suspense>
+            </ErrorBoundary>
           </main>
         </div>
       </div>

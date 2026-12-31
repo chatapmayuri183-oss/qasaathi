@@ -9,8 +9,9 @@ import { verdictOf } from './Readiness.jsx';
 
 /** Everything this person has to do now, across all their projects. */
 export function MyWork() {
-  const { data } = useLoad('/dashboard/my-work');
-  if (!data) return null;
+  const { data: loaded } = useLoad('/dashboard/my-work');
+  if (!loaded) return null;
+  const data = { runs: [], bugs: [], retest: [], reviews: [], ...loaded }; // an older server may not send every list
   const nothing = !data.runs.length && !data.bugs.length && !data.retest.length && !data.reviews.length;
   const bugRow = (b, action) => (
     <li key={b.code} className="flex items-start gap-2"><Badge value={b.severity} /><div className="min-w-0 flex-1"><Link className="link" to={`/bugs/${b.code}`}>{b.title}</Link><p className="text-xs text-2">{b.code}</p></div>{action}</li>
