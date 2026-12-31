@@ -15,21 +15,23 @@ export const DEFAULT_RULES = { executed: 100, passRate: 95, p0Passed: true, maxC
 const STATUSES = ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'];
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
+/** Without an id there is no release yet: the latest result of every test case in the project counts instead. */
 export async function readiness(release) {
   const { projectId } = release;
-  const [runs, bugs, rtm] = await Promise.all([
-    prisma.testRun.findMany({
+  const [runs, bugs, rtm, cases] = await Promise.all([
+    !release.id ? [] : prisma.testRun.findMany({
       where: { releaseId: release.id }, orderBy: { createdAt: 'asc' },
       select: { id: true, code: true, name: true, build: true, environment: true, state: true, createdAt: true,
         items: { select: { code: true, title: true, status: true, testCase: { select: { priority: true } } } } },
     }),
     prisma.bug.findMany({ where: { projectId, archivedAt: null, status: { notIn: CLOSED_BUG } }, orderBy: [{ severity: 'asc' }, { createdAt: 'asc' }], select: { code: true, title: true, severity: true, priority: true, status: true } }),
     loadRtm(projectId),
+    release.id ? [] : prisma.testCase.findMany({ where: { projectId, archivedAt: null }, orderBy: { code: 'asc' }, select: { code: true, title: true, status: true, priority: true } }),
   ]);
   // A test in several runs of the release counts once, with the result of the latest run that has one.
   const latest = new Map();
   for (const run of runs) for (const i of run.items) if (!latest.has(i.code) || i.status !== 'NOT_RUN') latest.set(i.code, { ...i, run: run.code });
-  const tests = [...latest.values()];
+  const tests = release.id ? [...latest.values()] : cases.map(({ priority, ...t }) => ({ ...t, testCase: { priority }, run: null }));
   const counts = Object.fromEntries(STATUSES.map((s) => [s, tests.filter((t) => t.status === s).length]));
   const executed = tests.length - counts.NOT_RUN;
   const severities = Object.fromEntries(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((s) => [s, bugs.filter((b) => b.severity === s).length]));
@@ -57,4 +59,27 @@ export async function readiness(release) {
     runs: runs.map(({ items, ...r }) => ({ ...r, counts: Object.fromEntries(STATUSES.map((s) => [s, items.filter((i) => i.status === s).length])) })),
     decision: release.decision, decisionNote: release.decisionNote, decidedAt: release.decidedAt, decidedBy: release.decidedBy?.name || null,
   };
+}
+
+/** The dashboard's answer to "Is it safe to ship?": four checkpoints, for the release being tested now or for the whole project. */
+export async function shipCheck(projectId) {
+  const release = await prisma.release.findFirst({ where: { projectId, status: 'TESTING' }, orderBy: [{ targetDate: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }] });
+  const r = await readiness(release || { projectId });
+  const met = (...keys) => r.checks.filter((c) => keys.includes(c.key)).every((c) => c.ok);
+  const executed = r.total - r.counts.NOT_RUN;
+  const { covered, total } = r.coverage;
+  const { CRITICAL, HIGH } = r.severities;
+  // 'ok' is met, 'stop' keeps the release back, 'open' is still to do but does not change the answer.
+  const state = (ok, blocks = true) => (ok ? 'ok' : blocks ? 'stop' : 'open');
+  const answer = {
+    release: release && { id: release.id, name: release.name, targetDate: release.targetDate },
+    ready: r.ready, started: r.started, total: r.total, decision: r.decision,
+    checkpoints: [
+      { key: 'coverage', label: 'Requirements covered', state: state(total > 0 && covered === total && met('coverage'), !met('coverage')), text: total ? `${covered} of ${total} have a test` : 'No requirements yet' },
+      { key: 'tests', label: 'Tests passed', state: state(r.total > 0 && met('executed', 'passRate', 'p0Passed')), text: !r.total ? 'No tests yet' : !executed ? `None of ${r.total} has a result` : `${executed} of ${r.total} run, ${r.passRate}% passed` },
+      { key: 'bugs', label: 'Serious bugs closed', state: state(!CRITICAL && !HIGH && met('maxCritical', 'maxHigh'), !met('maxCritical', 'maxHigh')), text: CRITICAL || HIGH ? `${CRITICAL ? `${CRITICAL} critical` : ''}${CRITICAL && HIGH ? ' and ' : ''}${HIGH ? `${HIGH} high` : ''} open` : 'No critical or high bug open' },
+      { key: 'signoff', label: 'Decision made', state: state(r.decision === 'GO', r.decision === 'NO_GO'), text: r.decision ? (r.decision === 'GO' ? 'Ship it' : 'Do not ship') : release ? 'Nobody has decided yet' : 'No release yet' },
+    ],
+  };
+  return { ...answer, missing: answer.checkpoints.filter((c) => c.state === 'stop').length };
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ListRestart, Trash2 } from 'lucide-react';
+import { CalendarClock, Compass, FileUp, ListChecks, ListRestart, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import ImportResults from '../components/ImportResults.jsx';
 import ExecuteCase from '../components/ExecuteCase.jsx';
@@ -47,7 +47,7 @@ function RunList() {
         <select className="input" aria-label="Filter by state" value={query.state} onChange={(e) => set({ state: e.target.value })}><option value="">Open and closed runs</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select>
         <select className="input" aria-label="Filter by release" value={query.releaseId} onChange={(e) => set({ releaseId: e.target.value })}><option value="">All releases</option>{releases.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
       </div>
-      <Async state={runs} isEmpty={(d) => !d.length} empty={search ? 'No test runs match.' : 'No test runs yet. Start one to test a build: choose the test cases, and their results are kept together.'}>{(list) => (
+      <Async state={runs} isEmpty={(d) => !d.length && (search || readOnly)} empty={search ? 'No test runs match.' : 'No test runs yet.'}>{(list) => (!list.length ? <WaysToTest onRun={() => setCreating({ releaseId: 'new' })} onImport={() => setImporting(true)} /> : (
         <div className="grid gap-3 lg:grid-cols-2">
           {list.map((r) => (
             <article key={r.id} className="card space-y-3">
@@ -61,10 +61,30 @@ function RunList() {
             </article>
           ))}
         </div>
-      )}</Async>
+      ))}</Async>
       {creating && <NewRun base={base} releases={releases.data || []} preset={creating} onReleases={releases.reload} onClose={() => setCreating(null)} onDone={(run) => navigate(`/test-runs/${run.code}`)} />}
       {importing && <ImportResults releases={releases.data || []} onClose={() => { setImporting(false); runs.reload(); }} onDone={(run) => (run ? navigate(`/test-runs/${run.code}`) : setImporting(false))} />}
     </>
+  );
+}
+
+/** The first visit of a project to this page: what a run is for, and the other ways to test. */
+function WaysToTest({ onRun, onImport }) {
+  const ways = [
+    [ListChecks, 'Test a release', 'Choose test cases, give them to your team, and see if the release is safe to ship.', { onClick: onRun }],
+    [Compass, 'Explore without test cases', 'Start a timer, write down what you see, and turn a problem into a bug.', { to: '/sessions' }],
+    [FileUp, 'Bring automated results', 'Upload the report of your automated tests, or let your build server send it.', { onClick: onImport }],
+    [CalendarClock, 'Repeat a run by itself', 'For example a smoke test every weekday morning.', { to: '/schedules' }],
+  ];
+  return (
+    <section className="card !p-5" aria-label="Ways to test">
+      <h2 className="text-base font-semibold">No test runs yet. How do you want to test?</h2>
+      <p className="mb-4 text-sm text-2">A test case shows only its latest result. A run keeps all results of one build together, so you can compare builds.</p>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{ways.map(([Icon, title, hint, { to, onClick }]) => {
+        const inside = <><Icon size={20} className="text-brand" aria-hidden="true" /><span className="mt-2 block text-sm font-semibold text-[color:var(--heading)]">{title}</span><span className="block text-sm text-2">{hint}</span></>;
+        return <li key={title} className="flex">{to ? <Link to={to} className="tile card-hover w-full !p-4">{inside}</Link> : <button className="tile card-hover w-full !p-4 text-left" onClick={onClick}>{inside}</button>}</li>;
+      })}</ul>
+    </section>
   );
 }
 

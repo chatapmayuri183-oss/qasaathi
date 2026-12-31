@@ -105,6 +105,29 @@ test('sample project, release readiness, and a read-only link that works without
   await expect(page.getByRole('region', { name: 'Release progress' })).toContainText('Not safe to ship yet');
 });
 
+test('the dashboard says if a project is safe to ship before it has a release, and leads to its first release', async ({ page }) => {
+  const { key, base, post } = await start(page, ['Pays by card']);
+  const answer = page.getByTestId('ship-answer');
+  await page.goto('/');
+  await expect(answer).toContainText('Testing has not started');
+  const [tc] = (await (await page.request.get(`${base}/testcases`)).json()).data.items;
+  await post(`${base}/testcases/${tc.id}/execute`, { status: 'PASSED' });
+  await post(`${base}/bugs`, { title: 'Card number in the log', severity: 'CRITICAL' });
+  await page.reload();
+  await expect(answer).toContainText('Not safe to ship yet');
+  await expect(answer).toContainText('1 of 1 run, 100% passed');
+  await answer.getByRole('link', { name: /Serious bugs closed/ }).click();
+  await expect(page.getByRole('row', { name: new RegExp(`${key}-BUG-001`) })).toBeVisible();
+  await page.goto('/test-runs'); // a project without runs shows the ways to test
+  await expect(page.getByRole('region', { name: 'Ways to test' }).getByRole('link', { name: /Explore without test cases/ })).toBeVisible();
+  await page.goto('/');
+  await answer.getByRole('link', { name: 'Test a release' }).click();
+  await page.locator('[name=name]').fill('First round');
+  await page.getByLabel('New release name').fill('1.0');
+  await page.getByRole('button', { name: 'Start test run' }).click();
+  await expect(page.getByRole('heading', { name: 'First round' })).toBeVisible();
+});
+
 test('a requirement can link a test case beyond the first 100, and opens by its own link', async ({ page }) => {
   const { key, base, post } = await start(page, Array.from({ length: 101 }, (_, i) => `Case number ${i + 1}`));
   await post(`${base}/requirements`, { title: 'Guests can pay' });

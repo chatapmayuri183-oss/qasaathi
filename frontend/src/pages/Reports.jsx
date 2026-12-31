@@ -108,7 +108,7 @@ export default function Reports() {
                 <div className="card"><h3 className="mb-3 text-base font-semibold">Current status of all test cases</h3>
                   <Bars data={toBars(e.statusNow, ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'])} /></div>
               </div>
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-4">
                 <div className="card"><h3 className="mb-3 text-base font-semibold">By module</h3>
                   <Table columns={['Module', 'Cases', 'Passed', 'Failed', 'Blocked', 'Not run', 'Bugs']} rows={e.byModule.map((m) => [m.module, m.total, m.PASSED, m.FAILED, m.BLOCKED, m.NOT_RUN, m.bugs])} /></div>
                 <div className="card"><h3 className="mb-3 text-base font-semibold">Most frequently failing tests</h3>
