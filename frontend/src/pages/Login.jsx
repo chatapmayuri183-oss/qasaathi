@@ -33,10 +33,11 @@ export default function Login({ onLogin }) {
       <header className="mx-auto w-full max-w-[76rem]"><Logo large /></header>
       <main className="mx-auto grid w-full max-w-[76rem] flex-1 content-start justify-items-center gap-x-20 pb-10 pt-[9vh] lg:content-center lg:items-center lg:py-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:justify-items-start">
         <div className="hidden space-y-6 lg:block">
-          <h2 className="max-w-[13ch] text-balance text-[clamp(44px,5vw,72px)] font-semibold leading-[1.04] tracking-[-0.035em]">All your software testing in one place.</h2>
-          <p className="max-w-[30rem] text-base leading-relaxed">Requirements, test cases, bugs, API, automation, performance and security testing, with an AI assistant that knows your project.</p>
+          <h2 className="max-w-[13ch] text-balance text-[clamp(44px,5vw,72px)] font-semibold leading-[1.04] tracking-[-0.035em]">See what’s tested, and what isn’t.</h2>
+          <p className="max-w-[30rem] text-base leading-relaxed">Trace every requirement to its tests, bugs and results. API, performance and security testing are in the same place, with an AI assistant that knows your project.</p>
         </div>
         <form onSubmit={submit} className="w-full max-w-[24rem] space-y-4">
+          <p className="font-display text-base font-semibold text-[color:var(--heading)] lg:hidden">See what’s tested, and what isn’t.</p>
           <div className="pb-1"><h1 className="!text-[28px] !leading-9">{title}</h1>{sub && <p className="mt-1 text-sm text-2">{sub}</p>}</div>
           {mode === 'register' && <Field name="name" label="Name" required minLength={2} autoComplete="name" />}
           <Field name="email" label="Email" type="email" required autoComplete="email" />
