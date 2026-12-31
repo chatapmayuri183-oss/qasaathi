@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Plus, Sparkles, XCircle, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Sparkles, XCircle, Zap } from 'lucide-react';
 import { useApp } from '../App.jsx';
-import { WaterlineBanner } from '../components/WaterlineArt.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { ProjectGrid } from '../components/ProjectCard.jsx';
 import { FirstSteps, MyWork, ReleaseProgress } from '../components/MyWork.jsx';
+import ReleaseBanner from '../components/ReleaseBanner.jsx';
 import { Async, CardTitle, EmptyState, IconChip, useLoad } from '../components/ui.jsx';
 import { label, dateTime, plainText } from '../lib/api.js';
 import { chartTheme } from '../lib/theme.js';
@@ -77,43 +77,13 @@ function SeverityChart({ severities }) {
   );
 }
 
-/** Share of executed test cases whose latest result is a pass (the same rule as Reports). */
-function PassRate({ statuses }) {
-  const executed = STATUS_KEYS.reduce((n, k) => n + (k === 'NOT_RUN' ? 0 : statuses[k] || 0), 0);
-  const rate = executed ? Math.round(((statuses.PASSED || 0) / executed) * 100) : 0;
-  const C = 2 * Math.PI * 42;
-  return (
-    <div className="flex items-center gap-4 rounded-2xl border border-white/20 bg-[#1B1D4D]/80 p-3 pr-5">
-      <svg viewBox="0 0 100 100" className="size-[84px] shrink-0 -rotate-90" aria-hidden="true">
-        <circle cx="50" cy="50" r="42" fill="none" stroke="#fff" strokeOpacity=".16" strokeWidth="9" />
-        {rate > 0 && <circle cx="50" cy="50" r="42" fill="none" stroke="#6FE0B0" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(rate / 100) * C} ${C}`} />}
-      </svg>
-      <div>
-        <p className="kpi !text-white">{executed ? `${rate}%` : 'No runs'}</p>
-        <p className="text-sm font-medium text-white">Pass rate of tests run</p>
-        <p className="text-sm text-white/85">{executed ? `${statuses.PASSED || 0} of ${executed} passed. ${statuses.NOT_RUN || 0} not run yet.` : 'Run a test to see it.'}</p>
-      </div>
-    </div>
-  );
-}
-
 export default function Dashboard() {
-  const { user, canCreate, projects } = useApp();
+  const { canCreate, projects } = useApp();
   const [only, setOnly] = useState(''); // one project, or all of them
   const state = useLoad(`/dashboard${only ? `?projectId=${only}` : ''}`);
   return (
     <>
-      <section className="hero rounded-2xl px-5 py-6 shadow-[var(--shadow-md)] sm:px-8 sm:py-7">
-        <WaterlineBanner className="absolute inset-y-0 right-0 h-full w-full md:w-[78%]" wideOnly />
-        <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
-          <div className="max-w-md">
-            <h1 className="page-title !text-[28px] !leading-9 !text-white">Dashboard</h1>
-            <p className="mt-1 text-base text-white/90">Welcome back, {user.name.split(' ')[0]}! Here’s your testing overview.</p>
-            {canCreate && <Link to="/projects" state={{ create: true }} className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]"><Plus size={16} />New project</Link>}
-          </div>
-          {state.data && <PassRate statuses={state.data.statuses} />}
-        </div>
-      </section>
+      <ErrorBoundary part="Is it safe to ship"><ReleaseBanner /></ErrorBoundary>
       <ErrorBoundary part="Your projects"><ProjectGrid /></ErrorBoundary>
       <ErrorBoundary part="First steps"><FirstSteps /></ErrorBoundary>
       <ErrorBoundary part="My work"><MyWork /></ErrorBoundary>

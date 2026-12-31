@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
 import { ok } from '../utils/http.js';
-import { readiness } from '../utils/readiness.js';
+import { projectAccess } from '../middleware/auth.js';
+import { readiness, shipCheck } from '../utils/readiness.js';
 import { CLOSED_BUG } from '../utils/results.js';
 import { countsByRun } from './runs.js';
 
@@ -51,6 +52,9 @@ router.get('/', async (req, res) => {
     activities,
   });
 });
+
+/** Is this project safe to ship? Works for a project that has no release yet, too. */
+router.get('/ship/:projectId', projectAccess, async (req, res) => ok(res, await shipCheck(req.project.id)));
 
 /** What this person has to do now: tests to run, bugs to work on, and fixes to check. Always across all their projects. */
 router.get('/my-work', async (req, res) => {

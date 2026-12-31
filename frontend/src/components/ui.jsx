@@ -15,7 +15,7 @@ export function UiProvider({ children }) {
   const toast = useCallback((message, type = 'success') => {
     const id = crypto.randomUUID();
     setToasts((t) => [...t, { id, message, type }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), type === 'success' ? 4500 : 9000);
   }, []);
   const confirm = useCallback((message, action = 'Confirm') => new Promise((resolve) => setQuestion({ message, action, resolve })), []);
   const answer = (value) => { question.resolve(value); setQuestion(null); };
@@ -36,7 +36,7 @@ export function UiProvider({ children }) {
         {toasts.map((t) => (
           <div key={t.id} role="status" className="flex w-full max-w-sm items-start gap-2.5 rounded-xl border border-theme px-4 py-3 text-sm"
             style={{ background: 'var(--card)', color: 'var(--text)', boxShadow: 'var(--shadow-lg)', animation: 'tp-toast .18s ease-out' }}>
-            {t.type === 'error' ? <CircleAlert size={19} className="mt-px shrink-0 text-fail" aria-hidden="true" /> : <CircleCheck size={19} className="mt-px shrink-0 text-pass" aria-hidden="true" />}
+            {t.type !== 'success' ? <CircleAlert size={19} className={`mt-px shrink-0 ${t.type === 'warn' ? 'text-warn' : 'text-fail'}`} aria-hidden="true" /> : <CircleCheck size={19} className="mt-px shrink-0 text-pass" aria-hidden="true" />}
             <span>{t.message}</span>
           </div>
         ))}

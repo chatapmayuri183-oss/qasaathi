@@ -92,6 +92,33 @@ test('search finds IDs and words, only in my projects', async () => {
   assert.deepEqual(await find(lead, 'a'), []);
 });
 
+test('is it safe to ship: works without a release, follows the release being tested, and stays inside the project', async () => {
+  const id = (await lead.post('/api/projects').set(H).send({ name: 'Ship', key: 'SHIP' })).body.data.id;
+  const send = async (path, body) => (await lead.post(`/api/projects/${id}${path}`).set(H).send(body)).body.data;
+  const ship = async () => (await lead.get(`/api/dashboard/ship/${id}`)).body.data;
+  const states = (d) => d.checkpoints.map((c) => c.state).join(' ');
+  assert.equal((await outsider.get(`/api/dashboard/ship/${id}`)).status, 404);
+  let d = await ship();
+  assert.deepEqual([d.release, d.total, d.ready], [null, 0, false]);
+  const tc = await send('/testcases', { title: 'Pays by card', priority: 'P0', steps: ['Pay'], expectedResult: 'Paid' });
+  await send(`/testcases/${tc.id}/execute`, { status: 'PASSED' });
+  await send('/requirements', { title: 'Pay by card' });
+  d = await ship();
+  assert.equal(d.ready, true);
+  assert.equal(states(d), 'open ok ok open', 'a requirement without a test is shown, but is no rule');
+  await send('/bugs', { title: 'Paid twice', severity: 'HIGH' });
+  assert.equal(states(await ship()), 'open ok open open');
+  await send('/bugs', { title: 'Card number in the log', severity: 'CRITICAL' });
+  d = await ship();
+  assert.equal(states(d), 'open ok stop open');
+  assert.equal(d.checkpoints[2].text, '1 critical and 1 high open');
+  assert.equal(d.missing, 1);
+  // A release being tested takes over, and only its own runs count.
+  const release = await send('/releases', { name: '1.0', status: 'TESTING' });
+  d = await ship();
+  assert.deepEqual([d.release.id, d.total, d.started], [release.id, 0, false]);
+});
+
 test('release readiness: rules, a retest in a later run, the decision, and the read-only link', async () => {
   await prisma.bug.updateMany({ where: { projectId: base.split('/').pop() }, data: { archivedAt: new Date() } });
   const release = (await post(lead, '/releases', { name: '2.0' })).body.data;

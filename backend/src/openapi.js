@@ -37,6 +37,7 @@ const ENDPOINTS = [
   ['get', '/notifications/preferences', 'Notifications', 'Email preferences'],
   ['put', '/notifications/preferences', 'Notifications', 'Update email preferences', { email: { bugStatus: false } }],
   ['get', '/dashboard', 'Dashboard', 'All dashboard numbers for your projects'],
+  ['get', '/dashboard/ship/{projectId}', 'Dashboard', 'Is this project safe to ship? The four checkpoints of the dashboard banner'],
   ['get', '/dashboard/my-work', 'Dashboard', 'Tests, bugs and reviews waiting for you'],
   ['get', '/dashboard/guide', 'Dashboard', 'Progress of the first steps guide'],
   ['get', '/ai/status', 'AI assistant', 'Is AI configured (provider, model; never the key)'],

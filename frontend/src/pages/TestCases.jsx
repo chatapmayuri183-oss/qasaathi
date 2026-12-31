@@ -49,11 +49,11 @@ export default function TestCases() {
   const canPick = !readOnly && !query.archived;
 
   const act = async (fn, message) => {
-    try { await fn(); await list.reload(); if (message) toast(message); return true; }
+    try { await fn(); await list.reload(); projects.reload(); detail.reload(); if (message) toast(message); return true; }
     catch (err) { toast(err.message, 'error'); return false; }
   };
 
-  const warn = (tc) => tc.warnings?.forEach((text) => toast(`Please check: ${text}.`, 'error'));
+  const warn = (tc) => tc.warnings?.forEach((text) => toast(`Please check: ${text}.`, 'warn'));
 
   const save = async (e) => {
     const body = readCustom(formData(e), formFields);
