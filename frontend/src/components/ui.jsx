@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { CircleAlert, CircleCheck, Ellipsis, Inbox, SlidersHorizontal } from 'lucide-react';
 import { api, label } from '../lib/api.js';
+import { clearDraft, hasUnsaved, restoreDraft, saveDraft } from '../lib/drafts.js';
 import { navItem } from '../lib/nav.js';
 
 const UiContext = createContext(null);
@@ -16,7 +17,7 @@ export function UiProvider({ children }) {
     setToasts((t) => [...t, { id, message, type }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
   }, []);
-  const confirm = useCallback((message) => new Promise((resolve) => setQuestion({ message, resolve })), []);
+  const confirm = useCallback((message, action = 'Confirm') => new Promise((resolve) => setQuestion({ message, action, resolve })), []);
   const answer = (value) => { question.resolve(value); setQuestion(null); };
 
   return (
@@ -27,7 +28,7 @@ export function UiProvider({ children }) {
           <p className="mb-4 text-sm">{question.message}</p>
           <div className="flex justify-end gap-2">
             <button className="btn" onClick={() => answer(false)}>Cancel</button>
-            <button className="btn-danger-solid" onClick={() => answer(true)}>Confirm</button>
+            <button className="btn-danger-solid" onClick={() => answer(true)}>{question.action}</button>
           </div>
         </Modal>
       )}
@@ -44,19 +45,50 @@ export function UiProvider({ children }) {
   );
 }
 
-export function Modal({ title, children, onClose }) {
+/**
+ * `draft`: a name for the form inside. What is typed is kept if the login expires, and put back when the form opens again.
+ * `dirty`: for windows without a <form>, true while there is something unsaved.
+ */
+export function Modal({ title, children, onClose, draft, dirty = false, wide = false }) {
   const ref = useRef(null);
+  const saving = useRef(false);
+  const [restored, setRestored] = useState(false);
+  const [round, setRound] = useState(0);
+  const { confirm } = useUi();
   useEffect(() => { ref.current.showModal(); }, []);
+  useEffect(() => {
+    const form = draft && ref.current.querySelector('form');
+    if (!form) return undefined;
+    if (round === 0 && restoreDraft(draft, form)) setRestored(true);
+    const onInput = () => { saving.current = false; saveDraft(draft, form); };
+    const onSubmit = () => { saving.current = true; };
+    form.addEventListener('input', onInput);
+    form.addEventListener('submit', onSubmit);
+    return () => { form.removeEventListener('input', onInput); form.removeEventListener('submit', onSubmit); };
+  }, [draft, round]);
+  // The form went away after it was sent, so it was saved and the copy is no longer needed.
+  useEffect(() => () => { if (draft && saving.current) clearDraft(draft); }, [draft]);
+
+  const close = async () => {
+    if ((dirty || hasUnsaved(ref.current)) && !(await confirm('Close without saving? What you typed will be lost.', 'Discard'))) return;
+    if (draft) clearDraft(draft);
+    onClose();
+  };
+  const startAgain = () => { clearDraft(draft); setRestored(false); setRound((n) => n + 1); };
   return (
-    <dialog ref={ref} onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className="tp-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl p-5 sm:p-6">
+    <dialog ref={ref} onCancel={(e) => { e.preventDefault(); close(); }}
+      className={`tp-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] ${wide ? 'max-w-4xl' : 'max-w-2xl'} overflow-y-auto rounded-2xl p-5 sm:p-6`}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-        <button type="button" className="btn-ghost !p-1.5" onClick={onClose} aria-label="Close">
+        <button type="button" className="btn-ghost !p-1.5" onClick={close} aria-label="Close">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
       </div>
-      {children}
+      {restored && (
+        <p role="status" className="callout mb-4 flex flex-wrap items-center gap-2 text-sm">Your unsaved text from before was put back.
+          <button type="button" className="btn btn-sm ml-auto" onClick={startAgain}>Start again</button></p>
+      )}
+      <div key={round}>{children}</div>
     </dialog>
   );
 }

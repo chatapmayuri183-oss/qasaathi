@@ -1,25 +1,33 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../App.jsx';
 import { Download, FileText, Paperclip, Trash2 } from 'lucide-react';
 import { api, label, upload } from '../lib/api.js';
+import { useFilters } from '../lib/filters.js';
 import { Async, Badge, Field, FilterBar, Modal, Pager, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 const PRIORITIES = ['P0', 'P1', 'P2', 'P3'].map((p) => ({ value: p, label: p }));
 const STATUSES = ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'FIXED', 'RETEST', 'VERIFIED', 'CLOSED', 'REOPENED'];
 
+const REASONS = [
+  { value: 'DUPLICATE', label: 'Duplicate of another bug' }, { value: 'NOT_A_BUG', label: 'Not a bug (works as intended)' },
+  { value: 'WONT_FIX', label: 'Will not be fixed' }, { value: 'CANNOT_REPRODUCE', label: 'Cannot be reproduced' },
+];
+const reasonText = (v) => (v === 'FIXED' ? 'Fixed' : REASONS.find((r) => r.value === v)?.label || label(v));
+
 export default function Bugs() {
   const { project, readOnly } = useApp();
+  const { code: open } = useParams(); // /bugs/SHOP-BUG-001 opens that bug
   const { toast } = useUi();
   const location = useLocation();
   const navigate = useNavigate();
   const base = `/projects/${project.id}`;
-  const [query, setQuery] = useState({ search: '', status: '', severity: '', sort: 'createdAt', page: 1 });
-  const list = useLoad(`${base}/bugs?${new URLSearchParams(Object.entries(query).filter(([, v]) => v))}`);
+  const [query, set, search] = useFilters({ search: '', status: '', severity: '', archived: '', sort: 'createdAt', page: 1 });
+  const list = useLoad(`${base}/bugs?${search}`);
   const detail = useLoad(base);
   const [creating, setCreating] = useState(location.state?.draft || null);
-  const [open, setOpen] = useState(null);
+  const setOpen = (code) => navigate({ pathname: `/bugs${code ? `/${code}` : ''}`, search: window.location.search });
   const members = [{ value: '', label: 'Unassigned' }, ...(detail.data?.members.map((m) => ({ value: m.id, label: m.name })) || [])];
   const closeCreate = () => { setCreating(null); navigate('.', { replace: true, state: null }); };
 
@@ -27,7 +35,7 @@ export default function Bugs() {
     const form = new FormData(e.currentTarget);
     const files = form.getAll('files').filter((f) => f.size);
     form.delete('files');
-    const body = { ...formData(e), testCaseId: creating.testCaseId || null };
+    const body = { ...formData(e), testCaseId: creating.testCaseId || null, executionId: creating.executionId || null };
     delete body.files;
     try {
       const bug = await api(`${base}/bugs`, { method: 'POST', body });
@@ -45,17 +53,18 @@ export default function Bugs() {
         {!readOnly && <button className="btn-primary" onClick={() => setCreating({})}>Report bug</button>}
       </div>
       <FilterBar columns="sm:grid-cols-4" active={['status', 'severity'].filter((k) => query[k]).length}
-        search={<input className="input" placeholder="Search bugs" aria-label="Search" value={query.search} onChange={(e) => setQuery({ ...query, search: e.target.value, page: 1 })} />}>
+        search={<input className="input" placeholder="Search bugs" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
         {[['status', 'All statuses', STATUSES], ['severity', 'All severities', SEVERITIES]].map(([name, text, values]) => (
-          <select key={name} className="input" aria-label={`Filter by ${name}`} value={query[name]} onChange={(e) => setQuery({ ...query, [name]: e.target.value, page: 1 })}>
+          <select key={name} className="input" aria-label={`Filter by ${name}`} value={query[name]} onChange={(e) => set({ [name]: e.target.value })}>
             <option value="">{text}</option>{values.map((v) => <option key={v} value={v}>{label(v)}</option>)}
           </select>
         ))}
-        <select className="input" aria-label="Sort by" value={query.sort} onChange={(e) => setQuery({ ...query, sort: e.target.value })}>
+        <select className="input" aria-label="Sort by" value={query.sort} onChange={(e) => set({ sort: e.target.value })}>
           <option value="createdAt">Newest first</option><option value="severity">Severity</option><option value="priority">Priority</option><option value="status">Status</option>
         </select>
       </FilterBar>
-      <Async state={list} isEmpty={(d) => !d.total} empty="No bugs match.">{(d) => (
+      <label className="flex w-fit items-center gap-2 text-sm"><input type="checkbox" checked={!!query.archived} onChange={(e) => set({ archived: e.target.checked ? '1' : '' })} />Show archived bugs</label>
+      <Async state={list} isEmpty={(d) => !d.total} empty={query.archived ? 'Nothing is archived.' : 'No bugs match.'}>{(d) => (
         <>
           <div className="card overflow-x-auto !p-0">
             <table className="stack w-full">
@@ -63,43 +72,63 @@ export default function Bugs() {
               <tbody>{d.items.map((b) => (
                 <tr key={b.id}>
                   <td className="td whitespace-nowrap font-mono text-xs">{b.code}</td>
-                  <td className="td main"><button className="text-left link" onClick={() => setOpen(b.id)}>{b.title}</button></td>
+                  <td className="td main"><button className="text-left link" onClick={() => setOpen(b.code)}>{b.title}</button></td>
                   <td className="td"><Badge value={b.severity} /></td><td className="td"><Badge value={b.priority} /></td>
-                  <td className="td"><Badge value={b.status} /></td><td className="td" data-label="Assignee">{b.assignee?.name || '—'}</td>
+                  <td className="td"><Badge value={b.status} />{b.resolution && b.resolution !== 'FIXED' && <span className="block text-xs text-2">{reasonText(b.resolution)}</span>}</td><td className="td" data-label="Assignee">{b.assignee?.name || '—'}</td>
                 </tr>
               ))}</tbody>
             </table>
           </div>
-          <Pager data={d} onPage={(page) => setQuery({ ...query, page })} />
+          <Pager data={d} onPage={(page) => set({ page })} />
         </>
       )}</Async>
 
       {creating && (
-        <Modal title="Report bug" onClose={closeCreate}>
+        <Modal title="Report bug" draft={`bug-new-${project.id}-${creating.testCaseId || creating.title || ''}`} onClose={closeCreate}>
           <form onSubmit={create} className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><Field name="title" label="Title" required minLength={3} defaultValue={creating.title} /></div>
-            <Field name="severity" label="Severity" options={SEVERITIES} defaultValue="MEDIUM" />
-            <Field name="priority" label="Priority" options={PRIORITIES} defaultValue="P2" />
-            <Field name="module" label="Module" defaultValue={creating.module} />
-            <Field name="environment" label="Environment" defaultValue={project.environment} />
-            <Field name="assigneeId" label="Assign to" options={members} />
-            <div className="sm:col-span-2"><Field name="description" label="Description" as="textarea" /></div>
-            <div className="sm:col-span-2"><Field name="steps" label="Steps to reproduce" as="textarea" defaultValue={creating.steps} /></div>
-            <Field name="expectedResult" label="Expected result" as="textarea" defaultValue={creating.expectedResult} />
-            <Field name="actualResult" label="Actual result" as="textarea" defaultValue={creating.actualResult} />
+            <BugFields bug={{ environment: project.environment, ...creating }} members={members} />
             <label className="text-sm sm:col-span-2"><span className="mb-1 block font-medium">Attachments (screenshots, logs, PDF · up to 5 MB each)</span>
               <input type="file" name="files" multiple accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,.txt,.log,.csv,.json,.md,.har,.xml" className="text-sm" /></label>
             <div className="text-right sm:col-span-2"><button className="btn-primary">Submit bug</button></div>
           </form>
         </Modal>
       )}
-      {open && <BugDetail path={`${base}/bugs/${open}`} members={members} readOnly={readOnly} onClose={() => { setOpen(null); list.reload(); }} />}
+      {open && <BugDetail key={open} path={`${base}/bugs/${open}`} members={members} readOnly={readOnly} onClose={() => { setOpen(null); list.reload(); }} />}
     </>
+  );
+}
+
+/** The fields of the report and edit forms. */
+const BugFields = ({ bug, members }) => (
+  <>
+    <div className="sm:col-span-2"><Field name="title" label="Title" required minLength={3} maxLength={200} defaultValue={bug.title} /></div>
+    <Field name="severity" label="Severity" options={SEVERITIES} defaultValue={bug.severity || 'MEDIUM'} />
+    <Field name="priority" label="Priority" options={PRIORITIES} defaultValue={bug.priority || 'P2'} />
+    <Field name="module" label="Module" defaultValue={bug.module} />
+    <Field name="environment" label="Environment" defaultValue={bug.environment} />
+    {members && <Field name="assigneeId" label="Assign to" options={members} />}
+    <div className="sm:col-span-2"><Field name="description" label="Description" as="textarea" defaultValue={bug.description} /></div>
+    <div className="sm:col-span-2"><Field name="steps" label="Steps to reproduce" as="textarea" defaultValue={bug.steps} /></div>
+    <Field name="expectedResult" label="Expected result" as="textarea" defaultValue={bug.expectedResult} />
+    <Field name="actualResult" label="Actual result" as="textarea" defaultValue={bug.actualResult} />
+  </>
+);
+
+function CloseWithReason({ bug, onSave, onCancel }) {
+  const [reason, setReason] = useState('DUPLICATE');
+  return (
+    <form className="tile grid gap-3 sm:grid-cols-2" aria-label="Close with a reason" onSubmit={(e) => onSave(formData(e))}>
+      <Field name="resolution" label="Reason" options={REASONS} value={reason} onChange={(e) => setReason(e.target.value)} />
+      {reason === 'DUPLICATE' && <Field name="duplicateOf" label="ID of the other bug" required placeholder={`${bug.code.replace(/\d+$/, '')}001`} />}
+      <div className="flex gap-2 sm:col-span-2"><button className="btn-primary">Close bug</button><button type="button" className="btn" onClick={onCancel}>Cancel</button></div>
+    </form>
   );
 }
 
 function BugDetail({ path, members, readOnly, onClose }) {
   const state = useLoad(path);
+  const { owner } = useApp();
+  const [mode, setMode] = useState(null); // 'edit' or 'close'
   const { toast, confirm } = useUi();
   const act = async (url, options, message) => {
     try { await api(url, options); await state.reload(); toast(message); return true; }
@@ -109,25 +138,50 @@ function BugDetail({ path, members, readOnly, onClose }) {
     const body = formData(e); const form = e.currentTarget;
     if (await act(`${path}/comments`, { method: 'POST', body }, 'Comment added')) form.reset();
   };
-  const remove = async () => {
-    if (!(await confirm('Delete this bug permanently?'))) return;
-    try { await api(path, { method: 'DELETE' }); toast('Bug deleted'); onClose(); } catch (err) { toast(err.message, 'error'); }
+  const remove = async (b) => {
+    const forGood = !!b.archivedAt;
+    if (!(await confirm(forGood ? `Delete ${b.code} with its comments and files for good? This cannot be undone.` : `Archive ${b.code}? It leaves the list and can be restored at any time.`, forGood ? 'Delete for good' : 'Archive'))) return;
+    try { await api(`${path}${forGood ? '?permanent=1' : ''}`, { method: 'DELETE' }); toast(forGood ? 'Bug deleted for good' : 'Bug archived'); onClose(); } catch (err) { toast(err.message, 'error'); }
   };
+  const patch = async (body, message) => { if (await act(path, { method: 'PATCH', body }, message)) setMode(null); };
+  // Someone who left the project, or a site admin, is not in the member list but can still be the assignee.
+  const withCurrent = (b) => (b.assignee && !members.some((m) => m.value === b.assigneeId) ? [...members, { value: b.assigneeId, label: b.assignee.name }] : members);
+
+  if (mode === 'edit' && state.data) {
+    return (
+      <Modal key="edit" title={`Edit ${state.data.code}`} draft={`bug-${state.data.id}`} onClose={() => setMode(null)}>
+        <form onSubmit={(e) => patch(formData(e), 'Bug saved')} className="grid gap-3 sm:grid-cols-2">
+          <BugFields bug={state.data} />
+          <div className="text-right sm:col-span-2"><button className="btn-primary">Save bug</button></div>
+        </form>
+      </Modal>
+    );
+  }
 
   return (
     <Modal title="Bug details" onClose={onClose}>
       <Async state={state}>{(b) => (
         <div className="space-y-3 text-sm">
           <p className="font-semibold">{b.code} — {b.title}</p>
-          <div className="flex flex-wrap gap-2"><Badge value={b.status} /><Badge value={b.severity} /><Badge value={b.priority} /></div>
-          <p className="text-2">Reported by {b.createdBy.name}{b.testCase && ` · from ${b.testCase.code}`}</p>
+          {b.archivedAt && <p className="callout">This bug is archived.</p>}
+          <div className="flex flex-wrap items-center gap-2"><Badge value={b.status} /><Badge value={b.severity} /><Badge value={b.priority} />
+            {b.resolution && <span>{reasonText(b.resolution)}{b.duplicateOf && <>: <Link className="link" to={`/bugs/${b.duplicateOf.code}`}>{b.duplicateOf.code}</Link> {b.duplicateOf.title}</>}</span>}</div>
+          <p className="text-2">Reported by {b.createdBy.name}{b.testCase && <> · from <Link className="link" to={`/test-cases/${b.testCase.code}`}>{b.testCase.code}</Link></>}
+            {b.execution && <>{b.execution.run && <> in <Link className="link" to={`/test-runs/${b.execution.run.code}`}>{b.execution.run.code}</Link></>}{b.execution.build && ` · build ${b.execution.build}`}</>}
+            {(b.environment || b.module) && ` · ${[b.module, b.environment].filter(Boolean).join(' · ')}`}</p>
+          {!readOnly && b.testCase && ['FIXED', 'RETEST'].includes(b.status) && (
+            <p className="callout flex flex-wrap items-center gap-2">This bug is marked fixed. Run its test again to check it.
+              <Link className="btn-primary btn-sm ml-auto" to={`/test-cases/${b.testCase.code}`}>Run {b.testCase.code}</Link></p>
+          )}
           {[['Description', b.description], ['Steps to reproduce', b.steps], ['Expected', b.expectedResult], ['Actual', b.actualResult]]
             .filter(([, v]) => v).map(([k, v]) => <div key={k}><b>{k}</b><p className="whitespace-pre-wrap">{v}</p></div>)}
-          {!readOnly && <>
-            <Field name="assignee" label="Assignee" options={members} value={b.assigneeId || ''} onChange={(e) => act(path, { method: 'PATCH', body: { assigneeId: e.target.value || null } }, 'Assignee updated')} />
+          {!readOnly && !b.archivedAt && <>
+            <Field name="assignee" label="Assignee" options={withCurrent(b)} value={b.assigneeId || ''} onChange={(e) => act(path, { method: 'PATCH', body: { assigneeId: e.target.value || null } }, 'Assignee updated')} />
             <div className="flex flex-wrap items-center gap-2"><b>Move to:</b>
               {b.nextStatuses.map((s) => <button key={s} className="btn" onClick={() => act(path, { method: 'PATCH', body: { status: s } }, `Moved to ${label(s)}`)}>{label(s)}</button>)}
+              {b.status !== 'CLOSED' && <button className="btn" onClick={() => setMode('close')}>Close without a fix…</button>}
             </div>
+            {mode === 'close' && <CloseWithReason bug={b} onCancel={() => setMode(null)} onSave={(body) => patch(body, `${b.code} closed`)} />}
           </>}
           <Attachments path={path} bug={b} readOnly={readOnly} onChange={state.reload} />
           <h3 className="font-semibold">Comments</h3>
@@ -135,7 +189,15 @@ function BugDetail({ path, members, readOnly, onClose }) {
           {b.comments.map((c) => <p key={c.id}><b>{c.author.name}:</b> {c.body}</p>)}
           {!readOnly && <>
             <form onSubmit={comment} className="flex gap-2"><input className="input" name="body" aria-label="Comment" placeholder="Add a comment *" required /><button className="btn">Comment</button></form>
-            <button className="btn-danger" onClick={remove}>Delete bug</button>
+            <div className="flex flex-wrap gap-2">
+              {b.archivedAt ? <>
+                <button className="btn" onClick={() => act(`${path}/restore`, { method: 'POST' }, `${b.code} restored`)}>Restore</button>
+                {owner && <button className="btn-danger" onClick={() => remove(b)}>Delete for good</button>}
+              </> : <>
+                <button className="btn" onClick={() => setMode('edit')}>Edit bug</button>
+                <button className="btn-danger" onClick={() => remove(b)}>Archive bug</button>
+              </>}
+            </div>
           </>}
         </div>
       )}</Async>

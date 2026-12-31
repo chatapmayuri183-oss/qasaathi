@@ -133,7 +133,7 @@ export default function Requirements() {
       )}</Async>}
 
       {editing && (
-        <Modal title={editing.id ? `Edit ${editing.code}` : 'New requirement'} onClose={() => setEditing(null)}>
+        <Modal title={editing.id ? `Edit ${editing.code}` : 'New requirement'} draft={`requirement-${editing.id || `new-${project.id}`}`} onClose={() => setEditing(null)}>
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><Field name="title" label="Title" required minLength={3} defaultValue={editing.title} /></div>
             <Field name="module" label="Module" defaultValue={editing.module} />

@@ -1,3 +1,5 @@
+import { rememberPage } from './drafts.js';
+
 export async function api(path, { method = 'GET', body } = {}) {
   let res;
   try {
@@ -11,7 +13,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   const json = await res.json().catch(() => null);
   if (!res.ok || !json) {
-    if (res.status === 401 && !path.startsWith('/auth/')) window.location.assign('/login');
+    if (res.status === 401 && !path.startsWith('/auth/')) { rememberPage(); window.location.assign('/login'); }
     const error = new Error(json?.message || `The server did not answer properly (${res.status}). Please try again in a minute.`);
     if (json) error.status = res.status; // set only when Plimsure itself answered, not the host's "starting up" page
     throw error;

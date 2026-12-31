@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../App.jsx';
 import { api, label } from '../lib/api.js';
 import { Play, Settings2 } from 'lucide-react';
@@ -17,6 +18,9 @@ export default function ApiTester() {
   const [tab, setTab] = useState('query');
   const [response, setResponse] = useState(null);
   const [sending, setSending] = useState(false);
+  const [loaded, setLoaded] = useState(null); // the saved request that is open, so it can be updated
+  const [sent, setSent] = useState(null); // the request that produced the response on screen
+  const navigate = useNavigate();
   const saved = useLoad(`${base}/saved`);
   const history = useLoad(`${base}/history`);
   const environments = useLoad(`${base}/environments`);
@@ -39,19 +43,34 @@ export default function ApiTester() {
   const dropRow = (field, i) => set({ [field]: req[field].filter((_, n) => n !== i) });
 
   const send = async (e) => {
-    e.preventDefault(); setSending(true); setResponse(null);
+    e.preventDefault(); setSending(true); setResponse(null); setSent(req);
     try { setResponse(await api(`${base}/send`, { method: 'POST', body: { ...req, auth, ...(activeEnv && { environmentId: activeEnv.id }) } })); history.reload(); }
     catch (err) { toast(err.message, 'error'); }
     finally { setSending(false); }
   };
   const save = async (e) => {
     const extra = formData(e); const form = e.currentTarget;
-    try { await api(`${base}/saved`, { method: 'POST', body: { ...req, ...extra } }); form.reset(); saved.reload(); toast('Saved. Credentials are never stored.'); }
+    try { setLoaded(await api(`${base}/saved`, { method: 'POST', body: { ...req, ...extra } })); form.reset(); saved.reload(); toast('Saved. Credentials are never stored.'); }
     catch (err) { toast(err.message, 'error'); }
+  };
+  const update = async () => {
+    try { setLoaded(await api(`${base}/saved/${loaded.id}`, { method: 'PUT', body: { ...req, name: loaded.name, collection: loaded.collection } })); saved.reload(); toast(`"${loaded.name}" updated. Credentials are never stored.`); }
+    catch (err) { toast(err.message, 'error'); }
+  };
+  const failedChecks = response?.checks.filter((c) => !c.passed) || [];
+  const reportBug = () => {
+    let path = response.requestUrl;
+    try { path = new URL(response.requestUrl).pathname; } catch { /* keep it as typed */ }
+    navigate('/bugs', { state: { draft: {
+      title: `API check failed: ${sent.method} ${path}`.slice(0, 200), module: 'API', environment: activeEnv?.name || project.environment,
+      steps: `1. Send ${sent.method} ${response.requestUrl}${sent.body ? '\n2. Use the request body saved in API Testing' : ''}`,
+      expectedResult: sent.assertions.map((a) => ({ status: `Status is ${a.expected}`, time: `Answer within ${a.expected} ms`, contains: `Body contains "${a.expected}"`, json: `${a.path} equals ${a.expected}`, schema: 'Body matches the JSON Schema' }[a.type])).join('\n') || 'The request succeeds',
+      actualResult: [response.error || `Status ${response.status} in ${response.durationMs} ms`, ...failedChecks.map((c) => `Failed: ${c.label}${c.detail ? ` (${c.detail})` : ''}`)].join('\n').slice(0, 5000),
+    } } });
   };
   const remove = async (item) => {
     if (!(await confirm(`Delete "${item.name}"?`))) return;
-    try { await api(`${base}/saved/${item.id}`, { method: 'DELETE' }); saved.reload(); } catch (err) { toast(err.message, 'error'); }
+    try { await api(`${base}/saved/${item.id}`, { method: 'DELETE' }); if (loaded?.id === item.id) setLoaded(null); saved.reload(); } catch (err) { toast(err.message, 'error'); }
   };
   const pretty = (body) => { try { return JSON.stringify(JSON.parse(body), null, 2); } catch { return body; } };
 
@@ -134,6 +153,7 @@ export default function ApiTester() {
                 <Badge value={response.passed ? 'PASSED' : 'FAILED'} />
                 {response.status && <b>Status {response.status}</b>}<span>{response.durationMs} ms</span>
                 {response.truncated && <span className="text-warn">Body truncated at 1 MB</span>}
+                {!response.passed && <button className="btn-danger btn-sm ml-auto" onClick={reportBug}>Report bug</button>}
               </div>
               {response.error && <p role="alert" className="text-fail">{response.error}</p>}
               {response.unresolved?.length > 0 && <p className="text-warn">Unknown variables left as typed: {response.unresolved.map((v) => `{{${v}}}`).join(', ')}{activeEnv ? '' : ' (no environment selected)'}.</p>}
@@ -169,7 +189,7 @@ export default function ApiTester() {
               <button className="btn btn-sm !px-2" disabled={!!running} onClick={() => runCollection(collection)} aria-label={`Run collection ${collection}`}><Play size={12} />{running === collection ? 'Running…' : 'Run'}</button></div>
             <ul className="space-y-1 text-sm">{items.filter((i) => i.collection === collection).map((item) => (
               <li key={item.id} className="flex items-center gap-1">
-                <button className="flex-1 truncate text-left hover:underline" onClick={() => { setReq({ method: item.method, url: item.url, query: item.query, headers: item.headers, body: item.body, assertions: item.assertions, extract: item.extract || [] }); setResponse(null); }}>
+                <button className="flex-1 truncate text-left hover:underline" onClick={() => { setReq({ method: item.method, url: item.url, query: item.query, headers: item.headers, body: item.body, assertions: item.assertions, extract: item.extract || [] }); setLoaded(item); setResponse(null); }} aria-current={loaded?.id === item.id || undefined}>
                   <span className="text-xs text-2">{item.method}</span><br />{item.name}</button>
                 <button className="btn-ghost btn-sm !px-2 hover:text-[color:var(--danger)]" aria-label={`Delete ${item.name}`} onClick={() => remove(item)}>✕</button>
               </li>
@@ -178,10 +198,15 @@ export default function ApiTester() {
             ))}
             </div>
           )}</Async>
+          {loaded && <div className="space-y-2 border-t border-theme pt-3 text-sm">
+            <p>Open: <b>{loaded.name}</b></p>
+            <div className="flex gap-2"><button className="btn-soft flex-1" disabled={!req.url} onClick={update}>Update “{loaded.name.length > 16 ? `${loaded.name.slice(0, 15)}…` : loaded.name}”</button>
+              <button className="btn" onClick={() => { setLoaded(null); setReq(EMPTY); setResponse(null); }}>New</button></div>
+          </div>}
           <form onSubmit={save} className="space-y-2 border-t border-theme pt-3">
             <input className="input" name="name" aria-label="Request name" placeholder="Request name *" required />
             <input className="input" name="collection" aria-label="Collection" placeholder="Collection (General)" />
-            <button className="btn w-full" disabled={!req.url}>Save current request</button>
+            <button className="btn w-full" disabled={!req.url}>{loaded ? 'Save as a new request' : 'Save current request'}</button>
           </form>
         </aside>
       </div>

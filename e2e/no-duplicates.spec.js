@@ -5,7 +5,7 @@ import { login } from './helpers.js';
 const shellLinks = (page) => page.locator('aside a, header a, [role="menu"][aria-label="Account"] a')
   .evaluateAll((all) => all.filter((a) => a.checkVisibility() && a.getAttribute('aria-label') !== 'Plimsure home').map((a) => a.getAttribute('href')));
 
-const ADMIN_PAGES = ['/', '/projects', '/requirements', '/test-cases', '/test-data', '/documents', '/api-testing', '/automation', '/performance', '/security',
+const ADMIN_PAGES = ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/test-data', '/documents', '/api-testing', '/automation', '/performance', '/security',
   '/bugs', '/reports', '/ai-assistant', '/users', '/api-docs', '/docs', '/settings'].sort();
 
 // Regression: Documentation was in the sidebar, the top bar and the account menu; Settings was in two places.

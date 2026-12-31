@@ -5,7 +5,8 @@ import { api } from '../lib/api.js';
 import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 export default function Projects() {
-  const { projects, selectProject, readOnly, project } = useApp();
+  const { projects, selectProject, readOnly, project, user } = useApp();
+  const canEdit = (p) => user.role === 'ADMIN' || p.createdById === user.id; // members see who is in the project, but cannot change its details
   const { toast } = useUi();
   const [editing, setEditing] = useState(null);
   useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "New project" on the dashboard
@@ -33,15 +34,15 @@ export default function Projects() {
               <p className="text-xs text-2">{p.type} · {p.environment} · {p._count.testCases} test cases · {p._count.bugs} bugs · {p._count.members} members</p>
               <div className="flex gap-2">
                 <button className="btn" onClick={() => selectProject(p.id)}>Open</button>
-                {!readOnly && <button className="btn" onClick={() => setEditing(p)}>Manage</button>}
+                {!readOnly && <button className="btn" onClick={() => setEditing(p)}>{canEdit(p) ? 'Manage' : 'Members and suites'}</button>}
               </div>
             </article>
           ))}
         </div>
       )}</Async>
       {editing && (
-        <Modal title={editing.id ? `Manage ${editing.key}` : 'New project'} onClose={() => setEditing(null)}>
-          <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <Modal title={editing.id ? `${canEdit(editing) ? 'Manage' : 'Members and suites of'} ${editing.key}` : 'New project'} draft={`project-${editing.id || 'new'}`} onClose={() => setEditing(null)}>
+          {(!editing.id || canEdit(editing)) && <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
             {!editing.id && <Field name="key" label="Key (for example SHOP)" required maxLength={8} />}
             <Field name="name" label="Name" required defaultValue={editing.name} />
             <Field name="type" label="Project type" options={['Web', 'API', 'Mobile', 'Desktop']} defaultValue={editing.type || 'Web'} />
@@ -51,7 +52,7 @@ export default function Projects() {
             {editing.id && <Field name="status" label="Status" options={['ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED']} defaultValue={editing.status} />}
             <div className="sm:col-span-2"><Field name="description" label="Description" as="textarea" defaultValue={editing.description} /></div>
             <div className="sm:col-span-2 text-right"><button className="btn-primary">Save project</button></div>
-          </form>
+          </form>}
           {editing.id && <Manage id={editing.id} onDeleted={async () => { await projects.reload(); setEditing(null); }} />}
         </Modal>
       )}

@@ -66,7 +66,7 @@ test('notifications: assignment and status changes, preferences, never for your 
   await ana.put('/api/notifications/preferences').set(H).send({ email: { bugStatus: false } });
   outbox.length = 0;
   await ben.patch(`/api/projects/${project.id}/bugs/${bug.id}`).set(H).send({ status: 'IN_PROGRESS' });
-  assert.equal((await ana.get('/api/notifications')).body.data.items[0].message, `${bug.code} moved from ASSIGNED to IN_PROGRESS`);
+  assert.equal((await ana.get('/api/notifications')).body.data.items[0].message, `${bug.code} moved from Assigned to In progress`);
   assert.equal(outbox.length, 0);
   assert.equal((await ana.get('/api/notifications/preferences')).body.data.prefs.email.bugStatus, false);
 

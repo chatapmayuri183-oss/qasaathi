@@ -52,5 +52,11 @@ export async function projectAccess(req, _res, next) {
   next();
 }
 
+/** Permanent deletes and project settings are for the project creator and admins. */
+export const isOwnerOrAdmin = (req) => req.user.role === 'ADMIN' || req.project.createdById === req.user.id;
+export const ownerOrAdmin = (req) => {
+  if (!isOwnerOrAdmin(req)) throw new HttpError(403, 'Only the project creator or an admin can do this');
+};
+
 export const logActivity = (db, req, message) =>
   db.activityLog.create({ data: { projectId: req.project.id, userId: req.user.id, message } });

@@ -1,7 +1,7 @@
 // One list of pages. Each page has ONE permanent way in: the sidebar (NAV_GROUPS) or the top bar (TOP_BAR_PAGES).
 import {
   LayoutDashboard, FolderKanban, ClipboardList, ClipboardCheck, Bug, Webhook, Bot, Gauge, Sparkles, FileText,
-  Database, ShieldCheck, ChartColumn, Users, BookOpen, FileCode2, Settings,
+  Database, ListChecks, ShieldCheck, ChartColumn, Users, BookOpen, FileCode2, Settings,
 } from 'lucide-react';
 
 export const NAV_GROUPS = [
@@ -16,6 +16,7 @@ export const NAV_GROUPS = [
     { to: '/documents', label: 'Documents', icon: FileText, color: 'var(--m-documents)' },
   ] },
   { title: 'Execute', items: [
+    { to: '/test-runs', label: 'Test Runs', icon: ListChecks, color: 'var(--m-testcases)' },
     { to: '/api-testing', label: 'API Testing', icon: Webhook, color: 'var(--m-api)' },
     { to: '/automation', label: 'Automation Lab', icon: Bot, color: 'var(--m-automation)' },
     { to: '/performance', label: 'Performance Testing', icon: Gauge, color: 'var(--m-performance)' },
@@ -45,4 +46,5 @@ export const navFor = (role) => NAV_GROUPS
   .filter((g) => g.items.length);
 
 export const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...TOP_BAR_PAGES];
-export const navItem = (to) => NAV_ITEMS.find((i) => i.to === to);
+/** The page a path belongs to: /bugs/SHOP-BUG-001 belongs to /bugs. */
+export const navItem = (path) => NAV_ITEMS.find((i) => i.to === `/${path.split('/')[1]}`);

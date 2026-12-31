@@ -20,7 +20,7 @@ test('a test case row shows Run, and keeps Edit, Copy and Delete in a menu that 
     await page.goto('/test-cases');
     await page.getByLabel('Search').fill(title);
     const row = page.getByRole('row', { name: new RegExp(title) });
-    await expect(row.getByRole('button')).toHaveCount(2); // Run and the menu
+    await expect(row.getByRole('button')).toHaveCount(3); // the title, Run and the menu
     const more = row.getByRole('button', { name: /More actions/ });
     await more.focus();
     await page.keyboard.press('Enter');
@@ -72,7 +72,7 @@ test('red is kept for problems: a top priority and Log out are not red', async (
 
 test('text on the main pages uses only the agreed sizes', async ({ page }) => {
   await login(page);
-  for (const path of ['/', '/projects', '/requirements', '/test-cases', '/documents', '/bugs', '/reports', '/settings', '/docs']) {
+  for (const path of ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/documents', '/bugs', '/reports', '/settings', '/docs']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const odd = await page.evaluate(() => [...document.querySelectorAll('body *')]

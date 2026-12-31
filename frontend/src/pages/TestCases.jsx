@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Copy, Pencil, Trash2 } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Archive, Copy, Pencil } from 'lucide-react';
 import { useApp } from '../App.jsx';
+import ExecuteCase from '../components/ExecuteCase.jsx';
+import ImportCases from '../components/ImportCases.jsx';
 import { useOpenOnArrival } from '../lib/arrival.js';
+import { useFilters } from '../lib/filters.js';
 import { api, label } from '../lib/api.js';
 import { Async, Badge, Field, FilterBar, Modal, Pager, RowMenu, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
@@ -12,20 +15,21 @@ const PRIORITIES = ['P0', 'P1', 'P2', 'P3'];
 const all = (text, list) => [{ value: '', label: text }, ...list];
 
 export default function TestCases() {
-  const { project, projects, readOnly } = useApp();
+  const { project, projects, readOnly, owner } = useApp();
+  const { code: running } = useParams(); // /test-cases/SHOP-TC-001 opens that test case
+  const navigate = useNavigate();
   const { toast, confirm } = useUi();
   const base = `/projects/${project.id}`;
   const [targetId, setTargetId] = useState(project.id); // project a NEW test case is created in
   const target = projects.data?.find((p) => p.id === targetId) || project;
   const targetDetail = useLoad(`/projects/${target.id}`);
-  const [query, setQuery] = useState({ search: '', status: '', priority: '', type: '', suiteId: '', sort: 'createdAt', order: 'desc', page: 1 });
-  const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v)).toString();
+  const [query, set, params] = useFilters({ search: '', status: '', priority: '', type: '', suiteId: '', archived: '', sort: 'createdAt', order: 'desc', page: 1 });
   const list = useLoad(`${base}/testcases?${params}`);
   const detail = useLoad(base);
   const [editing, setEditing] = useState(null);
-  const [running, setRunning] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const openCase = (code) => navigate({ pathname: `/test-cases${code ? `/${code}` : ''}`, search: window.location.search });
   useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "Add test case" on the dashboard
-  const set = (patch) => setQuery((q) => ({ ...q, page: 1, ...patch }));
   const suites = detail.data?.suites.map((s) => ({ value: s.id, label: s.name })) || [];
   const targetSuites = (editing?.id ? detail : targetDetail).data?.suites.map((s) => ({ value: s.id, label: s.name })) || [];
 
@@ -34,35 +38,37 @@ export default function TestCases() {
     catch (err) { toast(err.message, 'error'); return false; }
   };
 
+  const warn = (tc) => tc.warnings?.forEach((text) => toast(`Please check: ${text}.`, 'error'));
+
   const save = async (e) => {
     const body = formData(e);
     body.steps = body.steps.split('\n').map((s) => s.trim()).filter(Boolean);
     if (editing.id) {
-      if (await act(() => api(`${base}/testcases/${editing.id}`, { method: 'PATCH', body }), 'Test case saved')) setEditing(null);
+      let changed;
+      if (await act(async () => { changed = await api(`${base}/testcases/${editing.id}`, { method: 'PATCH', body }); }, 'Test case saved')) { warn(changed); setEditing(null); }
       return;
     }
     // A new test case goes to the project chosen in the form; suites and requirement IDs are checked against that project.
     let created;
     if (await act(async () => { created = await api(`/projects/${target.id}/testcases`, { method: 'POST', body }); })) {
       toast(target.id === project.id ? `Test case ${created.code} saved` : `Test case ${created.code} saved in ${target.key}. Switch to ${target.key} at the top to see it.`);
+      warn(created);
       setEditing(null);
     }
   };
 
-  const importCsv = async (e) => {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    const csv = await file.text();
-    await act(async () => toast(`Imported ${(await api(`${base}/testcases/import`, { method: 'POST', body: { csv } })).imported} test cases`));
-  };
+  const archive = async (tc) => (await confirm(`Archive ${tc.code}? It leaves the list, and its results and links are kept. You can restore it at any time.`, 'Archive'))
+    && act(() => api(`${base}/testcases/${tc.id}`, { method: 'DELETE' }), `${tc.code} archived`);
+  const restore = (tc) => act(() => api(`${base}/testcases/${tc.id}/restore`, { method: 'POST' }), `${tc.code} restored`);
+  const deleteForGood = async (tc) => (await confirm(`Delete ${tc.code} and all its results for good? This cannot be undone.`, 'Delete for good'))
+    && act(() => api(`${base}/testcases/${tc.id}?permanent=1`, { method: 'DELETE' }), `${tc.code} deleted for good`);
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
         <ModuleTitle className="mr-auto">Test Cases</ModuleTitle>
         <a className="btn" href={`/api${base}/testcases/export?${params}`} download>Export CSV</a>
-        {!readOnly && <label className="btn cursor-pointer">Import CSV<input type="file" accept=".csv" className="sr-only" onChange={importCsv} /></label>}
+        {!readOnly && <button className="btn" onClick={() => setImporting(true)}>Import Excel or CSV</button>}
         {!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New test case</button>}
       </div>
       <FilterBar columns="sm:grid-cols-3 lg:grid-cols-6" active={['status', 'priority', 'type', 'suiteId'].filter((k) => query[k]).length}
@@ -78,7 +84,8 @@ export default function TestCases() {
           <option value="priority:asc">Priority</option><option value="status:asc">Status</option><option value="title:asc">Title A–Z</option>
         </select>
       </FilterBar>
-      <Async state={list} isEmpty={(d) => !d.total} empty="No test cases match.">{(d) => (
+      <label className="flex w-fit items-center gap-2 text-sm"><input type="checkbox" checked={!!query.archived} onChange={(e) => set({ archived: e.target.checked ? '1' : '' })} />Show archived test cases</label>
+      <Async state={list} isEmpty={(d) => !d.total} empty={query.archived ? 'Nothing is archived.' : 'No test cases match.'}>{(d) => (
         <>
           <div className="card overflow-x-auto !p-0">
             <table className="stack w-full">
@@ -86,32 +93,37 @@ export default function TestCases() {
               <tbody>{d.items.map((tc) => (
                 <tr key={tc.id}>
                   <td className="td whitespace-nowrap font-mono text-xs">{tc.code}</td>
-                  <td className="td main">{tc.title}<span className="block text-xs text-2">{tc.module}</span></td>
+                  <td className="td main"><button className="link text-left" onClick={() => openCase(tc.code)}>{tc.title}</button><span className="block text-xs text-2">{tc.module}</span></td>
                   <td className="td" data-label="Type">{label(tc.type)}</td>
                   <td className="td"><Badge value={tc.priority} /></td>
                   <td className="td"><Badge value={tc.status} /></td>
                   <td className="td actions">
-                    {!readOnly ? (
+                    {query.archived && !readOnly ? (
                       <div className="flex gap-1">
-                        <button className="btn-soft btn-sm" onClick={() => setRunning(tc.id)}>Run</button>
+                        <button className="btn btn-sm" onClick={() => restore(tc)}>Restore</button>
+                        {owner && <button className="btn-danger btn-sm" onClick={() => deleteForGood(tc)}>Delete for good</button>}
+                      </div>
+                    ) : !readOnly ? (
+                      <div className="flex gap-1">
+                        <button className="btn-soft btn-sm" onClick={() => openCase(tc.code)}>Run</button>
                         <RowMenu label={tc.code} items={[
                           { label: 'Edit', icon: Pencil, onClick: () => setEditing(tc) },
                           { label: 'Copy', icon: Copy, onClick: () => act(() => api(`${base}/testcases/${tc.id}/duplicate`, { method: 'POST' }), 'Duplicated') },
-                          { label: 'Delete', icon: Trash2, danger: true, onClick: async () => (await confirm(`Delete ${tc.code}?`)) && act(() => api(`${base}/testcases/${tc.id}`, { method: 'DELETE' }), 'Deleted') },
+                          { label: 'Archive', icon: Archive, danger: true, onClick: () => archive(tc) },
                         ]} />
                       </div>
-                    ) : <button className="btn btn-sm" onClick={() => setRunning(tc.id)}>View</button>}
+                    ) : <button className="btn btn-sm" onClick={() => openCase(tc.code)}>View</button>}
                   </td>
                 </tr>
               ))}</tbody>
             </table>
           </div>
-          <Pager data={d} onPage={(page) => setQuery({ ...query, page })} />
+          <Pager data={d} onPage={(page) => set({ page })} />
         </>
       )}</Async>
 
       {editing && (
-        <Modal title={editing.id ? `Edit ${editing.code}` : 'New test case'} onClose={() => setEditing(null)}>
+        <Modal title={editing.id ? `Edit ${editing.code}` : 'New test case'} draft={`test-case-${editing.id || `new-${project.id}`}`} onClose={() => setEditing(null)}>
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm sm:col-span-2">
               <span className="label-text mb-1 block">Project</span>
@@ -137,61 +149,8 @@ export default function TestCases() {
           </form>
         </Modal>
       )}
-      {running && <Execute base={base} id={running} readOnly={readOnly} onClose={() => { setRunning(null); list.reload(); }} />}
+      {importing && <ImportCases base={base} onClose={() => setImporting(false)} onDone={() => { setImporting(false); list.reload(); }} />}
+      {running && <ExecuteCase key={running} caseId={running} onClose={() => { openCase(null); list.reload(); }} />}
     </>
-  );
-}
-
-function Execute({ base, id, onClose, readOnly }) {
-  const state = useLoad(`${base}/testcases/${id}`);
-  const { toast } = useUi();
-  const navigate = useNavigate();
-  const [steps, setSteps] = useState({});
-  const [actual, setActual] = useState('');
-  const [failed, setFailed] = useState(false);
-
-  const record = async (tc, status) => {
-    try {
-      await api(`${base}/testcases/${id}/execute`, { method: 'POST', body: { status, actualResult: actual, stepResults: tc.steps.map((_, i) => steps[i] || 'NOT_RUN') } });
-      toast(`Recorded as ${label(status)}`);
-      if (status === 'FAILED') { setFailed(true); state.reload(); } else onClose();
-    } catch (err) { toast(err.message, 'error'); }
-  };
-
-  const reportBug = (tc) => navigate('/bugs', { state: { draft: {
-    title: `${tc.code} failed: ${tc.title}`.slice(0, 200), module: tc.module, testCaseId: tc.id,
-    steps: tc.steps.map((s, i) => `${i + 1}. ${s}`).join('\n'), expectedResult: tc.expectedResult, actualResult: actual,
-  } } });
-
-  return (
-    <Modal title="Execute test case" onClose={onClose}>
-      <Async state={state}>{(tc) => (
-        <div className="space-y-3 text-sm">
-          <p className="font-semibold">{tc.code} — {tc.title}</p>
-          {tc.preconditions && <p><b>Preconditions:</b> {tc.preconditions}</p>}
-          {tc.testData && <p><b>Test data:</b> {tc.testData}</p>}
-          {tc.requirements?.length > 0 && <p><b>Requirements:</b> {tc.requirements.map((r) => `${r.code} ${r.title}`).join(', ')}</p>}
-          {tc.steps.map((s, i) => (
-            <div key={i} className="flex items-center justify-between gap-2"><span>{i + 1}. {s}</span>
-              {!readOnly && <select className="input !w-32" aria-label={`Result of step ${i + 1}`} value={steps[i] || 'NOT_RUN'} onChange={(e) => setSteps({ ...steps, [i]: e.target.value })}>
-                {STATUSES.map((v) => <option key={v} value={v}>{label(v)}</option>)}
-              </select>}</div>
-          ))}
-          <p><b>Expected:</b> {tc.expectedResult}</p>
-          {!readOnly && <>
-            <Field name="actual" label="Actual result (required for Failed)" as="textarea" value={actual} onChange={(e) => setActual(e.target.value)} />
-            <div className="flex flex-wrap gap-2">
-              {['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED'].map((s) => <button key={s} className={s === 'PASSED' ? 'btn-primary' : 'btn'} onClick={() => record(tc, s)}>Mark {label(s)}</button>)}
-              {failed && <button className="btn-danger" onClick={() => reportBug(tc)}>Report bug from this failure</button>}
-            </div>
-          </>}
-          <h3 className="pt-2 font-semibold">Execution history</h3>
-          {tc.executions.length === 0 && <p className="text-2">Not executed yet.</p>}
-          {tc.executions.map((x) => (
-            <p key={x.id} className="flex gap-2"><Badge value={x.status} /><span>{x.executedBy.name} · {new Date(x.executedAt).toLocaleString()} {x.actualResult && `· ${x.actualResult}`}</span></p>
-          ))}
-        </div>
-      )}</Async>
-    </Modal>
   );
 }
