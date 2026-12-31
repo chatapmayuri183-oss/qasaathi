@@ -9,7 +9,7 @@ _Last updated: 29 Dec 2026_
 Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Waiting for input").
 
 ## Verified
-- 70 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
+- 85 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
 - 49 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
 - Production build succeeds; every page checked by screenshot; Word/Excel exports opened and checked
 

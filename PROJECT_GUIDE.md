@@ -581,7 +581,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 > performance lab on k6 or a built-in engine, a security lab with SQL-injection and XSS sandboxes plus a
 > self-assessment of the app's own API, and reports. The AI assistant generates test cases straight into the
 > repository, writes test documents, answers questions from uploaded documents with citations (RAG with BM25 or
-> hybrid search), and writes Playwright scripts. It has 61 integration tests against a real database and 22
+> hybrid search), and writes Playwright scripts. It has 85 integration tests against a real database and 55
 > Playwright end-to-end tests in CI, and the security choices — SSRF protection, role checks on the server, encrypted
 > secrets, sandboxing — are tested by attacking the app itself."
 
