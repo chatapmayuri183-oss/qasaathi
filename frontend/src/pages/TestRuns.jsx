@@ -3,38 +3,21 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ListRestart, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import ExecuteCase from '../components/ExecuteCase.jsx';
+import { suiteOptions } from '../components/Suites.jsx';
+import { RunProgress } from '../components/RunProgress.jsx';
 import { api, label } from '../lib/api.js';
 import { useOpenOnArrival } from '../lib/arrival.js';
 import { useFilters } from '../lib/filters.js';
 import { Async, Badge, Field, FilterBar, Modal, RowMenu, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 const STATUSES = ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'];
-const FILL = { PASSED: 'var(--st-passed-fill)', FAILED: 'var(--st-failed-fill)', BLOCKED: 'var(--st-blocked-fill)', SKIPPED: 'var(--st-skipped-fill)' };
 const TYPES = ['FUNCTIONAL', 'POSITIVE', 'NEGATIVE', 'BOUNDARY', 'EDGE', 'REGRESSION', 'SMOKE', 'SANITY', 'UI'];
 const RELEASE_STATUSES = ['PLANNED', 'TESTING', 'RELEASED', 'CANCELLED'];
 const day = (v) => (v ? new Date(v).toLocaleDateString() : '');
-const sum = (counts) => STATUSES.reduce((n, s) => n + (counts[s] || 0), 0);
 
 export default function TestRuns() {
   const { code } = useParams();
   return code ? <RunPage key={code} code={code} /> : <RunList />;
-}
-
-/** One bar split by result, with the numbers written out below it. */
-export function RunProgress({ counts, compact = false }) {
-  const total = sum(counts) || 1;
-  const done = total - (counts.NOT_RUN || 0);
-  return (
-    <div>
-      <div className="flex h-2.5 overflow-hidden rounded-full" style={{ background: 'var(--surface-2)' }} role="img" aria-label={`${done} of ${total} tests done: ${STATUSES.filter((s) => counts[s]).map((s) => `${counts[s]} ${label(s).toLowerCase()}`).join(', ')}`}>
-        {STATUSES.filter((s) => s !== 'NOT_RUN' && counts[s]).map((s) => <span key={s} style={{ width: `${(counts[s] / total) * 100}%`, background: FILL[s], borderRight: '2px solid var(--card)' }} />)}
-      </div>
-      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-2">
-        <b style={{ color: 'var(--text)' }}>{Math.round((done / total) * 100)}% done</b>
-        {STATUSES.filter((s) => counts[s] || (!compact && s !== 'SKIPPED')).map((s) => <span key={s}>{counts[s] || 0} {label(s).toLowerCase()}</span>)}
-      </p>
-    </div>
-  );
 }
 
 function RunList() {
@@ -56,6 +39,10 @@ function RunList() {
         {!readOnly && <button className="btn-primary" onClick={() => setCreating({})}>New test run</button>}
       </div>
       <p className="max-w-3xl text-sm text-2">A test run is one round of testing for one build or release. Its results stay on their own, so testing version 2 never overwrites the results of version 1.</p>
+      {releases.data?.some((r) => r.status === 'TESTING') && (
+        <div className="callout flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"><b>Is it safe to ship?</b>
+          {releases.data.filter((r) => r.status === 'TESTING').slice(0, 6).map((r) => <Link key={r.id} className="link" to={`/releases/${project.key}/${r.id}`}>Release {r.name}</Link>)}</div>
+      )}
       <div className="grid gap-2 sm:grid-cols-3">
         <select className="input" aria-label="Filter by state" value={query.state} onChange={(e) => set({ state: e.target.value })}><option value="">Open and closed runs</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select>
         <select className="input" aria-label="Filter by release" value={query.releaseId} onChange={(e) => set({ releaseId: e.target.value })}><option value="">All releases</option>{releases.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
@@ -86,7 +73,7 @@ function NewRun({ base, releases, preset, onReleases, onClose, onDone }) {
   const { project } = useApp();
   const { toast } = useUi();
   const detail = useLoad(base);
-  const [mode, setMode] = useState(preset.fromRunId ? 'run' : 'all');
+  const [mode, setMode] = useState(preset.fromRunId ? 'run' : preset.ids ? 'ids' : 'all');
   const [filter, setFilter] = useState({ suiteId: '', module: '', priorities: [], types: [] });
   const [statuses, setStatuses] = useState(preset.statuses || ['FAILED', 'BLOCKED', 'NOT_RUN']);
   const runs = useLoad(`${base}/runs`);
@@ -98,8 +85,9 @@ function NewRun({ base, releases, preset, onReleases, onClose, onDone }) {
   const select = useMemo(() => {
     if (mode === 'filter') return { mode, priorities: filter.priorities, types: filter.types, ...(filter.suiteId && { suiteId: filter.suiteId }), ...(filter.module.trim() && { module: filter.module.trim() }) };
     if (mode === 'run') return { mode, fromRunId, statuses };
+    if (mode === 'ids') return { mode, ids: preset.ids };
     return { mode: 'all' };
-  }, [mode, filter, fromRunId, statuses]);
+  }, [mode, filter, fromRunId, statuses, preset.ids]);
   useEffect(() => {
     if (mode === 'run' && (!fromRunId || !statuses.length)) { setCount(null); return undefined; }
     let live = true;
@@ -133,12 +121,12 @@ function NewRun({ base, releases, preset, onReleases, onClose, onDone }) {
         <fieldset className="space-y-3 sm:col-span-2">
           <legend className="label-text mb-1">Which test cases?</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {[['all', 'All test cases'], ['filter', 'Choose by suite, module, priority or type'], ['run', 'From an earlier run']].map(([v, t]) => (
+            {[...(preset.ids ? [['ids', 'The test cases I selected']] : []), ['all', 'All test cases'], ['filter', 'Choose by suite, module, priority or type'], ['run', 'From an earlier run']].map(([v, t]) => (
               <label key={v} className="flex items-center gap-1.5"><input type="radio" name="mode" checked={mode === v} onChange={() => setMode(v)} />{t}</label>
             ))}
           </div>
           {mode === 'filter' && <div className="tile grid gap-3 sm:grid-cols-2">
-            <Field label="Suite" options={[{ value: '', label: 'Any suite' }, ...(detail.data?.suites.map((s) => ({ value: s.id, label: s.name })) || [])]} value={filter.suiteId} onChange={(e) => setFilter({ ...filter, suiteId: e.target.value })} />
+            <Field label="Suite" options={[{ value: '', label: 'Any suite' }, ...(suiteOptions(detail.data?.suites))]} value={filter.suiteId} onChange={(e) => setFilter({ ...filter, suiteId: e.target.value })} />
             <Field label="Module" placeholder="Any module" value={filter.module} onChange={(e) => setFilter({ ...filter, module: e.target.value })} />
             <div className="flex flex-wrap gap-3 sm:col-span-2">{['P0', 'P1', 'P2', 'P3'].map((p) => <Check key={p} on={filter.priorities.includes(p)} onChange={() => setFilter({ ...filter, priorities: toggle(filter.priorities, p) })}>{p}</Check>)}</div>
             <div className="flex flex-wrap gap-3 sm:col-span-2">{TYPES.map((t) => <Check key={t} on={filter.types.includes(t)} onChange={() => setFilter({ ...filter, types: toggle(filter.types, t) })}>{label(t)}</Check>)}</div>
@@ -156,7 +144,7 @@ function NewRun({ base, releases, preset, onReleases, onClose, onDone }) {
 }
 
 function Releases({ base, state, readOnly, onClose }) {
-  const { owner } = useApp();
+  const { owner, project } = useApp();
   const { toast, confirm } = useUi();
   const act = async (path, options, message) => {
     try { await api(`${base}/releases${path}`, options); await state.reload(); toast(message); return true; } catch (err) { toast(err.message, 'error'); return false; }
@@ -167,7 +155,7 @@ function Releases({ base, state, readOnly, onClose }) {
       <div className="space-y-4 text-sm">
         <Async state={state} isEmpty={(d) => !d.length} empty="No releases yet. A release groups the test runs of one version.">{(list) => (
           <ul className="space-y-2">{list.map((r) => (
-            <li key={r.id} className="tile flex flex-wrap items-center gap-2"><b className="mr-auto">{r.name}</b>
+            <li key={r.id} className="tile flex flex-wrap items-center gap-2"><b className="mr-auto"><Link className="link" to={`/releases/${project.key}/${r.id}`}>{r.name}</Link></b>
               <span className="text-2">{r._count.runs} run{r._count.runs === 1 ? '' : 's'}{r.targetDate && ` · planned for ${day(r.targetDate)}`}</span>
               {readOnly ? <Badge value={r.status} /> : <select className="input !w-auto" aria-label={`Status of release ${r.name}`} value={r.status} onChange={(e) => act(`/${r.id}`, { method: 'PATCH', body: { status: e.target.value } }, 'Release saved')}>{RELEASE_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select>}
               {owner && !readOnly && <button className="btn-danger btn-sm" onClick={async () => (await confirm(`Delete release ${r.name}? Its test runs are kept.`, 'Delete')) && act(`/${r.id}`, { method: 'DELETE' }, 'Release deleted')}>Delete</button>}
@@ -232,7 +220,7 @@ function RunPage({ code }) {
           <Link className="link text-sm" to="/test-runs">← All test runs</Link>
           <div className="flex flex-wrap items-start gap-2">
             <div className="mr-auto min-w-0"><h1 className="page-title break-words">{run.name}</h1>
-              <p className="flex flex-wrap items-center gap-2 text-sm text-2"><Badge value={run.state} />{[run.code, run.release && `release ${run.release.name}`, run.build && `build ${run.build}`, run.environment, `started by ${run.createdBy.name} on ${day(run.createdAt)}`].filter(Boolean).join(' · ')}</p></div>
+              <p className="flex flex-wrap items-center gap-2 text-sm text-2"><Badge value={run.state} />{run.release && <Link className="link" to={`/releases/${project.key}/${run.release.id}`}>Release {run.release.name}</Link>}{[run.code, run.build && `build ${run.build}`, run.environment, `started by ${run.createdBy.name} on ${day(run.createdAt)}`].filter(Boolean).join(' · ')}</p></div>
             {open && run.counts.NOT_RUN > 0 && <button className="btn-primary" onClick={start}>{run.counts.NOT_RUN === run.items.length ? 'Start testing' : 'Continue testing'}</button>}
             <button className="btn" onClick={() => setComparing(true)}>Compare</button>
             {!readOnly && (run.state === 'OPEN' ? <button className="btn" onClick={close}>Close run</button> : <button className="btn" onClick={() => act('', { method: 'PATCH', body: { state: 'OPEN' } }, `${run.code} reopened`)}>Reopen run</button>)}

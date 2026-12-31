@@ -21,7 +21,7 @@ test('a new test case is created in the project chosen in the form, and stays ou
   await page.getByRole('button', { name: 'New test case' }).click();
   await page.getByRole('combobox', { name: 'Project', exact: true }).selectOption({ label: `${key} — Scope ${stamp}` });
   await page.getByLabel('Title').fill(`Scoped case ${stamp}`);
-  await page.getByLabel('Expected result').fill('Works');
+  await page.locator('[name=expectedResult]').fill('Works');
   await page.getByRole('button', { name: 'Save test case' }).click();
   await expect(page.getByText(`Test case ${key}-TC-001 saved in ${key}`)).toBeVisible();
 

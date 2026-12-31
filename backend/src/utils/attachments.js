@@ -6,7 +6,7 @@ import { HttpError } from './http.js';
 export const MAX_BYTES = 5 * 1024 * 1024;
 export const MAX_FILES = 10;
 export const rawFile = express.raw({ type: () => true, limit: MAX_BYTES });
-export const fileSelect = { id: true, fileName: true, mimeType: true, size: true, createdAt: true };
+export const fileSelect = { id: true, fileName: true, mimeType: true, size: true, createdAt: true, uploadedBy: { select: { name: true } } };
 
 /** Checks an uploaded file by its real content, not its name. `existing` is how many files the item already has. */
 export function readFile(req, existing, what) {

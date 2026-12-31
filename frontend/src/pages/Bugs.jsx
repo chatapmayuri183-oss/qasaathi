@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../App.jsx';
-import { Download, FileText, Paperclip, Trash2 } from 'lucide-react';
+import Attachments, { ACCEPT } from '../components/Attachments.jsx';
+import BugTimeline from '../components/BugTimeline.jsx';
+import { BulkBar, BulkSelect, pickAll, pickOne } from '../components/BulkBar.jsx';
+import CopyLink from '../components/CopyLink.jsx';
 import { api, label, upload } from '../lib/api.js';
 import { useFilters } from '../lib/filters.js';
 import { Async, Badge, Field, FilterBar, Modal, Pager, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
@@ -19,7 +22,8 @@ const reasonText = (v) => (v === 'FIXED' ? 'Fixed' : REASONS.find((r) => r.value
 export default function Bugs() {
   const { project, readOnly } = useApp();
   const { code: open } = useParams(); // /bugs/SHOP-BUG-001 opens that bug
-  const { toast } = useUi();
+  const { toast, confirm } = useUi();
+  const [picked, setPicked] = useState([]);
   const location = useLocation();
   const navigate = useNavigate();
   const base = `/projects/${project.id}`;
@@ -30,6 +34,14 @@ export default function Bugs() {
   const setOpen = (code) => navigate({ pathname: `/bugs${code ? `/${code}` : ''}`, search: window.location.search });
   const members = [{ value: '', label: 'Unassigned' }, ...(detail.data?.members.map((m) => ({ value: m.id, label: m.name })) || [])];
   const closeCreate = () => { setCreating(null); navigate('.', { replace: true, state: null }); };
+
+  const bulk = async (body, what) => {
+    try {
+      const { changed, skipped } = await api(`${base}/bugs/bulk`, { method: 'POST', body: { ids: picked, ...body } });
+      toast(`${changed} bug${changed === 1 ? '' : 's'} ${what}${skipped ? `. ${skipped} could not make this move from the status they have now` : ''}`, changed ? 'success' : 'error');
+      setPicked([]); list.reload();
+    } catch (err) { toast(err.message, 'error'); }
+  };
 
   const create = async (e) => {
     const form = new FormData(e.currentTarget);
@@ -66,11 +78,19 @@ export default function Bugs() {
       <label className="flex w-fit items-center gap-2 text-sm"><input type="checkbox" checked={!!query.archived} onChange={(e) => set({ archived: e.target.checked ? '1' : '' })} />Show archived bugs</label>
       <Async state={list} isEmpty={(d) => !d.total} empty={query.archived ? 'Nothing is archived.' : 'No bugs match.'}>{(d) => (
         <>
+          {!readOnly && !query.archived && <BulkBar count={picked.length} onClear={() => setPicked([])}>
+            <BulkSelect label="Assign to…" options={[{ value: 'none', label: 'Nobody' }, ...members.slice(1)]} onChoose={(v) => bulk({ assigneeId: v === 'none' ? null : v }, 'assigned')} />
+            <BulkSelect label="Move to…" options={STATUSES.slice(1).map((s) => ({ value: s, label: label(s) }))} onChoose={(status) => bulk({ status }, `moved to ${label(status)}`)} />
+            <BulkSelect label="Severity…" options={SEVERITIES.map((s) => ({ value: s, label: label(s) }))} onChoose={(severity) => bulk({ severity }, 'changed')} />
+            <BulkSelect label="Priority…" options={PRIORITIES} onChoose={(priority) => bulk({ priority }, 'changed')} />
+            <button className="btn btn-sm" onClick={async () => (await confirm(`Archive ${picked.length} bugs? You can restore them at any time.`, 'Archive')) && bulk({ archive: true }, 'archived')}>Archive</button>
+          </BulkBar>}
           <div className="card overflow-x-auto !p-0">
             <table className="stack w-full">
-              <thead><tr>{['ID', 'Title', 'Severity', 'Priority', 'Status', 'Assignee'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+              <thead><tr>{!readOnly && !query.archived && <th className="th w-8"><input type="checkbox" aria-label="Select all on this page" checked={d.items.every((b) => picked.includes(b.id))} onChange={() => setPicked(pickAll(picked, d.items.map((b) => b.id)))} /></th>}{['ID', 'Title', 'Severity', 'Priority', 'Status', 'Assignee'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>{d.items.map((b) => (
                 <tr key={b.id}>
+                  {!readOnly && !query.archived && <td className="td"><input type="checkbox" aria-label={`Select ${b.code}`} checked={picked.includes(b.id)} onChange={() => setPicked(pickOne(picked, b.id))} /></td>}
                   <td className="td whitespace-nowrap font-mono text-xs">{b.code}</td>
                   <td className="td main"><button className="text-left link" onClick={() => setOpen(b.code)}>{b.title}</button></td>
                   <td className="td"><Badge value={b.severity} /></td><td className="td"><Badge value={b.priority} /></td>
@@ -88,7 +108,7 @@ export default function Bugs() {
           <form onSubmit={create} className="grid gap-3 sm:grid-cols-2">
             <BugFields bug={{ environment: project.environment, ...creating }} members={members} />
             <label className="text-sm sm:col-span-2"><span className="mb-1 block font-medium">Attachments (screenshots, logs, PDF · up to 5 MB each)</span>
-              <input type="file" name="files" multiple accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,.txt,.log,.csv,.json,.md,.har,.xml" className="text-sm" /></label>
+              <input type="file" name="files" multiple accept={ACCEPT} className="text-sm" /></label>
             <div className="text-right sm:col-span-2"><button className="btn-primary">Submit bug</button></div>
           </form>
         </Modal>
@@ -134,10 +154,6 @@ function BugDetail({ path, members, readOnly, onClose }) {
     try { await api(url, options); await state.reload(); toast(message); return true; }
     catch (err) { toast(err.message, 'error'); return false; }
   };
-  const comment = async (e) => {
-    const body = formData(e); const form = e.currentTarget;
-    if (await act(`${path}/comments`, { method: 'POST', body }, 'Comment added')) form.reset();
-  };
   const remove = async (b) => {
     const forGood = !!b.archivedAt;
     if (!(await confirm(forGood ? `Delete ${b.code} with its comments and files for good? This cannot be undone.` : `Archive ${b.code}? It leaves the list and can be restored at any time.`, forGood ? 'Delete for good' : 'Archive'))) return;
@@ -162,7 +178,7 @@ function BugDetail({ path, members, readOnly, onClose }) {
     <Modal title="Bug details" onClose={onClose}>
       <Async state={state}>{(b) => (
         <div className="space-y-3 text-sm">
-          <p className="font-semibold">{b.code} — {b.title}</p>
+          <div className="flex flex-wrap items-center gap-2"><p className="mr-auto font-semibold">{b.code} — {b.title}</p><CopyLink path={`/bugs/${b.code}`} /></div>
           {b.archivedAt && <p className="callout">This bug is archived.</p>}
           <div className="flex flex-wrap items-center gap-2"><Badge value={b.status} /><Badge value={b.severity} /><Badge value={b.priority} />
             {b.resolution && <span>{reasonText(b.resolution)}{b.duplicateOf && <>: <Link className="link" to={`/bugs/${b.duplicateOf.code}`}>{b.duplicateOf.code}</Link> {b.duplicateOf.title}</>}</span>}</div>
@@ -183,12 +199,9 @@ function BugDetail({ path, members, readOnly, onClose }) {
             </div>
             {mode === 'close' && <CloseWithReason bug={b} onCancel={() => setMode(null)} onSave={(body) => patch(body, `${b.code} closed`)} />}
           </>}
-          <Attachments path={path} bug={b} readOnly={readOnly} onChange={state.reload} />
-          <h3 className="font-semibold">Comments</h3>
-          {b.comments.length === 0 && <p className="text-2">No comments yet.</p>}
-          {b.comments.map((c) => <p key={c.id}><b>{c.author.name}:</b> {c.body}</p>)}
+          <Attachments path={path} files={b.attachments} readOnly={readOnly} onChange={state.reload} />
+          <BugTimeline path={path} bug={b} members={members.filter((m) => m.value).map((m) => ({ id: m.value, name: m.label }))} readOnly={readOnly} onChange={state.reload} />
           {!readOnly && <>
-            <form onSubmit={comment} className="flex gap-2"><input className="input" name="body" aria-label="Comment" placeholder="Add a comment *" required /><button className="btn">Comment</button></form>
             <div className="flex flex-wrap gap-2">
               {b.archivedAt ? <>
                 <button className="btn" onClick={() => act(`${path}/restore`, { method: 'POST' }, `${b.code} restored`)}>Restore</button>
@@ -202,58 +215,5 @@ function BugDetail({ path, members, readOnly, onClose }) {
         </div>
       )}</Async>
     </Modal>
-  );
-}
-
-const fmtSize = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
-
-function Attachments({ path, bug, readOnly, onChange }) {
-  const { toast, confirm } = useUi();
-  const [busy, setBusy] = useState(false);
-  const send = async (files) => {
-    if (!files.length) return;
-    setBusy(true);
-    let done = 0;
-    for (const file of files) {
-      try { await upload(`${path}/attachments`, file, file.name === 'image.png' ? `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png` : file.name); done += 1; }
-      catch (err) { toast(err.message, 'error'); }
-    }
-    setBusy(false);
-    if (done) { toast(`${done} file${done > 1 ? 's' : ''} attached`); onChange(); }
-  };
-  const remove = async (a) => {
-    if (!(await confirm(`Delete ${a.fileName}?`))) return;
-    try { await api(`${path}/attachments/${a.id}`, { method: 'DELETE' }); onChange(); } catch (err) { toast(err.message, 'error'); }
-  };
-  return (
-    <div className="space-y-2" onPaste={readOnly ? undefined : (e) => { const files = [...e.clipboardData.files]; if (files.length) { e.preventDefault(); send(files); } }}>
-      <h3 className="font-semibold">Attachments ({bug.attachments.length})</h3>
-      {bug.attachments.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="attachments">
-          {bug.attachments.map((a) => (
-            <figure key={a.id} className="tile text-xs">
-              {a.mimeType.startsWith('image/')
-                ? <a href={`/api${path}/attachments/${a.id}`} target="_blank" rel="noreferrer"><img src={`/api${path}/attachments/${a.id}`} alt={a.fileName} className="h-24 w-full rounded object-cover" /></a>
-                : <div className="flex h-24 items-center justify-center rounded-lg surface-2 text-brand"><FileText size={32} /></div>}
-              <figcaption className="mt-1 truncate" title={a.fileName}>{a.fileName}</figcaption>
-              <p className="text-2">{fmtSize(a.size)} · {a.uploadedBy.name}</p>
-              <div className="mt-1 flex gap-1">
-                <a className="btn btn-sm !px-2" href={`/api${path}/attachments/${a.id}?download=1`} download={a.fileName} aria-label={`Download ${a.fileName}`}><Download size={12} /></a>
-                {!readOnly && <button className="btn-danger btn-sm !px-2" onClick={() => remove(a)} aria-label={`Delete ${a.fileName}`}><Trash2 size={12} /></button>}
-              </div>
-            </figure>
-          ))}
-        </div>
-      )}
-      {!readOnly && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-2">
-          <label className="btn cursor-pointer"><Paperclip size={14} />{busy ? 'Uploading…' : 'Attach files'}
-            <input type="file" multiple className="sr-only" disabled={busy} aria-label="Attach files"
-              accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,.txt,.log,.csv,.json,.md,.har,.xml"
-              onChange={(e) => { send([...e.target.files]); e.target.value = ''; }} /></label>
-          <span>or click here and press Ctrl+V to paste a screenshot · PNG, JPEG, GIF, WebP, PDF, text · 5 MB each, 10 per bug</span>
-        </div>
-      )}
-    </div>
   );
 }

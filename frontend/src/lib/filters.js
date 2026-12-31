@@ -25,4 +25,5 @@ export function useFilters(defaults) {
 }
 
 // Codes such as SHOP-BUG-001 start with the project key, so a link says which project it belongs to.
-export const projectKeyOf = (pathname) => /^\/(?:bugs|test-cases|test-runs|requirements)\/([A-Za-z0-9_]+)-(?:BUG|TC|RUN|REQ)-\d+$/.exec(pathname)?.[1].toUpperCase() || null;
+// A release page has the key in its address: /releases/SHOP/<id>.
+export const projectKeyOf = (pathname) => (/^\/releases\/([A-Za-z0-9]+)\//.exec(pathname) || /^\/(?:bugs|test-cases|test-runs|requirements)\/([A-Za-z0-9_]+)-(?:BUG|TC|RUN|REQ)-\d+$/.exec(pathname))?.[1].toUpperCase() || null;

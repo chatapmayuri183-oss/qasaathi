@@ -24,8 +24,10 @@ test('create a test case, fail it, and report a bug from the failure', async ({ 
   await page.getByRole('navigation').getByRole('link', { name: 'Test Cases', exact: true }).click();
   await page.getByRole('button', { name: 'New test case' }).click();
   await page.getByLabel('Title').fill(title);
-  await page.getByLabel('Test steps (one per line)').fill('Add an item\nOpen the cart');
-  await page.getByLabel('Expected result').fill('Total is correct');
+  await page.getByLabel('Step 1', { exact: true }).fill('Add an item');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Open the cart');
+  await page.locator('[name=expectedResult]').fill('Total is correct');
   await page.getByRole('button', { name: 'Save test case' }).click();
 
   await page.getByRole('row', { name: title }).getByRole('button', { name: 'Run' }).click();

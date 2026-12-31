@@ -1,5 +1,4 @@
 import express, { Router } from 'express';
-import { z } from 'zod';
 import { prisma } from '../db.js';
 import { logActivity } from '../middleware/auth.js';
 import { complete } from '../ai/providers.js';
@@ -8,7 +7,7 @@ import { chunkPages } from '../rag/chunk.js';
 import { embed, embeddingStatus } from '../rag/embeddings.js';
 import { retrieve } from '../rag/retrieve.js';
 import { safeFileName } from '../utils/files.js';
-import { HttpError, ok, parse } from '../utils/http.js';
+import { HttpError, ok } from '../utils/http.js';
 
 const router = Router({ mergeParams: true });
 const MAX_BYTES = 10 * 1024 * 1024;

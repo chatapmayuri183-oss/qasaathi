@@ -60,7 +60,7 @@ export function Modal({ title, children, onClose, draft, dirty = false, wide = f
     const form = draft && ref.current.querySelector('form');
     if (!form) return undefined;
     if (round === 0 && restoreDraft(draft, form)) setRestored(true);
-    const onInput = () => { saving.current = false; saveDraft(draft, form); };
+    const onInput = () => { saving.current = false; setTimeout(() => !saving.current && saveDraft(draft, form)); }; // after React updated the fields
     const onSubmit = () => { saving.current = true; };
     form.addEventListener('input', onInput);
     form.addEventListener('submit', onSubmit);

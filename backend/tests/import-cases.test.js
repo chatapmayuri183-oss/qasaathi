@@ -16,7 +16,8 @@ test('a test case written over several rows becomes one test case', () => {
   const t = splitHeader([['Title', 'Step', 'Expected'], ['Pay', 'Add an item', 'It is in the cart'], [null, 'Pay by card', 'Receipt shown'], ['Refund', 'Ask for a refund', 'Money returned']]);
   const { cases } = buildCases(t, guessColumns(t.headers));
   assert.equal(cases.length, 2);
-  assert.deepEqual([cases[0].steps, cases[0].expectedResult], [['Add an item', 'Pay by card'], 'It is in the cart\nReceipt shown']);
+  assert.deepEqual([cases[0].steps, cases[0].stepExpected, cases[0].expectedResult], [['Add an item', 'Pay by card'], ['It is in the cart', 'Receipt shown'], 'Receipt shown']);
+  assert.deepEqual([cases[1].stepExpected, cases[1].expectedResult], [undefined, 'Money returned']);
 });
 
 test('two test cases with the same title but different IDs stay separate', () => {

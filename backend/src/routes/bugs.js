@@ -82,7 +82,7 @@ const find = async (req) => {
       ...include,
       comments: { orderBy: { createdAt: 'asc' }, include: { author: { select: { id: true, name: true } } } },
       events: { orderBy: { createdAt: 'asc' }, take: 300, include: { user: { select: { name: true } } } },
-      attachments: { orderBy: { createdAt: 'asc' }, select: { id: true, fileName: true, mimeType: true, size: true, createdAt: true, uploadedBy: { select: { name: true } } } },
+      attachments: { orderBy: { createdAt: 'asc' }, select: fileSelect },
     },
   });
   if (!bug) throw new HttpError(404, 'Bug not found');

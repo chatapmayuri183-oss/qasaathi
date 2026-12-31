@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Archive, Copy, Pencil } from 'lucide-react';
 import { useApp } from '../App.jsx';
+import { BulkBar, BulkSelect, pickAll, pickOne } from '../components/BulkBar.jsx';
+import StepsEditor, { readSteps } from '../components/StepsEditor.jsx';
+import Suites, { suiteOptions } from '../components/Suites.jsx';
 import ExecuteCase from '../components/ExecuteCase.jsx';
 import ImportCases from '../components/ImportCases.jsx';
 import { useOpenOnArrival } from '../lib/arrival.js';
@@ -30,8 +33,11 @@ export default function TestCases() {
   const [importing, setImporting] = useState(false);
   const openCase = (code) => navigate({ pathname: `/test-cases${code ? `/${code}` : ''}`, search: window.location.search });
   useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "Add test case" on the dashboard
-  const suites = detail.data?.suites.map((s) => ({ value: s.id, label: s.name })) || [];
-  const targetSuites = (editing?.id ? detail : targetDetail).data?.suites.map((s) => ({ value: s.id, label: s.name })) || [];
+  const suites = suiteOptions(detail.data?.suites);
+  const targetSuites = suiteOptions((editing?.id ? detail : targetDetail).data?.suites);
+  const [picked, setPicked] = useState([]);
+  const runs = useLoad(`${base}/runs?state=OPEN`);
+  const canPick = !readOnly && !query.archived;
 
   const act = async (fn, message) => {
     try { await fn(); await list.reload(); if (message) toast(message); return true; }
@@ -42,7 +48,7 @@ export default function TestCases() {
 
   const save = async (e) => {
     const body = formData(e);
-    body.steps = body.steps.split('\n').map((s) => s.trim()).filter(Boolean);
+    Object.assign(body, readSteps(body.steps));
     if (editing.id) {
       let changed;
       if (await act(async () => { changed = await api(`${base}/testcases/${editing.id}`, { method: 'PATCH', body }); }, 'Test case saved')) { warn(changed); setEditing(null); }
@@ -57,6 +63,16 @@ export default function TestCases() {
     }
   };
 
+  const bulk = async (body, message) => { if (await act(() => api(`${base}/testcases/bulk`, { method: 'POST', body: { ids: picked, ...body } }), message)) { setPicked([]); detail.reload(); } };
+  const addToRun = async (id) => {
+    if (id === 'new') return navigate('/test-runs', { state: { create: { ids: picked } } });
+    let added;
+    if (await act(async () => { ({ added } = await api(`${base}/runs/${id}/items`, { method: 'POST', body: { ids: picked } })); })) {
+      toast(added === picked.length ? `${added} test cases added to the run` : `${added} added. ${picked.length - added} were already in the run.`);
+      setPicked([]);
+    }
+    return undefined;
+  };
   const archive = async (tc) => (await confirm(`Archive ${tc.code}? It leaves the list, and its results and links are kept. You can restore it at any time.`, 'Archive'))
     && act(() => api(`${base}/testcases/${tc.id}`, { method: 'DELETE' }), `${tc.code} archived`);
   const restore = (tc) => act(() => api(`${base}/testcases/${tc.id}/restore`, { method: 'POST' }), `${tc.code} restored`);
@@ -74,7 +90,7 @@ export default function TestCases() {
       <FilterBar columns="sm:grid-cols-3 lg:grid-cols-6" active={['status', 'priority', 'type', 'suiteId'].filter((k) => query[k]).length}
         search={<input className="input" placeholder="Search title, ID, module" aria-label="Search" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
         {[['status', 'status', all('All statuses', STATUSES)], ['priority', 'priority', all('All priorities', PRIORITIES.map((p) => ({ value: p, label: p })))],
-          ['type', 'type', all('All types', TYPES)], ['suiteId', 'suite', all('All suites', suites)]].map(([name, text, options]) => (
+          ['type', 'type', all('All types', TYPES)], ['suiteId', 'suite', all('All suites', [...suites, { value: 'none', label: 'Not in a suite' }])]].map(([name, text, options]) => (
           <select key={name} className="input" aria-label={`Filter by ${text}`} value={query[name]} onChange={(e) => set({ [name]: e.target.value })}>
             {options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? label(o)}</option>)}
           </select>
@@ -85,13 +101,24 @@ export default function TestCases() {
         </select>
       </FilterBar>
       <label className="flex w-fit items-center gap-2 text-sm"><input type="checkbox" checked={!!query.archived} onChange={(e) => set({ archived: e.target.checked ? '1' : '' })} />Show archived test cases</label>
+      <div className="grid items-start gap-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <Suites base={base} projectId={project.id} suites={detail.data?.suites} total={project._count?.testCases ?? 0} value={query.suiteId} readOnly={readOnly} onChange={(suiteId) => set({ suiteId })} onSaved={() => { detail.reload(); targetDetail.reload(); list.reload(); }} />
+      <div className="min-w-0 space-y-4">
+      {canPick && <BulkBar count={picked.length} onClear={() => setPicked([])}>
+        <BulkSelect label="Run…" options={[{ value: 'new', label: 'In a new test run' }, ...(runs.data?.map((r) => ({ value: r.id, label: `Add to ${r.code} ${r.name}` })) || [])]} onChoose={addToRun} />
+        <BulkSelect label="Move to suite…" options={[{ value: 'none', label: 'No suite' }, ...suites]} onChoose={(v) => bulk({ suiteId: v === 'none' ? null : v }, 'Moved')} />
+        <BulkSelect label="Priority…" options={PRIORITIES.map((p) => ({ value: p, label: p }))} onChoose={(priority) => bulk({ priority }, 'Priority changed')} />
+        <BulkSelect label="Type…" options={TYPES.map((t) => ({ value: t, label: label(t) }))} onChoose={(type) => bulk({ type }, 'Type changed')} />
+        <button className="btn btn-sm" onClick={async () => (await confirm(`Archive ${picked.length} test cases? Their results are kept and you can restore them.`, 'Archive')) && bulk({ archive: true }, 'Archived')}>Archive</button>
+      </BulkBar>}
       <Async state={list} isEmpty={(d) => !d.total} empty={query.archived ? 'Nothing is archived.' : 'No test cases match.'}>{(d) => (
         <>
           <div className="card overflow-x-auto !p-0">
             <table className="stack w-full">
-              <thead><tr>{['ID', 'Title', 'Type', 'Priority', 'Status', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+              <thead><tr>{canPick && <th className="th w-8"><input type="checkbox" aria-label="Select all on this page" checked={d.items.every((t) => picked.includes(t.id))} onChange={() => setPicked(pickAll(picked, d.items.map((t) => t.id)))} /></th>}{['ID', 'Title', 'Type', 'Priority', 'Status', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>{d.items.map((tc) => (
                 <tr key={tc.id}>
+                  {canPick && <td className="td"><input type="checkbox" aria-label={`Select ${tc.code}`} checked={picked.includes(tc.id)} onChange={() => setPicked(pickOne(picked, tc.id))} /></td>}
                   <td className="td whitespace-nowrap font-mono text-xs">{tc.code}</td>
                   <td className="td main"><button className="link text-left" onClick={() => openCase(tc.code)}>{tc.title}</button><span className="block text-xs text-2">{tc.module}</span></td>
                   <td className="td" data-label="Type">{label(tc.type)}</td>
@@ -121,6 +148,8 @@ export default function TestCases() {
           <Pager data={d} onPage={(page) => set({ page })} />
         </>
       )}</Async>
+      </div>
+      </div>
 
       {editing && (
         <Modal title={editing.id ? `Edit ${editing.code}` : 'New test case'} draft={`test-case-${editing.id || `new-${project.id}`}`} onClose={() => setEditing(null)}>
@@ -139,12 +168,12 @@ export default function TestCases() {
             <Field name="requirementRef" label="Requirement ID" defaultValue={editing.requirementRef} />
             <Field name="type" label="Test type" options={TYPES} defaultValue={editing.type || 'FUNCTIONAL'} />
             <Field name="priority" label="Priority" options={PRIORITIES.map((p) => ({ value: p, label: p }))} defaultValue={editing.priority || 'P2'} />
-            <Field key={target.id} name="suiteId" label="Suite" options={all('No suite', targetSuites)} defaultValue={editing.suiteId || ''} />
+            <Field key={target.id} name="suiteId" label="Suite" options={all('No suite', targetSuites)} defaultValue={editing.suiteId || (!editing.id && target.id === project.id && query.suiteId !== 'none' && query.suiteId) || ''} />
             <Field name="testData" label="Test data" defaultValue={editing.testData} />
             <Field name="description" label="Description" as="textarea" defaultValue={editing.description} />
             <Field name="preconditions" label="Preconditions" as="textarea" defaultValue={editing.preconditions} />
-            <Field name="steps" label="Test steps (one per line)" as="textarea" defaultValue={editing.steps?.join('\n')} />
-            <Field name="expectedResult" label="Expected result" as="textarea" required defaultValue={editing.expectedResult} />
+            <StepsEditor steps={editing.steps} expected={editing.stepExpected} />
+            <div className="sm:col-span-2"><Field name="expectedResult" label="Expected result" as="textarea" required defaultValue={editing.expectedResult} /></div>
             <div className="text-right sm:col-span-2"><button className="btn-primary">Save test case</button></div>
           </form>
         </Modal>

@@ -24,6 +24,8 @@ const ApiDocs = lazy(() => import('./pages/ApiDocs.jsx'));
 const Docs = lazy(() => import('./pages/Docs.jsx'));
 const TestCases = lazy(() => import('./pages/TestCases.jsx'));
 const TestRuns = lazy(() => import('./pages/TestRuns.jsx'));
+const ReleasePage = lazy(() => import('./pages/ReleasePage.jsx'));
+const SharedRelease = lazy(() => import('./pages/SharedRelease.jsx'));
 const Bugs = lazy(() => import('./pages/Bugs.jsx'));
 const ApiTester = lazy(() => import('./pages/ApiTester.jsx'));
 const Users = lazy(() => import('./pages/Users.jsx'));
@@ -35,6 +37,14 @@ const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
 
 export default function App() {
+  // A shared release page opens for anyone who has the link, logged in or not.
+  if (useLocation().pathname.startsWith('/share/')) {
+    return <Suspense fallback={<Splash />}><Routes><Route path="/share/releases/:token" element={<SharedRelease />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes></Suspense>;
+  }
+  return <Site />;
+}
+
+function Site() {
   const [user, setUser] = useState(undefined);
   const [slow, setSlow] = useState(false); // the server is still starting
   const session = useRef(null);
@@ -108,7 +118,7 @@ function Shell({ user, setUser }) {
   const project = linked || projects.data?.find((p) => p.id === selected) || projects.data?.[0] || null;
   const selectProject = (id) => { setSelected(id); store.set('project', id); };
   // Filters and open items belong to one project, so changing it on a page starts from the plain list.
-  const changeProject = (id) => { selectProject(id); navigate(`/${location.pathname.split('/')[1]}`, { replace: true }); };
+  const changeProject = (id) => { selectProject(id); navigate(`/${location.pathname.split('/')[1]}`.replace('/releases', '/test-runs'), { replace: true }); };
   const logout = async () => { await api('/auth/logout', { method: 'POST' }); clearAllDrafts(); setUser(null); navigate('/login'); };
   const toggleCollapsed = () => setCollapsed((c) => { store.set('sidebar', c ? 'open' : 'collapsed'); return !c; });
 
@@ -163,7 +173,7 @@ function Shell({ user, setUser }) {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/projects" element={<Projects />} />
-              <Route path="/requirements" element={needsProject(<Requirements />)} />
+              <Route path="/requirements/:code?" element={needsProject(<Requirements />)} />
               <Route path="/reports" element={needsProject(<Reports />)} />
               <Route path="/test-data" element={needsProject(<TestData />)} />
               <Route path="/documents" element={needsProject(<Documents />)} />
@@ -172,6 +182,7 @@ function Shell({ user, setUser }) {
               <Route path="/performance" element={needsProject(<Performance />)} />
               <Route path="/test-cases/:code?" element={needsProject(<TestCases />)} />
               <Route path="/test-runs/:code?" element={needsProject(<TestRuns />)} />
+              <Route path="/releases/:key/:id" element={needsProject(<ReleasePage />)} />
               <Route path="/bugs/:code?" element={needsProject(<Bugs />)} />
               <Route path="/api-testing" element={needsProject(<ApiTester />)} />
               <Route path="/ai-assistant" element={needsProject(<AiAssistant />)} />
@@ -346,11 +357,12 @@ function NotificationBell() {
   );
 }
 
-/** Ctrl+K / ⌘K: jump to any page by typing part of its name. */
+/** Ctrl+K / ⌘K: finds test cases, bugs, requirements and runs by ID or words, and jumps to any page. */
 function PageSearch({ role }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
+  const [found, setFound] = useState({ q: '', items: [] });
   const navigate = useNavigate();
   const ref = useDismiss(open, () => setOpen(false));
   const inputRef = useRef(null);
@@ -359,36 +371,46 @@ function PageSearch({ role }) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
-  const term = q.trim().toLowerCase();
-  const items = NAV_ITEMS.filter((i) => (!i.admin || role === 'ADMIN') && (!term || i.label.toLowerCase().includes(term)));
+  const term = q.trim();
+  useEffect(() => {
+    if (term.length < 2) { setFound({ q: term, items: [] }); return undefined; }
+    let live = true;
+    const timer = setTimeout(() => api(`/search?q=${encodeURIComponent(term)}`).then((items) => live && setFound({ q: term, items })).catch(() => live && setFound({ q: term, items: [] })), 200);
+    return () => { live = false; clearTimeout(timer); };
+  }, [term]);
+  const pages = NAV_ITEMS.filter((i) => (!i.admin || role === 'ADMIN') && (!term || i.label.toLowerCase().includes(term.toLowerCase()))).map((p) => ({ ...p, page: true }));
+  const items = [...pages, ...found.items.map((r) => ({ ...r, to: r.link, label: r.title, icon: navItem(r.link)?.icon, color: navItem(r.link)?.color }))];
+  const waiting = term.length > 1 && found.q !== term;
   const go = (to) => { setOpen(false); setQ(''); navigate(to); };
+  const typed = (e) => { setQ(e.target.value); setActive(0); setOpen(true); };
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, items.length - 1)); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+    if (e.key === 'Enter' && items[active]) go(items[active].to);
+    if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur(); }
+  };
+  const NAME = 'Find anything or jump to page';
   return (
     <div className="ml-auto md:relative md:ml-0" ref={ref}>
-      <button className="btn-ghost md:hidden" onClick={() => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 0); }} aria-label="Jump to page"><Search size={18} /></button>
+      <button className="btn-ghost md:hidden" onClick={() => setOpen(true)} aria-label={NAME}><Search size={18} /></button>
       <label className="relative hidden md:block">
-        <span className="sr-only">Jump to page</span>
+        <span className="sr-only">{NAME}</span>
         <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-2" />
-        <input ref={inputRef} className="input !w-52 !py-1.5 !pl-9 !pr-14 lg:!w-64" placeholder="Jump to a page…" value={q}
-          onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setActive(0); setOpen(true); }}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, items.length - 1)); }
-            if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-            if (e.key === 'Enter' && items[active]) go(items[active].to);
-            if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur(); }
-          }} aria-expanded={open} aria-controls="page-search-list" role="combobox" />
+        <input ref={inputRef} className="input !w-52 !py-1.5 !pl-9 !pr-14 lg:!w-80" placeholder="Find a test, bug or page…" value={q}
+          onFocus={() => setOpen(true)} onChange={typed} onKeyDown={onKeyDown} aria-expanded={open} aria-controls="page-search-list" role="combobox" />
         <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-theme px-1.5 text-xs text-2">Ctrl K</kbd>
       </label>
       {open && (
-        <div className="pop absolute inset-x-3 top-full z-40 mt-2 popover md:left-0 md:right-auto md:w-80">
-          <input className="input mb-1.5 md:hidden" placeholder="Jump to a page…" value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && items[active]) go(items[active].to); }} aria-label="Jump to page" autoFocus />
-          <ul id="page-search-list" role="listbox" className="max-h-80 overflow-y-auto">
-            {items.length === 0 && <li className="px-3 py-4 text-center text-sm text-2">No page matches “{q}”.</li>}
-            {items.map(({ to, label: text, icon: Icon, color }, i) => (
+        <div className="pop absolute inset-x-3 top-full z-40 mt-2 popover md:left-0 md:right-auto md:w-[28rem]">
+          <input className="input mb-1.5 md:hidden" placeholder="Find a test, bug or page…" value={q} onChange={typed} onKeyDown={onKeyDown} aria-label={NAME} autoFocus />
+          <ul id="page-search-list" role="listbox" className="max-h-96 overflow-y-auto">
+            {items.length === 0 && <li className="px-3 py-4 text-center text-sm text-2">{waiting ? 'Searching…' : `Nothing matches “${q}”.`}</li>}
+            {items.map(({ to, label: text, icon: Icon, color, page, code, type, project, status }, i) => (
               <li key={to} role="option" aria-selected={i === active}>
-                <button onMouseEnter={() => setActive(i)} onClick={() => go(to)} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm"
+                <button onMouseEnter={() => setActive(i)} onClick={() => go(to)} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm"
                   style={i === active ? { background: 'var(--nav-hover)' } : undefined}>
-                  <span className="chip size-7 !rounded-md" style={{ '--chip': color }}><Icon size={15} /></span>{text}
+                  <span className="chip size-7 !rounded-md" style={{ '--chip': color }}><Icon size={15} /></span>
+                  {page ? text : <span className="min-w-0"><span className="block truncate">{text}</span><span className="block text-xs text-2">{type} · {code}{status && ` · ${label(status)}`} · project {project}</span></span>}
                 </button>
               </li>
             ))}

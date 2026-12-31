@@ -213,7 +213,7 @@ router.get('/:id', async (req, res) => {
   const [executions, bugs] = await Promise.all([
     prisma.testExecution.findMany({
       where: { testCaseId: tc.id }, orderBy: { executedAt: 'desc' }, take: 100,
-      include: { executedBy: { select: { name: true } }, run: { select: { code: true, name: true } }, attachments: { select: fileSelect, orderBy: { createdAt: 'asc' } } },
+      include: { executedBy: { select: { name: true } }, run: { select: { code: true, name: true, state: true } }, attachments: { select: fileSelect, orderBy: { createdAt: 'asc' } } },
     }),
     prisma.bug.findMany({ where: { testCaseId: tc.id, archivedAt: null }, orderBy: { createdAt: 'desc' }, select: { id: true, code: true, title: true, status: true, severity: true } }),
   ]);

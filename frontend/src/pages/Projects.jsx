@@ -11,6 +11,13 @@ export default function Projects() {
   const [editing, setEditing] = useState(null);
   useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "New project" on the dashboard
 
+  const [adding, setAdding] = useState(false);
+  const sample = async () => {
+    setAdding(true);
+    try { const p = await api('/projects/sample', { method: 'POST', body: {} }); await projects.reload(); selectProject(p.id); toast(`Sample project ${p.key} created`); } catch (err) { toast(err.message, 'error'); }
+    setAdding(false);
+  };
+
   const save = async (e) => {
     const body = formData(e);
     try {
@@ -21,8 +28,9 @@ export default function Projects() {
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <ModuleTitle>Projects</ModuleTitle>
+      <div className="flex flex-wrap items-center gap-2">
+        <ModuleTitle className="mr-auto">Projects</ModuleTitle>
+        {!readOnly && <button className="btn" disabled={adding} onClick={sample}>{adding ? 'Creating…' : 'Add sample project'}</button>}
         {!readOnly && <button className="btn-primary" onClick={() => setEditing({})}>New project</button>}
       </div>
       <Async state={projects} isEmpty={(d) => !d.length} empty="No projects yet. Create your first one.">{(list) => (

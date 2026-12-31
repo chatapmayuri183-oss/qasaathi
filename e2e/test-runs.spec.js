@@ -95,7 +95,7 @@ test('closing a half-filled form asks first, and the text survives an expired lo
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByLabel('Title')).toHaveValue('Half written');
 
-  await page.getByLabel('Expected result').fill('Kept');
+  await page.locator('[name=expectedResult]').fill('Kept');
   await page.context().clearCookies();
   await page.getByRole('button', { name: 'Save test case' }).click();
   await page.getByLabel('Email').fill(email);
@@ -168,5 +168,5 @@ test('update a saved API request, and report a bug from a failed check', async (
   await page.getByRole('button', { name: 'Send' }).click();
   await page.getByTestId('response').getByRole('button', { name: 'Report bug' }).click();
   await expect(page.getByLabel('Title')).toHaveValue('API check failed: GET /api/health');
-  await expect(page.getByLabel('Expected result')).toHaveValue('Status is 404');
+  await expect(page.locator('[name=expectedResult]')).toHaveValue('Status is 404');
 });

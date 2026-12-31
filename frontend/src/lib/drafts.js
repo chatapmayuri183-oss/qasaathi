@@ -8,7 +8,7 @@ const session = {
 };
 
 const fields = (form) => [...form.elements].filter((el) => el.name && !['password', 'file', 'hidden', 'submit', 'button'].includes(el.type));
-const typed = (el) => ['INPUT', 'TEXTAREA'].includes(el.tagName) && !['checkbox', 'radio'].includes(el.type) && el.value !== el.defaultValue;
+const typed = (el) => ['INPUT', 'TEXTAREA'].includes(el.tagName) && !['checkbox', 'radio'].includes(el.type) && el.value !== (el.dataset.initial ?? el.defaultValue); // data-initial: fields whose value React keeps
 /** True when a form inside `root` holds something typed but not saved. */
 export const hasUnsaved = (root) => [...root.querySelectorAll('form')].some((form) => fields(form).some(typed));
 
@@ -26,6 +26,7 @@ export function restoreDraft(key, form) {
     if (el.type === 'checkbox') { restored ||= el.checked !== values[el.name]; el.checked = values[el.name]; continue; }
     if (el.value === values[el.name]) continue;
     el.value = values[el.name];
+    el.dispatchEvent(new Event('draft-restored'));
     restored = true;
   }
   return restored;

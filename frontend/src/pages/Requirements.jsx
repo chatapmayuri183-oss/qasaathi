@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import CopyLink from '../components/CopyLink.jsx';
+import { useFilters } from '../lib/filters.js';
 import { Pencil, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { useOpenOnArrival } from '../lib/arrival.js';
@@ -25,8 +27,10 @@ export default function Requirements() {
   const base = `/projects/${project.id}/requirements`;
   const [tab, setTab] = useState('list');
   useOpenOnArrival('tab', (t) => { if (t === 'rtm') setTab(t); }); // "Check coverage" on the dashboard
-  const [query, setQuery] = useState({ search: '', status: '', priority: '' });
-  const list = useLoad(`${base}?${new URLSearchParams(Object.entries(query).filter(([, v]) => v))}`);
+  const { code } = useParams(); // /requirements/SHOP-REQ-001 opens that requirement
+  const openOne = (c) => navigate({ pathname: `/requirements${c ? `/${c}` : ''}`, search: window.location.search });
+  const [query, set, search] = useFilters({ search: '', status: '', priority: '' });
+  const list = useLoad(`${base}?${search}`);
   const rtm = useLoad(`${base}/rtm`);
   const [editing, setEditing] = useState(null);
   const [linking, setLinking] = useState(null);
@@ -72,11 +76,11 @@ export default function Requirements() {
 
       {tab === 'list' && <>
         <FilterBar active={['status', 'priority'].filter((k) => query[k]).length}
-          search={<input className="input" placeholder="Search ID, title, module" aria-label="Search requirements" value={query.search} onChange={(e) => setQuery({ ...query, search: e.target.value })} />}>
-          <select className="input" aria-label="Filter by status" value={query.status} onChange={(e) => setQuery({ ...query, status: e.target.value })}>
+          search={<input className="input" placeholder="Search ID, title, module" aria-label="Search requirements" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
+          <select className="input" aria-label="Filter by status" value={query.status} onChange={(e) => set({ status: e.target.value })}>
             <option value="">All statuses</option>{STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
           </select>
-          <select className="input" aria-label="Filter by priority" value={query.priority} onChange={(e) => setQuery({ ...query, priority: e.target.value })}>
+          <select className="input" aria-label="Filter by priority" value={query.priority} onChange={(e) => set({ priority: e.target.value })}>
             <option value="">All priorities</option>{PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
         </FilterBar>
@@ -87,7 +91,7 @@ export default function Requirements() {
               <tbody>{items.map((r) => (
                 <tr key={r.id}>
                   <td className="td whitespace-nowrap font-mono text-xs">{r.code}</td>
-                  <td className="td main">{r.title}{r.module && <span className="block text-xs text-2">{r.module}</span>}</td>
+                  <td className="td main"><button className="link text-left" onClick={() => openOne(r.code)}>{r.title}</button>{r.module && <span className="block text-xs text-2">{r.module}</span>}</td>
                   <td className="td"><Badge value={r.priority} /></td>
                   <td className="td">{label(r.status)}</td>
                   <td className="td" data-label="Tests">{r.testCases.length}</td>
@@ -145,17 +149,39 @@ export default function Requirements() {
           </form>
         </Modal>
       )}
+      {code && <RequirementDetail key={code} path={`${base}/${code}`} readOnly={readOnly} onClose={() => openOne(null)} onEdit={(r) => { openOne(null); setEditing(r); }} />}
       {linking && <LinkTests base={base} requirement={linking} projectId={project.id} onClose={() => setLinking(null)} onSaved={() => { setLinking(null); reload(); }} />}
     </>
   );
 }
 
+function RequirementDetail({ path, readOnly, onClose, onEdit }) {
+  const state = useLoad(path);
+  return (
+    <Modal title="Requirement" onClose={onClose}>
+      <Async state={state}>{(r) => (
+        <div className="space-y-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2"><p className="mr-auto font-semibold">{r.code} — {r.title}</p><CopyLink path={`/requirements/${r.code}`} /></div>
+          <div className="flex flex-wrap items-center gap-2"><Badge value={r.priority} /><span>{label(r.status)}</span><CoverageBadge value={r.coverage} />{r.module && <span className="text-2">{r.module}</span>}</div>
+          {r.description && <div><b>Description</b><p className="whitespace-pre-wrap">{r.description}</p></div>}
+          {r.acceptanceCriteria && <div><b>Acceptance criteria</b><p className="whitespace-pre-wrap">{r.acceptanceCriteria}</p></div>}
+          <h3 className="font-semibold">Test cases ({r.testCases.length})</h3>
+          {r.testCases.length === 0 && <p className="text-2">No test cases are linked yet.</p>}
+          {r.testCases.map((t) => <p key={t.id} className="flex flex-wrap items-center gap-2"><Badge value={t.status} /><Link className="link" to={`/test-cases/${t.code}`}>{t.code}</Link>{t.title}</p>)}
+          {!readOnly && <button className="btn" onClick={() => onEdit(r)}>Edit requirement</button>}
+        </div>
+      )}</Async>
+    </Modal>
+  );
+}
+
 function LinkTests({ base, requirement, projectId, onClose, onSaved }) {
   const { toast } = useUi();
-  const cases = useLoad(`/projects/${projectId}/testcases?pageSize=100&sort=code&order=asc`);
   const [chosen, setChosen] = useState(() => new Set(requirement.testCases.map((t) => t.id)));
   const [search, setSearch] = useState('');
-  const visible = useMemo(() => (cases.data?.items || []).filter((t) => `${t.code} ${t.title}`.toLowerCase().includes(search.toLowerCase())), [cases.data, search]);
+  // The server searches, so a project with more than 100 test cases can link any of them.
+  const cases = useLoad(`/projects/${projectId}/testcases?${new URLSearchParams({ pageSize: 100, sort: 'code', order: 'asc', ...(search.trim() && { search: search.trim() }) })}`);
+  const visible = cases.data?.items || [];
   const toggle = (id) => setChosen((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const save = async () => {
     try { await api(`${base}/${requirement.id}/test-cases`, { method: 'PUT', body: { testCaseIds: [...chosen] } }); toast('Links updated'); onSaved(); }
@@ -165,7 +191,7 @@ function LinkTests({ base, requirement, projectId, onClose, onSaved }) {
     <Modal title={`Link test cases to ${requirement.code}`} onClose={onClose}>
       <p className="mb-2 text-sm text-2">{requirement.title}</p>
       <input className="input mb-2" placeholder="Search test cases" aria-label="Search test cases" value={search} onChange={(e) => setSearch(e.target.value)} />
-      <Async state={cases} isEmpty={(d) => !d.items.length} empty="This project has no test cases yet.">{(d) => (
+      <Async state={cases} isEmpty={(d) => !d.items.length} empty={search ? 'No test cases match.' : 'This project has no test cases yet.'}>{(d) => (
         <div className="max-h-80 space-y-1 overflow-y-auto">
           {visible.map((t) => (
             <label key={t.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-[var(--nav-hover)]">

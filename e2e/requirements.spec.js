@@ -10,8 +10,8 @@ test('requirement → link a test → run it → traceability shows Passing', as
   await page.getByRole('navigation').getByRole('link', { name: 'Test Cases', exact: true }).click();
   await page.getByRole('button', { name: 'New test case' }).click();
   await page.getByLabel('Title').fill(caseTitle);
-  await page.getByLabel('Test steps (one per line)').fill('Add item\nCheckout as guest');
-  await page.getByLabel('Expected result').fill('Order placed');
+  await page.getByLabel('Step 1', { exact: true }).fill('Add item');
+  await page.locator('[name=expectedResult]').fill('Order placed');
   await page.getByRole('button', { name: 'Save test case' }).click();
 
   await page.getByRole('navigation').getByRole('link', { name: 'Requirements', exact: true }).click();

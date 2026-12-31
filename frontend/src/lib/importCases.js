@@ -3,6 +3,7 @@ export const FIELDS = [
   { key: 'title', label: 'Title', required: true, names: ['title', 'test case title', 'test case name', 'test case', 'name', 'summary', 'test title', 'scenario', 'test scenario', 'test case description'] },
   { key: 'expectedResult', label: 'Expected result', required: true, names: ['expected result', 'expected results', 'expectedresult', 'expected', 'expected outcome', 'expected output', 'steps expected result'] },
   { key: 'steps', label: 'Test steps', names: ['steps', 'test steps', 'step', 'test step', 'steps to execute', 'steps to reproduce', 'procedure', 'step description', 'step action', 'action', 'steps step'] },
+  { key: 'stepExpected', label: 'Expected result of each step', names: ['step expected', 'stepexpected', 'step expected result', 'expected result of step', 'step result', 'steps expected'] },
   { key: 'priority', label: 'Priority', names: ['priority', 'prio', 'importance'] },
   { key: 'type', label: 'Test type', names: ['type', 'test type', 'category', 'testing type'] },
   { key: 'module', label: 'Module', names: ['module', 'section', 'component', 'feature', 'area', 'folder', 'suite', 'screen', 'components', 'module name'] },
@@ -70,8 +71,7 @@ export function buildCases({ headers, rows, firstRow }, columns, { values = {}, 
     const last = cases.at(-1);
     const steps = splitSteps(get('steps'));
     if (last && ((!title && (!id || id === last.id)) || (id && id === last.id && title === last.title))) {
-      last.steps.push(...steps);
-      if (get('expectedResult')) last.expectedResult = [last.expectedResult, get('expectedResult')].filter(Boolean).join('\n');
+      last.parts.push({ steps, expected: get('stepExpected') || get('expectedResult') });
       return;
     }
     const pick = (field, guess, fallback) => {
@@ -83,11 +83,25 @@ export function buildCases({ headers, rows, firstRow }, columns, { values = {}, 
       return values[`${field}:${raw}`] || fallback;
     };
     cases.push({
-      row: firstRow + i, id, title, steps, expectedResult: get('expectedResult'),
+      row: firstRow + i, id, title, parts: [{ steps, expected: get('stepExpected') || get('expectedResult') }], overall: get('expectedResult'), lines: get('stepExpected').split('\n').map((s) => s.trim()),
       priority: pick('priority', guessPriority, 'P2'), type: pick('type', guessType, 'FUNCTIONAL'),
       ...Object.fromEntries(['module', 'preconditions', 'testData', 'description', 'requirementRef'].map((k) => [k, get(k)])),
     });
   });
+  for (const c of cases) {
+    const { parts, overall, lines } = c;
+    c.steps = parts.flatMap((p) => p.steps);
+    c.expectedResult = overall;
+    if (parts.length > 1 && parts.filter((p) => p.expected).length > 1) {
+      // One row per step: each expected result belongs to the last step of its row, and the last one is the result of the whole test.
+      c.stepExpected = parts.flatMap((p) => p.steps.map((_, n) => (n === p.steps.length - 1 ? p.expected : '')));
+      c.expectedResult = parts.findLast((p) => p.expected).expected;
+    } else if (columns.stepExpected !== undefined && columns.stepExpected !== '' && lines.some(Boolean) && parts.length === 1) {
+      c.stepExpected = c.steps.map((_, n) => lines[n] || '');
+      c.expectedResult ||= lines.findLast(Boolean);
+    } else if (!overall) c.expectedResult = parts.findLast((p) => p.expected)?.expected || '';
+    delete c.parts; delete c.overall; delete c.lines;
+  }
   const problems = [];
   for (const c of cases) {
     if (!c.expectedResult && fillExpected) c.expectedResult = 'To be written';

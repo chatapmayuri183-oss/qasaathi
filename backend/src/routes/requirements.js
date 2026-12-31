@@ -56,7 +56,7 @@ export async function loadRtm(projectId) {
 
 const find = async (req) => {
   const requirement = await prisma.requirement.findFirst({
-    where: { id: req.params.id, projectId: req.project.id }, include: { testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } },
+    where: { projectId: req.project.id, OR: [{ id: req.params.id }, { code: req.params.id }] }, include: { testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } },
   });
   if (!requirement) throw new HttpError(404, 'Requirement not found');
   return { ...requirement, coverage: coverageOf(requirement.testCases) };
