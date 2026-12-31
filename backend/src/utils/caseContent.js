@@ -52,7 +52,7 @@ export async function changeCase(db, project, tc, data, userId, note = '') {
   if (changed) await keepVersion(db, tc, tc.createdById, '', tc.updatedAt);
   // An approval counts only for the text that was read.
   const review = changed && project.reviewCases && tc.reviewState === 'APPROVED' ? { reviewState: null, reviewerId: null } : {};
-  const updated = await db.testCase.update({ where: { id: tc.id }, data: { ...data, ...review, ...(changed && { version: { increment: 1 } }) } });
+  const updated = await db.testCase.update({ where: { id: tc.id }, data: { ...data, ...review, ...(changed && { version: { increment: 1 }, recheck: '' }) } });
   if (changed) await keepVersion(db, updated, userId, note);
   return updated;
 }

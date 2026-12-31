@@ -49,7 +49,20 @@ export async function readiness(release) {
     on(rules.coverage) && { key: 'coverage', label: rules.coverage === 100 ? 'Every requirement has a test' : `At least ${rules.coverage}% of the requirements have tests`, actual: `${rtm.summary.coveragePercent}%`, detail: `${rtm.summary.covered} of ${rtm.summary.total}`, ok: rtm.summary.total > 0 && rtm.summary.coveragePercent >= rules.coverage },
   ].filter(Boolean);
 
+  const untested = tests.filter((t) => t.status === 'NOT_RUN' || t.status === 'SKIPPED');
+  const n = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+  // Things the rules allow, but a person should know before deciding.
+  const risks = [
+    severities.HIGH > 0 && `${n(severities.HIGH, 'high severity bug')} open`,
+    counts.FAILED > 0 && `${n(counts.FAILED, 'test')} failed`,
+    counts.BLOCKED > 0 && `${n(counts.BLOCKED, 'test')} blocked`,
+    untested.length > 0 && `${n(untested.length, 'test')} not run`,
+    rtm.summary.uncovered > 0 && `${n(rtm.summary.uncovered, 'requirement')} without a test`,
+  ].filter(Boolean);
+
   return {
+    risks, untested: untested.slice(0, 50).map((t) => ({ code: t.code, title: t.title, status: t.status, priority: t.testCase?.priority || null })), untestedTotal: untested.length,
+    uncovered: rtm.rows.filter((r) => r.status !== 'OBSOLETE' && r.coverage === 'UNCOVERED').slice(0, 50).map((r) => ({ code: r.code, title: r.title, priority: r.priority })),
     release: { id: release.id, name: release.name, description: release.description, status: release.status, targetDate: release.targetDate },
     ready: tests.length > 0 && checks.every((c) => c.ok), started: executed > 0,
     checks, rules, counts, total: tests.length, passRate: pct(counts.PASSED, executed), executedPercent: pct(executed, tests.length),
@@ -73,7 +86,7 @@ export async function shipCheck(projectId) {
   const state = (ok, blocks = true) => (ok ? 'ok' : blocks ? 'stop' : 'open');
   const answer = {
     release: release && { id: release.id, name: release.name, targetDate: release.targetDate },
-    ready: r.ready, started: r.started, total: r.total, decision: r.decision,
+    ready: r.ready, risks: r.risks, started: r.started, total: r.total, decision: r.decision,
     checkpoints: [
       { key: 'coverage', label: 'Requirements covered', state: state(total > 0 && covered === total && met('coverage'), !met('coverage')), text: total ? `${covered} of ${total} have a test` : 'No requirements yet' },
       { key: 'tests', label: 'Tests passed', state: state(r.total > 0 && met('executed', 'passRate', 'p0Passed')), text: !r.total ? 'No tests yet' : !executed ? `None of ${r.total} has a result` : `${executed} of ${r.total} run, ${r.passRate}% passed` },

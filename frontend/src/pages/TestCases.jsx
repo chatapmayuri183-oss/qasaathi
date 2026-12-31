@@ -30,13 +30,14 @@ export default function TestCases() {
   const [targetId, setTargetId] = useState(project.id); // project a NEW test case is created in
   const target = projects.data?.find((p) => p.id === targetId) || project;
   const targetDetail = useLoad(`/projects/${target.id}`);
-  const [query, set, params] = useFilters({ search: '', status: '', priority: '', type: '', suiteId: '', review: '', custom: '', archived: '', sort: 'createdAt', order: 'desc', page: 1 });
+  const [query, set, params] = useFilters({ search: '', status: '', priority: '', type: '', suiteId: '', review: '', custom: '', archived: '', recheck: '', sort: 'createdAt', order: 'desc', page: 1 });
   const list = useLoad(`${base}/testcases?${params}`);
   const detail = useLoad(base);
   const [editing, setEditing] = useState(null);
   const [importing, setImporting] = useState(false);
   const openCase = (code) => navigate({ pathname: `/test-cases${code ? `/${code}` : ''}`, search: window.location.search });
-  useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "Add test case" on the dashboard
+  useOpenOnArrival('create', (preset) => { if (!readOnly) setEditing(typeof preset === 'object' ? preset : {}); }); // "Add test case" on the dashboard, or a test case suggested by a bug
+  const changed = useLoad(`${base}/testcases?recheck=1&pageSize=1`);
   const formProject = editing?.id ? project.id : target.id;
   const shared = useLoad(`/projects/${formProject}/shared-steps`);
   const formFields = useCustomFields(formProject, 'CASE');
@@ -49,7 +50,7 @@ export default function TestCases() {
   const canPick = !readOnly && !query.archived;
 
   const act = async (fn, message) => {
-    try { await fn(); await list.reload(); projects.reload(); detail.reload(); if (message) toast(message); return true; }
+    try { await fn(); await list.reload(); projects.reload(); detail.reload(); changed.reload(); if (message) toast(message); return true; }
     catch (err) { toast(err.message, 'error'); return false; }
   };
 
@@ -68,6 +69,7 @@ export default function TestCases() {
     if (await act(async () => { created = await api(`/projects/${target.id}/testcases`, { method: 'POST', body }); })) {
       toast(target.id === project.id ? `Test case ${created.code} saved` : `Test case ${created.code} saved in ${target.key}. Switch to ${target.key} at the top to see it.`);
       warn(created);
+      if (editing.fromBug && target.id === project.id) await act(() => api(`${base}/bugs/${editing.fromBug}`, { method: 'PATCH', body: { testCaseId: created.id } }), `Linked to ${editing.fromBug}`);
       setEditing(null);
     }
   };
@@ -119,6 +121,10 @@ export default function TestCases() {
           <option value="priority:asc">Priority</option><option value="status:asc">Status</option><option value="title:asc">Title A–Z</option>
         </select>
       </FilterBar>
+      {(changed.data?.total > 0 || query.recheck) && (
+        <div className="callout tone-warn flex flex-wrap items-center gap-2 text-sm"><span className="mr-auto">{changed.data?.total ? <><b>{changed.data.total} test case{changed.data.total === 1 ? '' : 's'} to check again.</b> A linked requirement has new wording.</> : 'Every test case was checked after its requirement changed.'}</span>
+          <button className="btn btn-sm" onClick={() => set({ recheck: query.recheck ? '' : '1' })}>{query.recheck ? 'Show all test cases' : 'Show them'}</button></div>
+      )}
       <label className="flex w-fit items-center gap-2 text-sm"><input type="checkbox" checked={!!query.archived} onChange={(e) => set({ archived: e.target.checked ? '1' : '' })} />Show archived test cases</label>
       <div className="grid items-start gap-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <Suites base={base} projectId={project.id} suites={detail.data?.suites} total={project._count?.testCases ?? 0} value={query.suiteId} readOnly={readOnly} onChange={(suiteId) => set({ suiteId })} onSaved={() => { detail.reload(); targetDetail.reload(); list.reload(); }} />
@@ -140,7 +146,7 @@ export default function TestCases() {
                 <tr key={tc.id}>
                   {canPick && <td className="td"><input type="checkbox" aria-label={`Select ${tc.code}`} checked={picked.includes(tc.id)} onChange={() => setPicked(pickOne(picked, tc.id))} /></td>}
                   <td className="td whitespace-nowrap font-mono text-xs">{tc.code}</td>
-                  <td className="td main"><button className="link text-left" onClick={() => openCase(tc.code)}>{tc.title}</button><span className="block text-xs text-2">{tc.module}</span></td>
+                  <td className="td main"><button className="link text-left" onClick={() => openCase(tc.code)}>{tc.title}</button><span className="block text-xs text-2">{tc.module}</span>{tc.recheck && <span className="tag tone-warn mt-1">Check again</span>}</td>
                   <td className="td" data-label="Type">{label(tc.type)}</td>
                   <td className="td"><Badge value={tc.priority} /></td>
                   <td className="td"><Badge value={tc.status} />{project.reviewCases && <span className="mt-1 block"><ReviewTag state={tc.reviewState} /></span>}</td>
@@ -172,7 +178,7 @@ export default function TestCases() {
       </div>
 
       {editing && (
-        <Modal title={editing.id ? `Edit ${editing.code}` : 'New test case'} draft={`test-case-${editing.id || `new-${project.id}`}`} onClose={() => setEditing(null)}>
+        <Modal title={editing.id ? `Edit ${editing.code}` : 'New test case'} draft={`test-case-${editing.id || `new-${project.id}${editing.fromBug || editing.requirementRef || ''}`}`} onClose={() => setEditing(null)}>
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm sm:col-span-2">
               <span className="label-text mb-1 block">Project</span>
@@ -202,7 +208,7 @@ export default function TestCases() {
       )}
       {sharing && <SharedSteps base={base} readOnly={readOnly} onClose={() => { setSharing(false); shared.reload(); list.reload(); }} />}
       {importing && <ImportCases base={base} onClose={() => setImporting(false)} onDone={() => { setImporting(false); list.reload(); }} />}
-      {running && <ExecuteCase key={running} caseId={running} onClose={() => { openCase(null); list.reload(); }} />}
+      {running && <ExecuteCase key={running} caseId={running} onClose={() => { openCase(null); list.reload(); changed.reload(); }} />}
     </>
   );
 }

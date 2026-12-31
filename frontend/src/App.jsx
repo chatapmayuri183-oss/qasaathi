@@ -26,6 +26,7 @@ const Docs = lazy(() => import('./pages/Docs.jsx'));
 const TestCases = lazy(() => import('./pages/TestCases.jsx'));
 const TestRuns = lazy(() => import('./pages/TestRuns.jsx'));
 const ProjectPage = lazy(() => import('./pages/ProjectPage.jsx'));
+const TestingGaps = lazy(() => import('./pages/TestingGaps.jsx'));
 const Releases = lazy(() => import('./pages/Releases.jsx'));
 const Sessions = lazy(() => import('./pages/Sessions.jsx'));
 const Schedules = lazy(() => import('./pages/Schedules.jsx'));
@@ -192,6 +193,7 @@ function Shell({ user, setUser }) {
               <Route path="/performance" element={needsProject(<Performance />)} />
               <Route path="/test-cases/:code?" element={needsProject(<TestCases />)} />
               <Route path="/test-runs/:code?" element={needsProject(<TestRuns />)} />
+              <Route path="/testing-gaps" element={needsProject(<TestingGaps />)} />
               <Route path="/schedules" element={needsProject(<Schedules />)} />
               <Route path="/activity" element={needsProject(<ActivityLog />)} />
               <Route path="/sessions/:code?" element={needsProject(<Sessions />)} />

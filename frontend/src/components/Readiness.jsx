@@ -5,7 +5,7 @@ import { LogoMark } from './Logo.jsx';
 import { Badge } from './ui.jsx';
 import { RunProgress } from './RunProgress.jsx';
 
-export const verdictOf = (r) => (r.ready ? 'Safe to ship' : r.started ? 'Not safe to ship yet' : 'Testing has not started');
+export const verdictOf = (r) => (r.ready ? (r.risks?.length ? 'Safe to ship, with risks' : 'Safe to ship') : r.started ? 'Not safe to ship yet' : 'Testing has not started');
 const day = (v) => new Date(v).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function Readiness({ data: r, linkTo = (type, code) => code }) {
@@ -16,7 +16,7 @@ export default function Readiness({ data: r, linkTo = (type, code) => code }) {
         {/* The tick of the logo appears only when the release really is ready. */}
         {r.ready ? <LogoMark size={56} /> : r.started ? <CircleAlert size={44} style={{ color: 'var(--tone)' }} aria-hidden="true" /> : <CircleDashed size={44} style={{ color: 'var(--tone)' }} aria-hidden="true" />}
         <div className="min-w-0 flex-1"><p className="text-2xl font-semibold text-[color:var(--heading)]">{verdictOf(r)}</p>
-          <p className="text-sm text-2">{r.ready ? 'Everything this release needs is met.' : missing.length ? `${missing.length} of ${r.checks.length} checks ${missing.length === 1 ? 'is' : 'are'} not met.` : 'Start a test run for this release to see the result.'}</p></div>
+          <p className="text-sm text-2">{r.ready ? `Everything this release needs is met.${r.risks?.length ? ` Know before you decide: ${r.risks.join(', ')}.` : ''}` : missing.length ? `${missing.length} of ${r.checks.length} checks ${missing.length === 1 ? 'is' : 'are'} not met.` : 'Start a test run for this release to see the result.'}</p></div>
         {r.decision && <div className="tile text-sm"><p><b>{r.decision === 'GO' ? 'Decision: ship it' : 'Decision: do not ship'}</b></p>
           <p className="text-2">{r.decidedBy ? `${r.decidedBy}, ` : ''}{day(r.decidedAt)}</p>{r.decisionNote && <p className="max-w-sm whitespace-pre-wrap break-words">{r.decisionNote}</p>}</div>}
       </section>
@@ -51,6 +51,16 @@ export default function Readiness({ data: r, linkTo = (type, code) => code }) {
           {r.openBugs > r.bugs.length && <p className="mt-2 text-xs text-2">and {r.openBugs - r.bugs.length} more</p>}
         </section>
       </div>
+      {(r.untestedTotal > 0 || r.uncovered?.length > 0) && (
+        <section className="card !p-5" aria-label="Not tested"><h2 className="mb-1 text-base font-semibold">What was not tested</h2>
+          <p className="mb-3 text-sm text-2">Nobody knows if these parts work.</p>
+          <ul className="max-h-96 space-y-2 overflow-y-auto text-sm">
+            {(r.uncovered || []).map((q) => <li key={q.code} className="flex flex-wrap items-center gap-2"><span className="tag tone-warn">No test</span><span className="font-mono text-xs">{linkTo('requirements', q.code)}</span><span className="mr-auto">{q.title}</span><Badge value={q.priority} /></li>)}
+            {(r.untested || []).map((t) => <li key={t.code} className="flex flex-wrap items-center gap-2"><Badge value={t.status} /><span className="font-mono text-xs">{linkTo('test-cases', t.code)}</span><span className="mr-auto">{t.title}</span>{t.priority && <Badge value={t.priority} />}</li>)}
+          </ul>
+          {r.untestedTotal > (r.untested?.length || 0) && <p className="mt-2 text-xs text-2">and {r.untestedTotal - r.untested.length} more</p>}
+        </section>
+      )}
       {r.coverage.total > 0 && <p className="text-sm text-2">{r.coverage.covered} of {r.coverage.total} requirements have test cases ({r.coverage.coveragePercent}%).</p>}
     </div>
   );

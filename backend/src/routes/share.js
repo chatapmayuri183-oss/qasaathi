@@ -13,7 +13,7 @@ router.get('/releases/:token', async (req, res) => {
   const release = /^[a-f0-9]{48}$/.test(req.params.token) && await prisma.release.findUnique({ where: { shareToken: req.params.token }, include: { project: { select: { key: true, name: true } } } });
   if (!release) throw new HttpError(404, 'This link does not work any more. Ask for a new one.');
   // No names of people, and no ids that open anything else.
-  const { decidedBy, release: { id, ...info }, ...rest } = await readiness(release);
+  const { decidedBy, uncovered, release: { id, ...info }, ...rest } = await readiness(release);
   res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
   ok(res, { ...rest, release: info, runs: rest.runs.map(({ id: _, ...r }) => r), project: release.project, generatedAt: new Date() });
 });

@@ -19,6 +19,11 @@ const REASONS = [
   { value: 'DUPLICATE', label: 'Duplicate of another bug' }, { value: 'NOT_A_BUG', label: 'Not a bug (works as intended)' },
   { value: 'WONT_FIX', label: 'Will not be fixed' }, { value: 'CANNOT_REPRODUCE', label: 'Cannot be reproduced' },
 ];
+const MISSED = [
+  { value: '', label: 'Not decided yet' }, { value: 'NO_TEST', label: 'No test case covered it' }, { value: 'NOT_RUN', label: 'A test case exists, but it was not run' },
+  { value: 'TOO_SHALLOW', label: 'The test case did not look closely enough' }, { value: 'ENVIRONMENT', label: 'Only happens with other data or devices' }, { value: 'OTHER', label: 'Another reason' },
+];
+const FOUND_BY = [{ value: 'TESTING', label: 'Our testing' }, { value: 'CUSTOMER', label: 'A customer, after release' }];
 const reasonText = (v) => (v === 'FIXED' ? 'Fixed' : REASONS.find((r) => r.value === v)?.label || label(v));
 
 export default function Bugs() {
@@ -134,6 +139,7 @@ const BugFields = ({ bug, members, fields }) => (
     <Field name="priority" label="Priority" options={PRIORITIES} defaultValue={bug.priority || 'P2'} />
     <Field name="module" label="Module" defaultValue={bug.module} />
     <Field name="environment" label="Environment" defaultValue={bug.environment} />
+    <Field name="foundBy" label="Found by" options={FOUND_BY} defaultValue={bug.foundBy || 'TESTING'} />
     {members && <Field name="assigneeId" label="Assign to" options={members} />}
     <CustomInputs fields={fields} values={bug.custom} />
     <div className="sm:col-span-2"><Field name="description" label="Description" as="textarea" defaultValue={bug.description} /></div>
@@ -142,6 +148,27 @@ const BugFields = ({ bug, members, fields }) => (
     <Field name="actualResult" label="Actual result" as="textarea" defaultValue={bug.actualResult} />
   </>
 );
+
+/** A customer found it, so testing missed it: say why, and get a test case for it. */
+function Missed({ bug, readOnly, onSave }) {
+  const { readOnly: noCases } = useApp();
+  const steps = (bug.steps || '').split('\n').map((s) => s.replace(/^\s*(\d+[.)]|[-*])\s*/, '').trim()).filter(Boolean);
+  const draft = { fromBug: bug.code, title: bug.title, module: bug.module, type: 'REGRESSION', priority: bug.priority, steps: steps.length ? steps : undefined, expectedResult: bug.expectedResult, description: `A customer found this in ${bug.code}.` };
+  return (
+    <section className="tile space-y-3" aria-label="Why testing missed it">
+      <h3 className="font-semibold">Why did testing miss it?</h3>
+      {readOnly ? <p>{MISSED.find((m) => m.value === (bug.missedReason || '')).label}. {bug.missedNote}</p> : (
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => onSave(formData(e))}>
+          <Field name="missedReason" label="Reason" options={MISSED} defaultValue={bug.missedReason || ''} />
+          <Field name="missedNote" label="What will you do differently?" defaultValue={bug.missedNote} maxLength={5000} />
+          <div className="sm:col-span-2"><button className="btn btn-sm">Save reason</button></div>
+        </form>
+      )}
+      {!noCases && !bug.testCase && <p className="flex flex-wrap items-center gap-2 border-t border-theme pt-3"><span className="mr-auto">There is no test case for this yet.</span>
+        <Link className="btn-soft btn-sm" to="/test-cases" state={{ create: draft }}>Add the suggested test case</Link></p>}
+    </section>
+  );
+}
 
 function CloseWithReason({ bug, onSave, onCancel }) {
   const [reason, setReason] = useState('DUPLICATE');
@@ -194,6 +221,7 @@ function BugDetail({ path, members, fields, readOnly, onClose }) {
           <p className="text-2">Reported by {b.createdBy.name}{b.testCase && <> · from <Link className="link" to={`/test-cases/${b.testCase.code}`}>{b.testCase.code}</Link></>}
             {b.execution && <>{b.execution.run && <> in <Link className="link" to={`/test-runs/${b.execution.run.code}`}>{b.execution.run.code}</Link></>}{b.execution.build && ` · build ${b.execution.build}`}</>}
             {(b.environment || b.module) && ` · ${[b.module, b.environment].filter(Boolean).join(' · ')}`}</p>
+          {b.foundBy === 'CUSTOMER' && <><span className="tag tone-warn">Found by a customer</span><Missed key={b.updatedAt} bug={b} readOnly={readOnly} onSave={(body) => act(path, { method: 'PATCH', body }, 'Reason saved')} /></>}
           {!readOnly && b.testCase && ['FIXED', 'RETEST'].includes(b.status) && (
             <p className="callout flex flex-wrap items-center gap-2">This bug is marked fixed. Run its test again to check it.
               <Link className="btn-primary btn-sm ml-auto" to={`/test-cases/${b.testCase.code}`}>Run {b.testCase.code}</Link></p>

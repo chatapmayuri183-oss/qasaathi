@@ -18,6 +18,8 @@ const Kpi = ({ name, value, hint }) => (
   </div>
 );
 const Section = ({ title, children }) => <section className="space-y-3"><h2 className="border-b border-theme pb-1.5 text-xl font-semibold tracking-tight">{title}</h2>{children}</section>;
+const MISSED_TEXT = { NO_TEST: 'No test case covered it', NOT_RUN: 'A test case exists, but it was not run', TOO_SHALLOW: 'The test case did not look closely enough', ENVIRONMENT: 'Only happens with other data or devices', OTHER: 'Another reason', UNKNOWN: 'Not decided yet' };
+
 const Table = ({ columns, rows, empty = 'No data in this period.' }) => (
   rows.length === 0 ? <p className="text-sm text-2">{empty}</p> : (
     <div className="overflow-x-auto"><table className="w-full">
@@ -127,6 +129,9 @@ export default function Reports() {
                   <Bars data={toBars(d.byStatus, ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'FIXED', 'RETEST', 'VERIFIED', 'CLOSED', 'REOPENED'])} /></div>
               </div>
               <p className="text-sm text-2">{d.createdInRange} bugs reported and {d.closedInRange} verified or closed in this period. {d.total} bugs in total.</p>
+              {d.missed?.total > 0 && <div className="card"><h3 className="mb-1 text-base font-semibold">Bugs that customers found ({d.missed.total})</h3>
+                <p className="mb-3 text-sm text-2">Why testing missed them. The biggest number shows what to improve first.</p>
+                <Table columns={['Reason', 'Bugs']} rows={Object.entries(d.missed.byReason).sort((a, b) => b[1] - a[1]).map(([k, n]) => [MISSED_TEXT[k] || k, n])} /></div>}
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="card"><h3 className="mb-3 text-base font-semibold">Oldest open bugs</h3>
                   <Table columns={['Bug', 'Title', 'Severity', 'Age', 'Assignee']} rows={d.oldestOpen.map((b) => [b.code, b.title, <Badge key="s" value={b.severity} />, `${b.ageDays} d`, b.assignee || '—'])} empty="No open bugs." /></div>

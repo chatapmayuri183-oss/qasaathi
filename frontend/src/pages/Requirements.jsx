@@ -42,7 +42,11 @@ export default function Requirements() {
   };
   const save = async (e) => {
     const body = formData(e);
-    if (await act(() => api(editing.id ? `${base}/${editing.id}` : base, { method: editing.id ? 'PATCH' : 'POST', body }), 'Requirement saved')) setEditing(null);
+    let saved;
+    if (await act(async () => { saved = await api(editing.id ? `${base}/${editing.id}` : base, { method: editing.id ? 'PATCH' : 'POST', body }); }, 'Requirement saved')) {
+      setEditing(null);
+      if (saved.recheck) toast(`The wording changed, so ${saved.recheck} test case${saved.recheck === 1 ? ' is' : 's are'} marked “Check again”.`, 'warn');
+    }
   };
   const importCsv = async (e) => {
     const file = e.target.files[0]; e.target.value = '';
@@ -164,11 +168,12 @@ function RequirementDetail({ path, readOnly, onClose, onEdit }) {
         <div className="space-y-3 text-sm">
           <div className="flex flex-wrap items-center gap-2"><p className="mr-auto font-semibold">{r.code} — {r.title}</p><CopyLink path={`/requirements/${r.code}`} /></div>
           <div className="flex flex-wrap items-center gap-2"><Badge value={r.priority} /><span>{label(r.status)}</span><CoverageBadge value={r.coverage} />{r.module && <span className="text-2">{r.module}</span>}</div>
+          {r.document && <p className="text-2">Taken from the document <Link className="link" to="/documents" state={{ view: r.document }}>{r.document.name}</Link></p>}
           {r.description && <div><b>Description</b><p className="whitespace-pre-wrap">{r.description}</p></div>}
           {r.acceptanceCriteria && <div><b>Acceptance criteria</b><p className="whitespace-pre-wrap">{r.acceptanceCriteria}</p></div>}
           <h3 className="font-semibold">Test cases ({r.testCases.length})</h3>
           {r.testCases.length === 0 && <p className="text-2">No test cases are linked yet.</p>}
-          {r.testCases.map((t) => <p key={t.id} className="flex flex-wrap items-center gap-2"><Badge value={t.status} /><Link className="link" to={`/test-cases/${t.code}`}>{t.code}</Link>{t.title}</p>)}
+          {r.testCases.map((t) => <p key={t.id} className="flex flex-wrap items-center gap-2"><Badge value={t.status} /><Link className="link" to={`/test-cases/${t.code}`}>{t.code}</Link>{t.title}{t.recheck && <span className="tag tone-warn">Check again</span>}</p>)}
           {!readOnly && <button className="btn" onClick={() => onEdit(r)}>Edit requirement</button>}
         </div>
       )}</Async>

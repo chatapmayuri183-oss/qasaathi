@@ -13,6 +13,7 @@ import apitests from './routes/apitests.js';
 import dashboard from './routes/dashboard.js';
 import ai from './routes/ai.js';
 import requirements from './routes/requirements.js';
+import testingPoints from './routes/testingPoints.js';
 import reports from './routes/reports.js';
 import testdata from './routes/testdata.js';
 import overview from './routes/overview.js';
@@ -84,6 +85,7 @@ app.use('/api/projects/:projectId/releases', authenticate, canWrite, projectAcce
 app.use('/api/projects/:projectId/bugs', authenticate, canWrite, projectAccess, bugs);
 app.use('/api/projects/:projectId/api-tests', authenticate, canWrite, projectAccess, apitests);
 app.use('/api/projects/:projectId/ai', authenticate, canWrite, projectAccess, ai);
+app.use('/api/projects/:projectId/testing-points', authenticate, canWrite, projectAccess, testingPoints);
 app.use('/api/projects/:projectId/requirements', authenticate, canWrite, projectAccess, requirements);
 app.use('/api/projects/:projectId/reports', authenticate, canWrite, projectAccess, reports);
 app.use('/api/projects/:projectId/test-data', authenticate, canWrite, projectAccess, testdata);

@@ -91,6 +91,7 @@ const filters = async (req) => {
   return {
     projectId: req.project.id,
     archivedAt: req.query.archived === '1' ? { not: null } : null,
+    ...(req.query.recheck === '1' && { recheck: { not: '' } }),
     ...(STATUSES.includes(status) && { status }),
     ...(PRIORITIES.includes(priority) && { priority }),
     ...(TYPES.includes(type) && { type }),
@@ -260,6 +261,16 @@ router.delete('/:id', async (req, res) => {
   await prisma.testCase.update({ where: { id: tc.id }, data: { archivedAt: new Date() } });
   await logActivity(prisma, req, `Archived test case ${tc.code}`);
   return ok(res, null, 'Test case archived');
+});
+
+/** "It is still right": the changed requirement needs no change in this test case. */
+router.post('/:id/checked', async (req, res) => {
+  const tc = await find(req);
+  if (tc.recheck) {
+    await prisma.testCase.update({ where: { id: tc.id }, data: { recheck: '' } });
+    await logActivity(prisma, req, `Checked ${tc.code} after ${tc.recheck.split(' ').join(', ')} changed: still right`);
+  }
+  ok(res, null, 'Marked as checked');
 });
 
 router.post('/:id/restore', async (req, res) => {
