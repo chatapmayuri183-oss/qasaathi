@@ -53,13 +53,25 @@ test('suites and bulk actions: make a suite, move test cases, and start a run fr
   await expect(page.getByText('2 test cases will be in this run')).toBeVisible();
 });
 
-test('the top search finds a bug by its words and opens it; the first steps guide can be hidden', async ({ page }) => {
+test('the first steps guide stays when every step is done', async ({ page }) => {
+  await start(page, ['One']);
+  await page.route('**/api/dashboard/guide', (r) => r.fulfill({ json: { success: true, data: { project: true, cases: true, run: true, result: true, bug: true, team: true } } }));
+  await page.goto('/');
+  const guide = page.getByRole('region', { name: 'First steps' });
+  await expect(guide).toContainText('all done');
+  await expect(guide.getByRole('link', { name: 'Start a test run' })).toBeVisible(); // still a way into each step
+});
+
+test('the top search finds a bug by its words and opens it; the first steps guide can be hidden and shown again', async ({ page }) => {
   const { key, base, post } = await start(page, ['One']);
   await post(`${base}/bugs`, { title: 'Basket loses items' });
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'First steps' })).toContainText('of 6 done');
   await page.getByRole('button', { name: 'Hide this guide' }).click();
   await expect(page.getByRole('region', { name: 'First steps' })).toHaveCount(0);
+  await page.reload(); // the choice is saved with the account
+  await page.getByRole('button', { name: 'Show first steps' }).click();
+  await expect(page.getByRole('region', { name: 'First steps' })).toBeVisible();
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: /Find anything/ }).fill('basket');
   await page.getByRole('option', { name: /Basket loses items/ }).click();
