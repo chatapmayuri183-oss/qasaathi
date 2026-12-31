@@ -2,8 +2,10 @@ import { Router } from 'express';
 import Papa from 'papaparse';
 import { z } from 'zod';
 import { prisma } from '../db.js';
-import { logActivity, ownerOrAdmin } from '../middleware/auth.js';
+import { isOwnerOrAdmin, logActivity, ownerOrAdmin } from '../middleware/auth.js';
 import { HttpError, ok, parse, paging } from '../utils/http.js';
+import { fileSelect, rawFile, readFile, sendFile } from '../utils/attachments.js';
+import { suiteFilter } from '../utils/suites.js';
 import { recordResult, resultSchema } from '../utils/results.js';
 
 const router = Router({ mergeParams: true });
@@ -19,6 +21,7 @@ const schema = z.object({
   module: z.string().max(100).optional(),
   description: text, preconditions: text, testData: text,
   steps: z.array(z.string().trim().min(1).max(1000)).max(50).optional(),
+  stepExpected: z.array(z.string().trim().max(1000)).max(50).optional(), // same order as steps; empty where a step has none
   expectedResult: z.string().trim().min(1).max(5000),
   priority: z.enum(PRIORITIES).optional(),
   type: z.enum(TYPES).optional(),
@@ -78,7 +81,7 @@ const warningsFor = async (req, tc) => {
   return warnings;
 };
 
-const filters = (req) => {
+const filters = async (req) => {
   const { search, status, priority, type, suiteId } = req.query;
   return {
     projectId: req.project.id,
@@ -86,7 +89,7 @@ const filters = (req) => {
     ...(STATUSES.includes(status) && { status }),
     ...(PRIORITIES.includes(priority) && { priority }),
     ...(TYPES.includes(type) && { type }),
-    ...(typeof suiteId === 'string' && suiteId && { suiteId }),
+    ...(typeof suiteId === 'string' && suiteId && await suiteFilter(req.project.id, suiteId)),
     ...(typeof search === 'string' && search && {
       OR: ['title', 'code', 'module'].map((f) => ({ [f]: { contains: search, mode: 'insensitive' } })),
     }),
@@ -97,7 +100,7 @@ router.get('/', async (req, res) => {
   const { page, pageSize, skip, take } = paging(req.query);
   const sort = ['code', 'title', 'priority', 'status', 'createdAt'].includes(req.query.sort) ? req.query.sort : 'createdAt';
   const order = req.query.order === 'asc' ? 'asc' : 'desc';
-  const where = filters(req);
+  const where = await filters(req);
   const [items, total] = await Promise.all([
     prisma.testCase.findMany({ where, skip, take, orderBy: [{ [sort]: order }, { id: 'asc' }] }),
     prisma.testCase.count({ where }),
@@ -112,14 +115,14 @@ router.post('/', async (req, res) => {
   ok(res, { ...tc, warnings: await warningsFor(req, tc) }, 'Test case created successfully', 201);
 });
 
-const COLUMNS = ['title', 'module', 'description', 'preconditions', 'steps', 'testData', 'expectedResult', 'priority', 'type', 'requirementRef'];
+const COLUMNS = ['title', 'module', 'description', 'preconditions', 'steps', 'stepExpected', 'testData', 'expectedResult', 'priority', 'type', 'requirementRef'];
 // Cells starting with = + - @ would run as formulas in Excel.
 const safeCell = (v) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 
 router.get('/export', async (req, res) => {
-  const cases = await prisma.testCase.findMany({ where: filters(req), orderBy: { code: 'asc' } });
+  const cases = await prisma.testCase.findMany({ where: await filters(req), orderBy: { code: 'asc' } });
   const rows = cases.map((tc) => Object.fromEntries(['code', ...COLUMNS, 'status', 'actualResult']
-    .map((c) => [c, safeCell(c === 'steps' ? tc.steps.join('\n') : String(tc[c] ?? ''))])));
+    .map((c) => [c, safeCell(['steps', 'stepExpected'].includes(c) ? tc[c].join('\n') : String(tc[c] ?? ''))])));
   res.type('text/csv').attachment(`${req.project.key}-test-cases.csv`)
     .send('\uFEFF' + Papa.unparse({ fields: ['code', ...COLUMNS, 'status', 'actualResult'], data: rows }));
 });
@@ -147,6 +150,7 @@ router.post('/import', async (req, res) => {
   const items = parsed.data.map((row, i) => {
     const clean = Object.fromEntries(COLUMNS.filter((c) => row[c]?.trim()).map((c) => [c, row[c].trim()]));
     if (clean.steps) clean.steps = clean.steps.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (clean.stepExpected) clean.stepExpected = clean.stepExpected.split('\n').map((s) => s.trim());
     for (const k of ['priority', 'type']) if (clean[k]) clean[k] = clean[k].toUpperCase();
     const result = schema.safeParse(clean);
     if (!result.success) errors.push(`Row ${i + 2}: ${result.error.issues.map((e) => `${e.path.join('.')} ${e.message}`).join(', ')}`);
@@ -157,6 +161,50 @@ router.post('/import', async (req, res) => {
   ok(res, { imported: created.length }, `Imported ${created.length} test cases`, 201);
 });
 
+/** Changes several test cases at once: move to a suite, change priority, type or module, archive or restore. */
+router.post('/bulk', async (req, res) => {
+  const { ids, archive, ...data } = parse(z.object({
+    ids: z.array(z.string()).min(1).max(1000), archive: z.boolean().optional(), suiteId: schema.shape.suiteId,
+    priority: z.enum(PRIORITIES).optional(), type: z.enum(TYPES).optional(), module: z.string().trim().max(100).optional(),
+  }), req.body);
+  if (archive === undefined && !Object.values(data).some((v) => v !== undefined)) throw new HttpError(400, 'Choose what to change');
+  await checkSuite(req, data.suiteId);
+  const { count } = await prisma.testCase.updateMany({
+    where: { id: { in: ids }, projectId: req.project.id, ...(archive !== undefined && { archivedAt: archive ? null : { not: null } }) },
+    data: archive === undefined ? data : { archivedAt: archive ? new Date() : null },
+  });
+  await logActivity(prisma, req, `${archive ? 'Archived' : archive === false ? 'Restored' : 'Updated'} ${count} test cases together`);
+  ok(res, { changed: count }, `${count} test cases changed`);
+});
+
+// ---- screenshots and files of a result ----
+const findResult = async (req) => {
+  const result = await prisma.testExecution.findFirst({ where: { id: req.params.resultId, testCase: { projectId: req.project.id } }, include: { testCase: { select: { code: true } }, run: { select: { state: true, code: true } }, _count: { select: { attachments: true } } } });
+  if (!result) throw new HttpError(404, 'Test result not found');
+  return result;
+};
+const canChange = (result) => { if (result.run?.state === 'CLOSED') throw new HttpError(409, `${result.run.code} is closed. Reopen it to change results`); };
+
+router.post('/results/:resultId/attachments', rawFile, async (req, res) => {
+  const result = await findResult(req);
+  canChange(result);
+  const file = readFile(req, result._count.attachments, 'A result');
+  const attachment = await prisma.executionAttachment.create({ data: { ...file, executionId: result.id, uploadedById: req.user.id }, select: fileSelect });
+  await logActivity(prisma, req, `Attached ${file.fileName} to a result of ${result.testCase.code}`);
+  ok(res, attachment, 'File attached', 201);
+});
+router.get('/results/:resultId/attachments/:attachmentId', async (req, res) => {
+  const result = await findResult(req);
+  sendFile(req, res, await prisma.executionAttachment.findFirst({ where: { id: req.params.attachmentId, executionId: result.id } }));
+});
+router.delete('/results/:resultId/attachments/:attachmentId', async (req, res) => {
+  const result = await findResult(req);
+  canChange(result);
+  const { count } = await prisma.executionAttachment.deleteMany({ where: { id: req.params.attachmentId, executionId: result.id, ...(!isOwnerOrAdmin(req) && { uploadedById: req.user.id }) } });
+  if (!count) throw new HttpError(404, 'Attachment not found, or added by someone else');
+  ok(res, null, 'Attachment deleted');
+});
+
 router.get('/:id', async (req, res) => {
   const tc = await find(req);
   const requirements = await prisma.requirement.findMany({
@@ -165,7 +213,7 @@ router.get('/:id', async (req, res) => {
   const [executions, bugs] = await Promise.all([
     prisma.testExecution.findMany({
       where: { testCaseId: tc.id }, orderBy: { executedAt: 'desc' }, take: 100,
-      include: { executedBy: { select: { name: true } }, run: { select: { code: true, name: true } } },
+      include: { executedBy: { select: { name: true } }, run: { select: { code: true, name: true } }, attachments: { select: fileSelect, orderBy: { createdAt: 'asc' } } },
     }),
     prisma.bug.findMany({ where: { testCaseId: tc.id, archivedAt: null }, orderBy: { createdAt: 'desc' }, select: { id: true, code: true, title: true, status: true, severity: true } }),
   ]);
@@ -177,7 +225,7 @@ router.patch('/:id', async (req, res) => {
   const data = parse(schema.partial(), req.body);
   await checkSuite(req, data.suiteId);
   // Results recorded before this point keep the old version number and their own copy of the steps.
-  const contentChanged = ['preconditions', 'steps', 'testData', 'expectedResult'].some((k) => data[k] !== undefined && JSON.stringify(data[k]) !== JSON.stringify(tc[k]));
+  const contentChanged = ['preconditions', 'steps', 'stepExpected', 'testData', 'expectedResult'].some((k) => data[k] !== undefined && JSON.stringify(data[k]) !== JSON.stringify(tc[k]));
   const updated = await prisma.testCase.update({
     where: { id: tc.id },
     data: { ...data, ...(contentChanged && { version: { increment: 1 } }), ...(data.requirementRef !== undefined && await requirementLink(prisma, req.project.id, data.requirementRef)) },

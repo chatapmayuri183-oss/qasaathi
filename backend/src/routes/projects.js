@@ -4,6 +4,8 @@ import { prisma } from '../db.js';
 import { projectAccess, logActivity, ownerOrAdmin } from '../middleware/auth.js';
 import { notify } from '../notify.js';
 import { HttpError, ok, parse } from '../utils/http.js';
+import { createSample } from '../utils/sample.js';
+import { withSubfolders } from '../utils/suites.js';
 
 const router = Router();
 const date = z.preprocess((v) => (v === '' ? null : v), z.coerce.date().nullable()).optional();
@@ -40,6 +42,10 @@ router.post('/', async (req, res) => {
   req.project = project;
   await logActivity(prisma, req, `Created project ${project.name}`);
   ok(res, project, 'Project created', 201);
+});
+
+router.post('/sample', async (req, res) => {
+  ok(res, await prisma.$transaction((tx) => createSample(tx, req.user), { timeout: 30_000 }), 'Sample project created', 201);
 });
 
 router.get('/:projectId', projectAccess, async (req, res) => {
@@ -90,15 +96,41 @@ router.delete('/:projectId/members/:userId', projectAccess, async (req, res) => 
   ok(res, null, 'Member removed');
 });
 
+const suiteFields = { name: z.string().trim().min(2).max(80), parentId: z.preprocess((v) => v || null, z.string().nullable()).optional() };
+const findSuite = async (req, id = req.params.suiteId) => {
+  const suite = await prisma.testSuite.findFirst({ where: { id, projectId: req.project.id } });
+  if (!suite) throw new HttpError(404, 'Suite not found');
+  return suite;
+};
+const checkFolder = async (req, { name, parentId = null }, selfId) => {
+  if (parentId) await findSuite(req, parentId);
+  const twin = await prisma.testSuite.findFirst({ where: { projectId: req.project.id, parentId, name: { equals: name, mode: 'insensitive' }, ...(selfId && { id: { not: selfId } }) } });
+  if (twin) throw new HttpError(409, 'Suite already exists');
+};
+
 router.post('/:projectId/suites', projectAccess, async (req, res) => {
-  const { name } = parse(z.object({ name: z.string().trim().min(2).max(80) }), req.body);
-  const where = { projectId_name: { projectId: req.project.id, name } };
-  if (await prisma.testSuite.findUnique({ where })) throw new HttpError(409, 'Suite already exists');
-  ok(res, await prisma.testSuite.create({ data: { name, projectId: req.project.id } }), 'Suite created', 201);
+  const data = parse(z.object(suiteFields), req.body);
+  await checkFolder(req, data);
+  ok(res, await prisma.testSuite.create({ data: { ...data, projectId: req.project.id } }), 'Suite created', 201);
+});
+
+/** Renames a suite, or moves it into another one. */
+router.patch('/:projectId/suites/:suiteId', projectAccess, async (req, res) => {
+  const suite = await findSuite(req);
+  const data = { name: suite.name, parentId: suite.parentId, ...parse(z.object(suiteFields).partial(), req.body) };
+  if (data.parentId && (await withSubfolders(req.project.id, suite.id)).includes(data.parentId)) throw new HttpError(400, 'A suite cannot be moved into itself');
+  await checkFolder(req, data, suite.id);
+  ok(res, await prisma.testSuite.update({ where: { id: suite.id }, data }), 'Suite saved');
 });
 
 router.delete('/:projectId/suites/:suiteId', projectAccess, async (req, res) => {
-  await prisma.testSuite.deleteMany({ where: { id: req.params.suiteId, projectId: req.project.id } });
+  // What was inside moves one level up.
+  const suite = await findSuite(req);
+  await prisma.$transaction([
+    prisma.testSuite.updateMany({ where: { parentId: suite.id }, data: { parentId: suite.parentId } }),
+    prisma.testCase.updateMany({ where: { suiteId: suite.id }, data: { suiteId: suite.parentId } }),
+    prisma.testSuite.delete({ where: { id: suite.id } }),
+  ]);
   ok(res, null, 'Suite deleted');
 });
 

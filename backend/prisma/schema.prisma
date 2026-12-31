@@ -84,29 +84,33 @@ model User {
   notificationPrefs Json      @default("{}")
   lastLoginAt       DateTime?
   loginCount        Int       @default(0)
+  settings          Json      @default("{}") // small personal choices, for example a hidden first-time guide
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  memberships     ProjectMember[]
-  projects        Project[]        @relation("createdProjects")
-  testCases       TestCase[]
-  executions      TestExecution[]
-  reportedBugs    Bug[]            @relation("reportedBugs")
-  assignedBugs    Bug[]            @relation("assignedBugs")
-  comments        BugComment[]
-  apiRuns         ApiExecution[]
-  activities      ActivityLog[]
-  chats           ChatSession[]
-  requirements    Requirement[]    @relation("createdRequirements")
-  dataSets        TestDataSet[]
-  attachments     BugAttachment[]
-  documents       Document[]
-  automationRuns  AutomationRun[]
-  performanceRuns PerformanceRun[]
-  notifications   Notification[]
-  passwordResets  PasswordReset[]
-  createdRuns     TestRun[]        @relation("createdRuns")
-  runItems        TestRunItem[]    @relation("assignedRunItems")
+  memberships      ProjectMember[]
+  projects         Project[]             @relation("createdProjects")
+  testCases        TestCase[]
+  executions       TestExecution[]
+  reportedBugs     Bug[]                 @relation("reportedBugs")
+  assignedBugs     Bug[]                 @relation("assignedBugs")
+  comments         BugComment[]
+  apiRuns          ApiExecution[]
+  activities       ActivityLog[]
+  chats            ChatSession[]
+  requirements     Requirement[]         @relation("createdRequirements")
+  dataSets         TestDataSet[]
+  attachments      BugAttachment[]
+  documents        Document[]
+  automationRuns   AutomationRun[]
+  performanceRuns  PerformanceRun[]
+  notifications    Notification[]
+  passwordResets   PasswordReset[]
+  createdRuns      TestRun[]             @relation("createdRuns")
+  runItems         TestRunItem[]         @relation("assignedRunItems")
+  resultFiles      ExecutionAttachment[]
+  bugEvents        BugEvent[]
+  releaseDecisions Release[]             @relation("releaseDecisions")
 }
 
 model Project {
@@ -159,13 +163,16 @@ model ProjectMember {
 }
 
 model TestSuite {
-  id        String     @id @default(cuid())
+  id        String      @id @default(cuid())
   projectId String
+  parentId  String? // suites can hold suites, like folders
   name      String
-  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent    TestSuite?  @relation("folders", fields: [parentId], references: [id], onDelete: SetNull)
+  children  TestSuite[] @relation("folders")
   testCases TestCase[]
 
-  @@unique([projectId, name])
+  @@index([projectId])
 }
 
 model TestCase {
@@ -177,6 +184,7 @@ model TestCase {
   description    String    @default("")
   preconditions  String    @default("")
   steps          Json      @default("[]")
+  stepExpected   Json      @default("[]") // expected result of each step, in the same order as steps
   testData       String    @default("")
   expectedResult String
   actualResult   String    @default("")
@@ -204,23 +212,24 @@ model TestCase {
 }
 
 model TestExecution {
-  id           String    @id @default(cuid())
+  id           String                @id @default(cuid())
   testCaseId   String
   status       RunStatus
-  actualResult String    @default("")
-  stepResults  Json      @default("[]")
+  actualResult String                @default("")
+  stepResults  Json                  @default("[]")
   // What was tested, kept with the result so later edits to the test case never change it.
   snapshot     Json?
   caseVersion  Int?
-  build        String    @default("")
-  environment  String    @default("")
+  build        String                @default("")
+  environment  String                @default("")
   runId        String?
   executedById String
-  executedAt   DateTime  @default(now())
-  testCase     TestCase  @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
-  executedBy   User      @relation(fields: [executedById], references: [id])
-  run          TestRun?  @relation(fields: [runId], references: [id], onDelete: SetNull)
+  executedAt   DateTime              @default(now())
+  testCase     TestCase              @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  executedBy   User                  @relation(fields: [executedById], references: [id])
+  run          TestRun?              @relation(fields: [runId], references: [id], onDelete: SetNull)
   bugs         Bug[]
+  attachments  ExecutionAttachment[]
 
   @@index([testCaseId])
   @@index([runId])
@@ -260,9 +269,42 @@ model Bug {
   duplicates  Bug[]           @relation("duplicates")
   comments    BugComment[]
   attachments BugAttachment[]
+  events      BugEvent[]
 
   @@unique([projectId, code])
   @@index([projectId, status])
+  @@index([assigneeId])
+}
+
+/// One change to a bug: who changed what, from which value to which.
+model BugEvent {
+  id        String   @id @default(cuid())
+  bugId     String
+  userId    String
+  field     String
+  from      String   @default("")
+  to        String   @default("")
+  createdAt DateTime @default(now())
+  bug       Bug      @relation(fields: [bugId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([bugId, createdAt])
+}
+
+/// A screenshot or file added to a test result.
+model ExecutionAttachment {
+  id           String        @id @default(cuid())
+  executionId  String
+  fileName     String
+  mimeType     String
+  size         Int
+  data         Bytes
+  uploadedById String
+  createdAt    DateTime      @default(now())
+  execution    TestExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  uploadedBy   User          @relation(fields: [uploadedById], references: [id])
+
+  @@index([executionId])
 }
 
 model BugComment {
@@ -596,16 +638,23 @@ enum ReleaseStatus {
 
 /// A version of the product being tested, for example "1.1".
 model Release {
-  id          String        @id @default(cuid())
-  projectId   String
-  name        String
-  description String        @default("")
-  targetDate  DateTime?
-  status      ReleaseStatus @default(PLANNED)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  runs        TestRun[]
+  id           String        @id @default(cuid())
+  projectId    String
+  name         String
+  description  String        @default("")
+  targetDate   DateTime?
+  status       ReleaseStatus @default(PLANNED)
+  rules        Json          @default("{}") // what must be true before this release is ready
+  shareToken   String?       @unique // read-only page for people without an account
+  decision     String? // GO or NO_GO, chosen by a person
+  decisionNote String        @default("")
+  decidedAt    DateTime?
+  decidedById  String?
+  decidedBy    User?         @relation("releaseDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  runs         TestRun[]
 
   @@unique([projectId, name])
 }

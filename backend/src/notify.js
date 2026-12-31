@@ -6,11 +6,13 @@ import { prisma } from './db.js';
 export const NOTIFICATION_TYPES = {
   bugAssigned: 'A bug is assigned to me',
   bugStatus: 'A bug I reported changes status',
+  mention: 'Someone mentions me in a comment',
+  bugComment: 'Someone comments on a bug I am part of',
   runAssigned: 'Tests in a run are assigned to me',
   runFinished: 'My automation or performance run finishes',
   projectAdded: 'I am added to a project',
 };
-export const DEFAULT_PREFS = { email: { bugAssigned: true, bugStatus: true, runAssigned: true, runFinished: false, projectAdded: true } };
+export const DEFAULT_PREFS = { email: { bugAssigned: true, bugStatus: true, mention: true, bugComment: false, runAssigned: true, runFinished: false, projectAdded: true } };
 export const prefsOf = (user) => ({ email: { ...DEFAULT_PREFS.email, ...(user.notificationPrefs?.email || {}) } });
 
 export const outbox = []; // last emails, kept in memory for tests and local debugging

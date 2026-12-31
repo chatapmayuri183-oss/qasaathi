@@ -1,5 +1,5 @@
-import express, { Router } from 'express';
-import { detectType, safeFileName } from '../utils/files.js';
+import { Router } from 'express';
+import { fileSelect, rawFile, readFile, sendFile } from '../utils/attachments.js';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { logActivity, ownerOrAdmin } from '../middleware/auth.js';
@@ -62,12 +62,26 @@ const include = {
   duplicateOf: { select: { id: true, code: true, title: true } },
 };
 
+// Changes that are worth a line in the history. Long texts only say that they changed.
+const TRACKED = ['title', 'status', 'resolution', 'severity', 'priority', 'module', 'environment', 'description', 'steps', 'expectedResult', 'actualResult'];
+const LONG = ['description', 'steps', 'expectedResult', 'actualResult'];
+const recordEvents = (db, req, bugId, events) => (events.length ? db.bugEvent.createMany({ data: events.map((e) => ({ bugId, userId: req.user.id, ...e })) }) : null);
+const nameOf = async (id) => (id ? (await prisma.user.findUnique({ where: { id }, select: { name: true } }))?.name || '' : '');
+
+async function changesOf(bug, data) {
+  const events = TRACKED.filter((k) => data[k] !== undefined && (data[k] ?? '') !== (bug[k] ?? ''))
+    .map((field) => (LONG.includes(field) ? { field } : { field, from: bug[field] ?? '', to: data[field] ?? '' }));
+  if (data.assigneeId !== undefined && data.assigneeId !== bug.assigneeId) events.push({ field: 'assignee', from: bug.assignee?.name || '', to: await nameOf(data.assigneeId) });
+  return events;
+}
+
 const find = async (req) => {
   const bug = await prisma.bug.findFirst({
     where: { projectId: req.project.id, OR: [{ id: req.params.id }, { code: req.params.id }] },
     include: {
       ...include,
-      comments: { orderBy: { createdAt: 'asc' }, include: { author: { select: { name: true } } } },
+      comments: { orderBy: { createdAt: 'asc' }, include: { author: { select: { id: true, name: true } } } },
+      events: { orderBy: { createdAt: 'asc' }, take: 300, include: { user: { select: { name: true } } } },
       attachments: { orderBy: { createdAt: 'asc' }, select: { id: true, fileName: true, mimeType: true, size: true, createdAt: true, uploadedBy: { select: { name: true } } } },
     },
   });
@@ -108,11 +122,41 @@ router.post('/', async (req, res) => {
         status: data.assigneeId ? 'ASSIGNED' : 'NEW',
       },
     });
+    // Screenshots of the failed result come along with the bug.
+    if (data.executionId) {
+      for (const { fileName, mimeType, size, data: bytes } of await tx.executionAttachment.findMany({ where: { executionId: data.executionId } })) {
+        await tx.bugAttachment.create({ data: { bugId: created.id, uploadedById: req.user.id, fileName, mimeType, size, data: bytes } });
+      }
+    }
     await logActivity(tx, req, `Reported ${created.code} (${created.severity})`);
     return created;
   });
   await notify({ userId: bug.assigneeId, actorId: req.user.id, type: 'bugAssigned', message: `${bug.code} "${bug.title}" was assigned to you`, link: `/bugs/${bug.code}` });
   ok(res, bug, 'Bug reported', 201);
+});
+
+/** Changes several bugs at once. A bug that cannot make the asked move is left as it is and counted as skipped. */
+router.post('/bulk', async (req, res) => {
+  const { ids, archive, ...data } = parse(z.object({
+    ids: z.array(z.string()).min(1).max(500), archive: z.boolean().optional(), assigneeId: link, status: z.enum(STATUSES).optional(),
+    severity: z.enum(SEVERITIES).optional(), priority: z.enum(PRIORITIES).optional(),
+  }), req.body);
+  if (!archive && !Object.values(data).some((v) => v !== undefined)) throw new HttpError(400, 'Choose what to change');
+  await checkLinks(req, data);
+  const bugs = await prisma.bug.findMany({ where: { id: { in: ids }, projectId: req.project.id, archivedAt: null }, include });
+  let changed = 0;
+  for (const bug of bugs) {
+    const assignee = data.assigneeId !== undefined ? data.assigneeId : bug.assigneeId;
+    if (data.status && (!TRANSITIONS[bug.status].includes(data.status) || (data.status === 'ASSIGNED' && !assignee))) continue;
+    const changes = archive ? { archivedAt: new Date() } : { ...data, ...(data.status === 'CLOSED' && { resolution: 'FIXED' }), ...(data.status === 'REOPENED' && { resolution: null, duplicateOfId: null }) };
+    await prisma.bug.update({ where: { id: bug.id }, data: changes });
+    await recordEvents(prisma, req, bug.id, archive ? [{ field: 'archived', to: 'yes' }] : await changesOf(bug, changes));
+    if (data.status) await notify({ userId: bug.createdById, actorId: req.user.id, type: 'bugStatus', message: `${bug.code} moved from ${words(bug.status)} to ${words(data.status)}`, link: `/bugs/${bug.code}` });
+    changed += 1;
+  }
+  if (data.assigneeId && changed) await notify({ userId: data.assigneeId, actorId: req.user.id, type: 'bugAssigned', message: `${changed} bug${changed === 1 ? ' was' : 's were'} assigned to you in ${req.project.key}`, link: '/' });
+  await logActivity(prisma, req, `${archive ? 'Archived' : 'Updated'} ${changed} bugs together`);
+  ok(res, { changed, skipped: ids.length - changed }, 'Bugs updated');
 });
 
 router.get('/:id', async (req, res) => ok(res, await find(req)));
@@ -138,7 +182,8 @@ router.patch('/:id', async (req, res) => {
     if (data.status === 'CLOSED') changes.resolution = 'FIXED';
     if (data.status === 'REOPENED') { changes.resolution = null; changes.duplicateOfId = null; }
   }
-  await prisma.bug.update({ where: { id: bug.id }, data: changes });
+  const events = await changesOf(bug, changes);
+  await prisma.$transaction(async (tx) => { await tx.bug.update({ where: { id: bug.id }, data: changes }); await recordEvents(tx, req, bug.id, events); });
   if (data.assigneeId && data.assigneeId !== bug.assigneeId) {
     await notify({ userId: data.assigneeId, actorId: req.user.id, type: 'bugAssigned', message: `${bug.code} "${bug.title}" was assigned to you`, link: `/bugs/${bug.code}` });
   }
@@ -162,6 +207,7 @@ router.delete('/:id', async (req, res) => {
     return ok(res, null, 'Bug deleted for good');
   }
   await prisma.bug.update({ where: { id: bug.id }, data: { archivedAt: new Date() } });
+  await recordEvents(prisma, req, bug.id, [{ field: 'archived', to: 'yes' }]);
   await logActivity(prisma, req, `Archived ${bug.code}`);
   return ok(res, null, 'Bug archived');
 });
@@ -169,6 +215,7 @@ router.delete('/:id', async (req, res) => {
 router.post('/:id/restore', async (req, res) => {
   const bug = await find(req);
   await prisma.bug.update({ where: { id: bug.id }, data: { archivedAt: null } });
+  await recordEvents(prisma, req, bug.id, [{ field: 'archived', from: 'yes' }]);
   await logActivity(prisma, req, `Restored ${bug.code}`);
   ok(res, await find(req), 'Bug restored');
 });
@@ -184,6 +231,7 @@ router.post('/:id/retest', async (req, res) => {
   const status = passed ? 'VERIFIED' : 'REOPENED';
   await prisma.$transaction([
     prisma.bug.update({ where: { id: bug.id }, data: { status } }),
+    prisma.bugEvent.create({ data: { bugId: bug.id, userId: req.user.id, field: 'status', from: bug.status, to: status } }),
     prisma.bugComment.create({ data: { bugId: bug.id, authorId: req.user.id,
       body: `Retest ${passed ? 'passed' : 'failed'}: ${result.testCase.code}${result.run ? ` in ${result.run.code}` : ''}${result.build ? `, build ${result.build}` : ''}${result.environment ? `, ${result.environment}` : ''}.${result.actualResult ? ` Actual result: ${result.actualResult}` : ''}`.slice(0, 2000) } }),
   ]);
@@ -196,42 +244,32 @@ router.post('/:id/retest', async (req, res) => {
 
 router.post('/:id/comments', async (req, res) => {
   const bug = await find(req);
-  const { body } = parse(z.object({ body: z.string().trim().min(1).max(2000) }), req.body);
-  ok(res, await prisma.bugComment.create({ data: { body, bugId: bug.id, authorId: req.user.id } }), 'Comment added', 201);
+  const { body, mentions } = parse(z.object({ body: z.string().trim().min(1).max(2000), mentions: z.array(z.string()).max(20).default([]) }), req.body);
+  const comment = await prisma.bugComment.create({ data: { body, bugId: bug.id, authorId: req.user.id } });
+  const members = new Set((await prisma.projectMember.findMany({ where: { projectId: req.project.id }, select: { userId: true } })).map((m) => m.userId));
+  const mentioned = new Set(mentions.filter((id) => members.has(id)));
+  const link = `/bugs/${bug.code}`;
+  const says = `${body.replace(/\s+/g, ' ').slice(0, 120)}${body.length > 120 ? '…' : ''}`;
+  for (const userId of mentioned) await notify({ userId, actorId: req.user.id, type: 'mention', message: `${req.user.name} mentioned you on ${bug.code}: ${says}`, link });
+  // Everyone already part of this bug hears about it once, as long as they can still open the project.
+  for (const userId of new Set([bug.createdById, bug.assigneeId, ...bug.comments.map((c) => c.author.id)])) {
+    if (members.has(userId) && !mentioned.has(userId)) await notify({ userId, actorId: req.user.id, type: 'bugComment', message: `${req.user.name} commented on ${bug.code}: ${says}`, link });
+  }
+  ok(res, comment, 'Comment added', 201);
 });
 
 // ---- attachments (screenshots, logs, PDFs) ----
-const MAX_BYTES = 5 * 1024 * 1024;
-const MAX_FILES = 10;
-
-router.post('/:id/attachments', express.raw({ type: () => true, limit: MAX_BYTES }), async (req, res) => {
+router.post('/:id/attachments', rawFile, async (req, res) => {
   const bug = await find(req);
-  const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-  if (!data.length) throw new HttpError(400, 'The file is empty');
-  const fileName = safeFileName(decodeURIComponent(req.get('x-file-name') || 'file'));
-  const mimeType = detectType(data, fileName);
-  if (!mimeType) throw new HttpError(415, 'Allowed files: PNG, JPEG, GIF, WebP, PDF, and text files (.txt, .log, .csv, .json, .md, .har, .xml)');
-  if (bug.attachments.length >= MAX_FILES) throw new HttpError(409, `A bug can have at most ${MAX_FILES} attachments`);
-  const attachment = await prisma.bugAttachment.create({
-    data: { bugId: bug.id, fileName, mimeType, size: data.length, data, uploadedById: req.user.id },
-    select: { id: true, fileName: true, mimeType: true, size: true, createdAt: true },
-  });
-  await logActivity(prisma, req, `Attached ${fileName} to ${bug.code}`);
+  const file = readFile(req, bug.attachments.length, 'A bug');
+  const attachment = await prisma.bugAttachment.create({ data: { ...file, bugId: bug.id, uploadedById: req.user.id }, select: fileSelect });
+  await logActivity(prisma, req, `Attached ${file.fileName} to ${bug.code}`);
   ok(res, attachment, 'File attached', 201);
 });
 
 router.get('/:id/attachments/:attachmentId', async (req, res) => {
   const bug = await find(req);
-  const file = await prisma.bugAttachment.findFirst({ where: { id: req.params.attachmentId, bugId: bug.id } });
-  if (!file) throw new HttpError(404, 'Attachment not found');
-  const inline = file.mimeType.startsWith('image/') && req.query.download !== '1';
-  res.set({
-    'Content-Type': file.mimeType.startsWith('text/') ? `${file.mimeType}; charset=utf-8` : file.mimeType,
-    'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${file.fileName.replace(/"/g, '')}"`,
-    'Cache-Control': 'private, max-age=300',
-    'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
-  });
-  res.send(Buffer.from(file.data));
+  sendFile(req, res, await prisma.bugAttachment.findFirst({ where: { id: req.params.attachmentId, bugId: bug.id } }));
 });
 
 router.delete('/:id/attachments/:attachmentId', async (req, res) => {

@@ -21,7 +21,7 @@ const password = z.string().min(8, 'at least 8 characters').max(72)
 const email = z.email().max(200).transform((s) => s.toLowerCase());
 const name = z.string().trim().min(2).max(80);
 
-export const publicUser = ({ id, name, email, role }) => ({ id, name, email, role });
+export const publicUser = ({ id, name, email, role, settings }) => ({ id, name, email, role, settings: settings || {} });
 const adminUser = (u) => ({ ...publicUser(u), createdAt: u.createdAt, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount });
 
 router.post('/register', limiter, async (req, res) => {
@@ -59,6 +59,12 @@ router.get('/me', authenticate, (req, res) => ok(res, publicUser(req.user)));
 router.patch('/me', authenticate, async (req, res) => {
   const data = parse(z.object({ name }), req.body);
   ok(res, publicUser(await prisma.user.update({ where: { id: req.user.id }, data })), 'Profile updated');
+});
+
+/** Small personal choices, such as a hidden first-time guide. */
+router.patch('/me/settings', authenticate, async (req, res) => {
+  const data = parse(z.object({ hideGuide: z.boolean() }).partial(), req.body);
+  ok(res, publicUser(await prisma.user.update({ where: { id: req.user.id }, data: { settings: { ...req.user.settings, ...data } } })), 'Saved');
 });
 
 router.post('/change-password', authenticate, limiter, async (req, res) => {

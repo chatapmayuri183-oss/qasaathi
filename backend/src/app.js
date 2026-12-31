@@ -20,6 +20,8 @@ import security, { sandboxPublic } from './routes/security.js';
 import automation from './routes/automation.js';
 import performance from './routes/performance.js';
 import runs, { releases } from './routes/runs.js';
+import search from './routes/search.js';
+import share from './routes/share.js';
 import notifications from './routes/notifications.js';
 import { openapiSpec } from './openapi.js';
 import { aiStatus } from './ai/providers.js';
@@ -52,6 +54,8 @@ app.use('/api', (req, _res, next) => {
 
 app.use('/api/sandbox', sandboxPublic); // intentionally vulnerable demo pages, isolated by CSP sandbox
 app.use('/api/auth', auth);
+app.use('/api/share', share); // read-only release pages for people without an account
+app.use('/api/search', authenticate, search);
 app.use('/api/dashboard', authenticate, dashboard);
 app.use('/api/notifications', authenticate, notifications);
 app.use('/api/projects', authenticate, canWrite, projects);

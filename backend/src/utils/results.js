@@ -16,7 +16,7 @@ export const resultSchema = z.object({
 
 /** The parts of a test case that decide what was tested. Saved with every result. */
 export const snapshotOf = (tc) => ({
-  title: tc.title, preconditions: tc.preconditions, steps: tc.steps, testData: tc.testData, expectedResult: tc.expectedResult,
+  title: tc.title, preconditions: tc.preconditions, steps: tc.steps, stepExpected: tc.stepExpected || [], testData: tc.testData, expectedResult: tc.expectedResult,
 });
 
 /** Saves a result, updates the test case (and the run item), and says which open bugs this result affects. */

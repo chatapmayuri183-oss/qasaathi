@@ -5,7 +5,10 @@ import { prisma } from '../db.js';
 import { logActivity, ownerOrAdmin } from '../middleware/auth.js';
 import { notify } from '../notify.js';
 import { HttpError, ok, parse } from '../utils/http.js';
+import { suiteFilter } from '../utils/suites.js';
 import { recordResult, resultSchema } from '../utils/results.js';
+import crypto from 'node:crypto';
+import { readiness, rulesSchema } from '../utils/readiness.js';
 import { TYPES } from '../constants.js';
 
 const router = Router({ mergeParams: true });
@@ -65,7 +68,7 @@ async function chooseCases(req, select) {
   const where = { projectId: req.project.id, archivedAt: null };
   if (select.mode === 'ids') where.id = { in: select.ids || [] };
   if (select.mode === 'filter') {
-    if (select.suiteId) where.suiteId = select.suiteId;
+    if (select.suiteId) Object.assign(where, await suiteFilter(req.project.id, select.suiteId));
     if (select.module) where.module = { equals: select.module, mode: 'insensitive' };
     if (select.priorities?.length) where.priority = { in: select.priorities };
     if (select.types?.length) where.type = { in: select.types };
@@ -215,13 +218,13 @@ const releaseSchema = z.object({
   status: z.enum(RELEASE_STATUSES).optional(),
 });
 const findRelease = async (req) => {
-  const release = await prisma.release.findFirst({ where: { id: req.params.id, projectId: req.project.id } });
+  const release = await prisma.release.findFirst({ where: { id: req.params.id, projectId: req.project.id }, include: { decidedBy: { select: { name: true } } } });
   if (!release) throw new HttpError(404, 'Release not found');
   return release;
 };
 
 releases.get('/', async (req, res) => ok(res, await prisma.release.findMany({
-  where: { projectId: req.project.id }, orderBy: [{ createdAt: 'desc' }], include: { _count: { select: { runs: true } } },
+  where: { projectId: req.project.id }, orderBy: [{ createdAt: 'desc' }], omit: { shareToken: true }, include: { _count: { select: { runs: true } } },
 })));
 
 releases.post('/', async (req, res) => {
@@ -234,9 +237,49 @@ releases.post('/', async (req, res) => {
 
 releases.patch('/:id', async (req, res) => {
   const release = await findRelease(req);
-  const updated = await prisma.release.update({ where: { id: release.id }, data: parse(releaseSchema.partial(), req.body) });
+  const data = parse(releaseSchema.partial(), req.body);
+  if (data.name && await prisma.release.findFirst({ where: { projectId: req.project.id, name: data.name, id: { not: release.id } } })) throw new HttpError(409, `Release ${data.name} already exists`);
+  const { shareToken, ...updated } = await prisma.release.update({ where: { id: release.id }, data });
   await logActivity(prisma, req, `Updated release ${updated.name}`);
   ok(res, updated, 'Release saved');
+});
+
+/** Is this release ready? See utils/readiness.js for how it is worked out. */
+releases.get('/:id', async (req, res) => {
+  const release = await findRelease(req);
+  ok(res, { ...(await readiness(release)), shareToken: release.shareToken });
+});
+
+releases.put('/:id/rules', async (req, res) => {
+  ownerOrAdmin(req);
+  const release = await findRelease(req);
+  await prisma.release.update({ where: { id: release.id }, data: { rules: { ...release.rules, ...parse(rulesSchema, req.body) } } });
+  await logActivity(prisma, req, `Changed what release ${release.name} needs to be ready`);
+  ok(res, await readiness(await findRelease(req)), 'Rules saved');
+});
+
+// The numbers advise; a person decides, and the reason stays with the release.
+releases.put('/:id/decision', async (req, res) => {
+  const release = await findRelease(req);
+  const { decision, note } = parse(z.object({ decision: z.enum(['GO', 'NO_GO']).nullable(), note: z.string().trim().max(2000).default('') }), req.body);
+  await prisma.release.update({ where: { id: release.id }, data: { decision, decisionNote: decision ? note : '', decidedAt: decision ? new Date() : null, decidedById: decision ? req.user.id : null } });
+  await logActivity(prisma, req, decision ? `Decided ${decision === 'GO' ? 'to ship' : 'not to ship'} release ${release.name}` : `Took back the decision on release ${release.name}`);
+  ok(res, await readiness(await findRelease(req)), 'Decision saved');
+});
+
+releases.post('/:id/share', async (req, res) => {
+  ownerOrAdmin(req);
+  const release = await findRelease(req);
+  const { shareToken } = await prisma.release.update({ where: { id: release.id }, data: { shareToken: crypto.randomBytes(24).toString('hex') } });
+  await logActivity(prisma, req, `Made a read-only link for release ${release.name}`);
+  ok(res, { shareToken }, 'Link created', 201);
+});
+releases.delete('/:id/share', async (req, res) => {
+  ownerOrAdmin(req);
+  const release = await findRelease(req);
+  await prisma.release.update({ where: { id: release.id }, data: { shareToken: null } });
+  await logActivity(prisma, req, `Switched off the read-only link for release ${release.name}`);
+  ok(res, null, 'The link no longer works');
 });
 
 releases.delete('/:id', async (req, res) => {
