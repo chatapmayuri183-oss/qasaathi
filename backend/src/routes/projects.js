@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import Papa from 'papaparse';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { projectAccess, projectRole, isOwnerOrAdmin, logActivity, ownerOrAdmin } from '../middleware/auth.js';
@@ -6,7 +7,8 @@ import { notify } from '../notify.js';
 import { rateLimit } from 'express-rate-limit';
 import { config } from '../config.js';
 import { invite, ROLE_TEXT } from './invites.js';
-import { HttpError, ok, parse } from '../utils/http.js';
+import { HttpError, ok, paging, parse } from '../utils/http.js';
+import { audit } from '../utils/audit.js';
 import { createSample } from '../utils/sample.js';
 import { withSubfolders } from '../utils/suites.js';
 
@@ -66,6 +68,28 @@ router.get('/:projectId', projectAccess, async (req, res) => {
   ok(res, { ...req.project, members: visible, suites, invites, myRole: req.projectRole });
 });
 
+/** Everything that happened in the project: for leads, on screen or as CSV. */
+router.get('/:projectId/activity', projectAccess, async (req, res) => {
+  ownerOrAdmin(req);
+  const { search, userId, from, to, format } = req.query;
+  const day = (v, end) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !Number.isNaN(Date.parse(v)) ? new Date(Date.parse(v) + (end ? 86_400_000 : 0)) : undefined);
+  const where = {
+    projectId: req.project.id,
+    ...(typeof search === 'string' && search.trim() && { message: { contains: search.trim(), mode: 'insensitive' } }),
+    ...(typeof userId === 'string' && userId && { userId }),
+    createdAt: { gte: day(from), lt: day(to, true) },
+  };
+  const list = { where, orderBy: { createdAt: 'desc' }, include: { user: { select: { name: true } } } };
+  if (format === 'csv') {
+    const safe = (v) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+    const rows = (await prisma.activityLog.findMany({ ...list, take: 50_000 })).map((a) => ({ time: a.createdAt.toISOString(), person: safe(a.user.name), what: safe(a.message) }));
+    return res.type('text/csv').attachment(`${req.project.key}-activity.csv`).send(`\uFEFF${Papa.unparse({ fields: ['time', 'person', 'what'], data: rows })}`);
+  }
+  const { page, pageSize, skip, take } = paging({ pageSize: 50, ...req.query });
+  const [total, items] = await Promise.all([prisma.activityLog.count({ where }), prisma.activityLog.findMany({ ...list, skip, take })]);
+  return ok(res, { items, total, page, pageSize });
+});
+
 router.patch('/:projectId', projectAccess, async (req, res) => {
   ownerOrAdmin(req);
   const data = parse(z.object(fields).partial(), req.body);
@@ -78,6 +102,7 @@ router.patch('/:projectId', projectAccess, async (req, res) => {
 router.delete('/:projectId', projectAccess, async (req, res) => {
   if (req.user.role !== 'ADMIN' && req.project.createdById !== req.user.id) throw new HttpError(403, 'Only the person who created the project or an admin can delete it');
   await prisma.project.delete({ where: { id: req.project.id } });
+  await audit('PROJECT_DELETED', { userId: req.user.id, detail: `${req.project.key} ${req.project.name}` });
   ok(res, null, 'Project deleted');
 });
 

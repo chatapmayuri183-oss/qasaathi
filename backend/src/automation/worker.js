@@ -12,6 +12,7 @@ import { config } from '../config.js';
 import { prisma } from '../db.js';
 import { notify } from '../notify.js';
 
+import { finishSchedule } from '../utils/scheduleResult.js';
 import { recordAutomated } from '../utils/automated.js';
 
 const require = createRequire(import.meta.url);
@@ -193,7 +194,8 @@ async function execute(runId) {
           tests: tests.map((t) => ({ name: t.title, status: t.status.toUpperCase(), message: t.error || '' })) })).results.length;
       } catch (error) { console.error('Automation results were not saved to test cases:', error.message); }
     }
-    await notify({ userId: run.triggeredById, type: 'runFinished', message: `Automation run "${run.scriptName}" ${state.toLowerCase()}: ${passed} passed, ${failed} failed${updated ? `. ${updated} test case${updated === 1 ? '' : 's'} updated` : ''}`, link: '/automation' });
+    if (run.scheduleId) await finishSchedule(run.scheduleId, state === 'PASSED', `${passed} passed, ${failed} failed`, '/automation');
+    else await notify({ userId: run.triggeredById, type: 'runFinished', message: `Automation run "${run.scriptName}" ${state.toLowerCase()}: ${passed} passed, ${failed} failed${updated ? `. ${updated} test case${updated === 1 ? '' : 's'} updated` : ''}`, link: '/automation' });
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }

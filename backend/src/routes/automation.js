@@ -11,7 +11,7 @@ import { HttpError, ok, parse } from '../utils/http.js';
 
 const router = Router({ mergeParams: true });
 const scriptSchema = z.object({ name: z.string().trim().min(2).max(100), code: z.string().min(10).max(50_000) });
-const canRun = (user) => ['ADMIN', 'AUTOMATION_ENGINEER'].includes(user.role);
+export const canRun = (user) => ['ADMIN', 'AUTOMATION_ENGINEER'].includes(user.role);
 
 router.get('/status', (req, res) => ok(res, { ...automationStatus(), canRun: canRun(req.user) }));
 
@@ -59,20 +59,23 @@ router.delete('/scripts/:id', async (req, res) => {
   ok(res, null, 'Script deleted');
 });
 
-router.post('/scripts/:id/run', async (req, res) => {
+/** Also used by schedules. */
+export async function startScript(req, scriptId, { testRunId, scheduleId } = {}) {
   const status = automationStatus();
   if (!status.enabled) throw new HttpError(403, 'Running scripts is switched off on this website.');
   if (!canRun(req.user)) throw new HttpError(403, 'Only Admins and Automation Engineers can run scripts');
   if (status.queued >= 10) throw new HttpError(429, 'The run queue is full. Try again in a minute.');
-  const script = await findScript(req);
-  const testRun = await openRun(req.project.id, req.body?.testRunId);
+  const script = await prisma.automationScript.findFirst({ where: { id: scriptId, projectId: req.project.id } });
+  if (!script) throw new HttpError(404, 'Script not found');
+  const testRun = await openRun(req.project.id, testRunId);
   const problems = checkScript(script.code);
   if (problems.length) throw new HttpError(400, `The script can't run: ${problems.join('; ')}`, problems);
-  const run = await prisma.automationRun.create({ data: { projectId: req.project.id, scriptId: script.id, scriptName: script.name, code: script.code, triggeredById: req.user.id, testRunId: testRun?.id } });
+  const run = await prisma.automationRun.create({ data: { projectId: req.project.id, scriptId: script.id, scriptName: script.name, code: script.code, triggeredById: req.user.id, testRunId: testRun?.id, scheduleId } });
   await logActivity(prisma, req, `Started automation run "${script.name}"`);
   enqueue(run.id);
-  ok(res, run, 'Run queued', 201);
-});
+  return run;
+}
+router.post('/scripts/:id/run', async (req, res) => ok(res, await startScript(req, req.params.id, { testRunId: req.body?.testRunId }), 'Run queued', 201));
 
 router.get('/runs', async (req, res) => ok(res, await prisma.automationRun.findMany({
   where: { projectId: req.project.id, ...(req.query.scriptId && { scriptId: String(req.query.scriptId) }) }, orderBy: { createdAt: 'desc' }, take: 30,

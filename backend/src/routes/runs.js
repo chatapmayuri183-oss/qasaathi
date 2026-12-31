@@ -23,7 +23,7 @@ const details = {
   environment: z.string().trim().max(100).optional(),
   releaseId: optionalId,
 };
-const selection = z.object({
+export const selection = z.object({
   mode: z.enum(['all', 'filter', 'ids', 'run']).default('all'),
   ids: z.array(z.string()).max(MAX_ITEMS).optional(),
   suiteId: z.string().optional(),
@@ -65,7 +65,7 @@ export async function countsByRun(runIds) {
   return out;
 }
 
-async function chooseCases(req, select) {
+export async function chooseCases(req, select) {
   const where = { projectId: req.project.id, archivedAt: null, ...(select.approvedOnly && { reviewState: 'APPROVED' }) };
   if (select.mode === 'ids') where.id = { in: select.ids || [] };
   if (select.mode === 'filter') {
@@ -98,8 +98,9 @@ router.get('/', async (req, res) => {
 // How many test cases a choice would add, shown before the run is created.
 router.post('/preview', async (req, res) => ok(res, { count: (await chooseCases(req, parse(selection, req.body))).length }));
 
-router.post('/', async (req, res) => {
-  const { select, assigneeId, ...data } = parse(z.object({ ...details, assigneeId: optionalId, select: selection.default({ mode: 'all' }) }), req.body);
+/** Also used by schedules. */
+export async function createRun(req, body) {
+  const { select, assigneeId, ...data } = parse(z.object({ ...details, assigneeId: optionalId, select: selection.default({ mode: 'all' }) }), body);
   await checkRelease(req, data.releaseId);
   await checkMember(req, assigneeId);
   const cases = await chooseCases(req, select);
@@ -117,7 +118,11 @@ router.post('/', async (req, res) => {
     return created;
   }, { timeout: 30_000 });
   await notify({ userId: assigneeId, actorId: req.user.id, type: 'runAssigned', message: `${cases.length} tests in ${run.code} "${run.name}" were assigned to you`, link: `/test-runs/${run.code}` });
-  ok(res, { ...run, total: cases.length }, `${run.code} started`, 201);
+  return { ...run, total: cases.length };
+}
+router.post('/', async (req, res) => {
+  const run = await createRun(req, req.body);
+  ok(res, run, `${run.code} started`, 201);
 });
 
 router.get('/:id', async (req, res) => {

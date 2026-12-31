@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import Papa from 'papaparse';
 import { prisma } from '../db.js';
+import { unstableTests } from '../utils/unstable.js';
 import { loadRtm } from './requirements.js';
 import { HttpError, ok } from '../utils/http.js';
 
@@ -32,7 +33,7 @@ export async function buildReport(project, query) {
   const openBugs = { ...live, status: { in: OPEN } };
   const results = { testCase: { projectId }, ...(since && { executedAt: { gte: since } }) };
 
-  const [byModule, byPriority, byType, runsByStatus, perDay, topFailing, testers, bugStatus, bugModule, openSeverity, openPriority, createdInRange, closedInRange, age, oldest, api, endpoints, rtm] = await Promise.all([
+  const [byModule, byPriority, byType, runsByStatus, perDay, topFailing, testers, bugStatus, bugModule, openSeverity, openPriority, createdInRange, closedInRange, age, oldest, api, endpoints, rtm, unstable] = await Promise.all([
     prisma.testCase.groupBy({ by: ['module', 'status'], where: live, _count: true }),
     prisma.testCase.groupBy({ by: ['priority'], where: live, _count: true }),
     prisma.testCase.groupBy({ by: ['type'], where: live, _count: true }),
@@ -59,6 +60,7 @@ export async function buildReport(project, query) {
       count(*) FILTER (WHERE passed)::int AS passed, round(avg("durationMs"))::int AS "avgMs", percentile_disc(0.95) WITHIN GROUP (ORDER BY "durationMs")::int AS "p95Ms"
       FROM "ApiExecution" WHERE "projectId" = ${projectId} AND "createdAt" >= ${from} GROUP BY 1 ORDER BY "avgMs" DESC LIMIT 15`,
     loadRtm(projectId),
+    unstableTests(projectId),
   ]);
 
   // ---- Test execution ----
@@ -91,7 +93,7 @@ export async function buildReport(project, query) {
       passRate: pct(statusNow.PASSED || 0, executed), statusNow,
       runsInRange: total(toMap(runsByStatus, 'status')), runsByStatus: toMap(runsByStatus, 'status'),
       trend, byModule: Object.values(modules).sort((a, b) => b.total - a.total),
-      byPriority: toMap(byPriority, 'priority'), byType: toMap(byType, 'type'), topFailing, byTester,
+      byPriority: toMap(byPriority, 'priority'), byType: toMap(byType, 'type'), topFailing, byTester, unstable,
     },
     defects: {
       total: total(byStatus), open, createdInRange, closedInRange,

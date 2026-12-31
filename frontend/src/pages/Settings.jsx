@@ -1,5 +1,7 @@
 import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
+import CompanySignIn from '../components/CompanySignIn.jsx';
+import TwoStep from '../components/TwoStep.jsx';
 import { Async, Field, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 
 export default function Settings() {
@@ -40,6 +42,8 @@ export default function Settings() {
         <Field name="currentPassword" label="Current password" type="password" required autoComplete="current-password" />
         <Field name="newPassword" label="New password (8+, letters and numbers)" type="password" required minLength={8} autoComplete="new-password" />
         <button className="btn-primary">Change password</button></form>
+      <TwoStep />
+      <CompanySignIn />
       </div>
     </>
   );

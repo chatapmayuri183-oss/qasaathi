@@ -203,10 +203,11 @@ router.delete('/environments/:id', async (req, res) => {
 });
 
 // ---- collection runner ----
-router.post('/run-collection', limiter, async (req, res) => {
+/** Also used by schedules. `req` needs only the project and the user. */
+export async function runCollection(req, body) {
   const { collection, environmentId, stopOnFailure, testRunId } = parse(z.object({
     collection: z.string().trim().min(1).max(60), environmentId: z.string().optional(), stopOnFailure: z.boolean().default(false), testRunId: z.string().optional(),
-  }), req.body);
+  }), body);
   const requests = await prisma.apiRequest.findMany({ where: { projectId: req.project.id, collection }, orderBy: { createdAt: 'asc' }, take: 50 });
   if (!requests.length) throw new HttpError(404, 'This collection has no saved requests');
   const testRun = await openRun(req.project.id, testRunId);
@@ -236,7 +237,11 @@ router.post('/run-collection', limiter, async (req, res) => {
   const recorded = await recordAutomated({ project: req.project, userId: req.user.id, source: 'API', run: testRun, environment: env.name || '',
     tests: results.map((r) => ({ name: r.name, caseId: r.testCaseId, status: r.passed ? 'PASSED' : 'FAILED',
       message: r.error || r.checks.filter((c) => !c.passed).map((c) => `${c.label}${c.detail ? ` (${c.detail})` : ''}`).join('; ') || (r.passed ? '' : `Status ${r.status}`) })) });
-  ok(res, { ...run, testCases: recorded.results, testRun: recorded.run }, `Collection finished: ${run.passed}/${run.total} passed`, 201);
+  return { ...run, testCases: recorded.results, testRun: recorded.run };
+}
+router.post('/run-collection', limiter, async (req, res) => {
+  const run = await runCollection(req, req.body);
+  ok(res, run, `Collection finished: ${run.passed}/${run.total} passed`, 201);
 });
 
 router.get('/runs', async (req, res) => ok(res, await prisma.apiCollectionRun.findMany({

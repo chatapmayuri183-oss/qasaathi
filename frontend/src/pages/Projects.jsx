@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import CustomFields from '../components/CustomFields.jsx';
 import JiraSettings from '../components/JiraSettings.jsx';
 import Team from '../components/Team.jsx';
@@ -74,7 +75,7 @@ export default function Projects() {
 
 function Manage({ id, onDeleted }) {
   const state = useLoad(`/projects/${id}`);
-  const { user } = useApp();
+  const { user, selectProject } = useApp();
   const { toast, confirm } = useUi();
   const act = async (path, options, message) => {
     try { if (path) await api(path, options); await state.reload(); toast(message); return true; }
@@ -106,6 +107,7 @@ function Manage({ id, onDeleted }) {
               {canWork && <button className="btn-danger" onClick={async () => (await confirm(`Delete suite "${s.name}"? Its test cases are kept.`)) && act(`/projects/${id}/suites/${s.id}`, { method: 'DELETE' }, 'Suite deleted')}>Delete</button>}</div>
           ))}
           {canWork && <form onSubmit={add('suites', 'Suite created')} className="flex gap-2"><input className="input" name="name" placeholder="New suite name *" aria-label="Suite name" required minLength={2} /><button className="btn whitespace-nowrap">Add suite</button></form>}
+          {p.myRole === 'LEAD' && <div className="flex flex-wrap items-center gap-2 text-sm"><h3 className="font-semibold">Activity log</h3><span className="mr-auto text-2">Who did what in this project, and when.</span><Link className="btn btn-sm" to="/activity" onClick={() => selectProject(id)}>Open activity log</Link></div>}
           {creator && <button className="btn-danger" onClick={remove}>Delete project</button>}
         </div>
       );

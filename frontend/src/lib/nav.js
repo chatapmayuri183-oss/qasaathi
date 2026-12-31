@@ -47,4 +47,4 @@ export const navFor = (role) => NAV_GROUPS
 
 export const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...TOP_BAR_PAGES];
 /** The page a path belongs to: /bugs/SHOP-BUG-001 belongs to /bugs. */
-export const navItem = (path) => { const first = `/${path.split('/')[1]}`; return NAV_ITEMS.find((i) => i.to === (['/releases', '/sessions'].includes(first) ? '/test-runs' : first)); };
+export const navItem = (path) => { const first = `/${path.split('/')[1]}`; return NAV_ITEMS.find((i) => i.to === (['/releases', '/sessions', '/schedules'].includes(first) ? '/test-runs' : first === '/activity' ? '/projects' : first)); };

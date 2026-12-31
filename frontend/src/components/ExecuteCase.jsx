@@ -97,6 +97,7 @@ export default function ExecuteCase({ caseId, run, item, position, onNext, onClo
         <div className="space-y-3 text-sm" onPaste={locked || saved ? undefined : (e) => { const pasted = [...e.clipboardData.files]; if (pasted.length) { e.preventDefault(); setFiles((f) => [...f, ...pasted].slice(0, 10)); } }}>
           <div className="flex flex-wrap items-center gap-2"><p className="mr-auto font-semibold">{tc.code} — {tc.title}</p><button className="btn btn-sm" onClick={() => setVersions(true)}>Version {tc.version}</button>{!run && <CopyLink path={`/test-cases/${tc.code}`} />}</div>
           {tc.archivedAt && <p className="callout">This test case is archived. Restore it to run it again.</p>}
+          {tc.unstable && <p className="callout tone-warn">Unstable: the automated result of this test switched {tc.unstable.switches} times in its last {tc.unstable.results.length} runs.</p>}
           {tc.preconditions && <p className="whitespace-pre-wrap"><b>Preconditions:</b> {tc.preconditions}</p>}
           {tc.testData && <p className="whitespace-pre-wrap"><b>Test data:</b> {tc.testData}</p>}
           {tc.requirements?.length > 0 && <p><b>Requirements:</b> {tc.requirements.map((r) => `${r.code} ${r.title}`).join(', ')}</p>}

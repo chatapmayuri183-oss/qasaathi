@@ -25,6 +25,8 @@ const Docs = lazy(() => import('./pages/Docs.jsx'));
 const TestCases = lazy(() => import('./pages/TestCases.jsx'));
 const TestRuns = lazy(() => import('./pages/TestRuns.jsx'));
 const Sessions = lazy(() => import('./pages/Sessions.jsx'));
+const Schedules = lazy(() => import('./pages/Schedules.jsx'));
+const ActivityLog = lazy(() => import('./pages/ActivityLog.jsx'));
 const ReleasePage = lazy(() => import('./pages/ReleasePage.jsx'));
 const Invite = lazy(() => import('./pages/Invite.jsx'));
 const SharedRelease = lazy(() => import('./pages/SharedRelease.jsx'));
@@ -184,6 +186,8 @@ function Shell({ user, setUser }) {
               <Route path="/performance" element={needsProject(<Performance />)} />
               <Route path="/test-cases/:code?" element={needsProject(<TestCases />)} />
               <Route path="/test-runs/:code?" element={needsProject(<TestRuns />)} />
+              <Route path="/schedules" element={needsProject(<Schedules />)} />
+              <Route path="/activity" element={needsProject(<ActivityLog />)} />
               <Route path="/sessions/:code?" element={needsProject(<Sessions />)} />
               <Route path="/releases/:key/:id" element={needsProject(<ReleasePage />)} />
               <Route path="/bugs/:code?" element={needsProject(<Bugs />)} />

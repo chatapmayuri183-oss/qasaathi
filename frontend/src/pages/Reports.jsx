@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import { useApp } from '../App.jsx';
@@ -39,6 +40,7 @@ function Bars({ data, keys, height = 220 }) {
     </ResponsiveContainer>
   );
 }
+const Results = ({ value }) => <span className="inline-flex gap-1" role="img" aria-label={[...value].map((c) => (c === 'P' ? 'passed' : 'failed')).join(', ')}>{[...value].map((c, i) => <span key={i} aria-hidden="true" className={`tag !px-1.5 ${c === 'P' ? 'tone-pass' : 'tone-fail'}`}>{c}</span>)}</span>;
 const toBars = (obj, order) => order.map((k) => ({ key: k, name: label(k), count: obj[k] || 0 }));
 
 export default function Reports() {
@@ -61,6 +63,7 @@ export default function Reports() {
         { name: 'Execution trend', columns: ['Date', 'Passed', 'Failed', 'Blocked', 'Skipped'], rows: e.trend.map((t) => [t.date, t.PASSED, t.FAILED, t.BLOCKED, t.SKIPPED]) },
         { name: 'By module', columns: ['Module', 'Test cases', 'Passed', 'Failed', 'Blocked', 'Not run', 'Bugs'], rows: e.byModule.map((m) => [m.module, m.total, m.PASSED, m.FAILED, m.BLOCKED, m.NOT_RUN, m.bugs]) },
         { name: 'Top failing tests', columns: ['Test case', 'Title', 'Module', 'Failures', 'Current status'], rows: e.topFailing.map((t) => [t.code, t.title, t.module, t.failures, t.status]) },
+        { name: 'Unstable tests', columns: ['Test case', 'Title', 'Last results', 'Switches'], rows: e.unstable.map((t) => [t.code, t.title, t.results, t.switches]) },
         { name: 'Defect density', columns: ['Module', 'Bugs', 'Test cases', 'Bugs per 10 tests'], rows: d.defectDensity.map((m) => [m.module, m.bugs, m.testCases, m.perTenTests]) },
         { name: 'Oldest open bugs', columns: ['Bug', 'Title', 'Severity', 'Status', 'Age (days)', 'Assignee'], rows: d.oldestOpen.map((b) => [b.code, b.title, b.severity, b.status, b.ageDays, b.assignee || '']) },
         { name: 'API endpoints', columns: ['Endpoint', 'Runs', 'Pass rate %', 'Avg ms', 'p95 ms'], rows: r.api.endpoints.map((x) => [x.endpoint, x.runs, x.passRate, x.avgMs, x.p95Ms]) },
@@ -111,6 +114,8 @@ export default function Reports() {
                 <div className="card"><h3 className="mb-3 text-base font-semibold">Most frequently failing tests</h3>
                   <Table columns={['Test case', 'Title', 'Failures', 'Now']} rows={e.topFailing.map((t) => [t.code, t.title, t.failures, <Badge key="s" value={t.status} />])} empty="No failures in this period." /></div>
               </div>
+              <div className="card"><h3 className="text-base font-semibold">Unstable automated tests</h3><p className="mb-3 text-sm text-2">Their result keeps switching between passed and failed, so one failure says little. Repair them first. From the last 10 automated results of each test, oldest first.</p>
+                <Table columns={['Test case', 'Title', 'Last results', 'Switches']} rows={e.unstable.map((t) => [<Link key="l" className="link" to={`/test-cases/${t.code}`}>{t.code}</Link>, t.title, <Results key="r" value={t.results} />, t.switches])} empty="No automated test keeps switching." /></div>
               <div className="card"><h3 className="mb-3 text-base font-semibold">Runs by tester</h3>
                 <Table columns={['Tester', 'Runs']} rows={e.byTester.map((t) => [t.name, t.runs])} /></div>
             </Section>

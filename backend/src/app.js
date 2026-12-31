@@ -25,7 +25,9 @@ import invites from './routes/invites.js';
 import jira from './routes/jira.js';
 import sessions from './routes/sessions.js';
 import { customFields, sharedSteps } from './routes/caseDesign.js';
+import schedules from './routes/schedules.js';
 import search from './routes/search.js';
+import sso from './routes/sso.js';
 import share from './routes/share.js';
 import notifications from './routes/notifications.js';
 import { openapiSpec } from './openapi.js';
@@ -61,6 +63,7 @@ app.use('/api', (req, _res, next) => {
 
 app.use('/api/sandbox', sandboxPublic); // intentionally vulnerable demo pages, isolated by CSP sandbox
 app.use('/api/auth', auth);
+app.use('/api/auth/sso', sso);
 app.use('/api/share', share); // read-only release pages for people without an account
 app.use('/api/invites', invites);
 app.use('/api/search', authenticate, search);
@@ -73,6 +76,7 @@ app.use('/api/projects/:projectId/imports', authenticate, canWrite, projectAcces
 app.use('/api/projects/:projectId/jira', authenticate, canWrite, projectAccess, jira);
 app.use('/api/projects/:projectId/sessions', authenticate, canWrite, projectAccess, sessions);
 app.use('/api/projects/:projectId/shared-steps', authenticate, canWrite, projectAccess, sharedSteps);
+app.use('/api/projects/:projectId/schedules', authenticate, canWrite, projectAccess, schedules);
 app.use('/api/projects/:projectId/fields', authenticate, canWrite, projectAccess, customFields);
 app.use('/api/projects/:projectId/releases', authenticate, canWrite, projectAccess, releases);
 app.use('/api/projects/:projectId/bugs', authenticate, canWrite, projectAccess, bugs);

@@ -6,7 +6,11 @@ import { prisma } from '../db.js';
 import { config } from '../config.js';
 import { authenticate, requireRole, setSession, COOKIE } from '../middleware/auth.js';
 import crypto from 'node:crypto';
-import { HttpError, ok, parse } from '../utils/http.js';
+import { HttpError, ok, paging, parse } from '../utils/http.js';
+import { audit } from '../utils/audit.js';
+import { TICKET, checkSecondStep, newRecoveryCodes, newSecret, otpAddress, readTicket, sendTicket } from '../utils/twoFactor.js';
+import { encrypt } from '../utils/secrets.js';
+import { providers } from './sso.js';
 import { alertOwners, isOwnerEmail, mailStatus, ownerEmails, recordLogin, sendMail } from '../notify.js';
 
 const router = Router();
@@ -21,7 +25,7 @@ const password = z.string().min(8, 'at least 8 characters').max(72)
 const email = z.email().max(200).transform((s) => s.toLowerCase());
 const name = z.string().trim().min(2).max(80);
 
-export const publicUser = ({ id, name, email, role, settings }) => ({ id, name, email, role, settings: settings || {} });
+export const publicUser = ({ id, name, email, role, settings, twoFactorOn }) => ({ id, name, email, role, settings: settings || {}, twoFactorOn: !!twoFactorOn });
 const adminUser = (u) => ({ ...publicUser(u), createdAt: u.createdAt, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount });
 
 router.post('/register', limiter, async (req, res) => {
@@ -35,6 +39,7 @@ router.post('/register', limiter, async (req, res) => {
       role: owner ? 'ADMIN' : undefined, lastLoginAt: new Date(), loginCount: 1 },
   });
   setSession(res, user);
+  await audit('REGISTERED', { userId: user.id });
   alertOwners(owner ? `owner account created (${user.email})` : `new user signed up: ${user.name}`,
     [`${user.name} <${user.email}> created an account.`, `Role: ${user.role}`, owner ? 'This email is in OWNER_EMAILS, so it is an admin.' : 'If you do not recognise this, you can change their role to Viewer in User Management.']);
   ok(res, publicUser(user), 'Account created', 201);
@@ -43,14 +48,38 @@ router.post('/register', limiter, async (req, res) => {
 router.post('/login', loginLimiter, async (req, res) => {
   const data = parse(z.object({ email, password: z.string().min(1).max(72) }), req.body);
   const user = await prisma.user.findUnique({ where: { email: data.email } });
-  if (!user || !(await bcrypt.compare(data.password, user.passwordHash))) throw new HttpError(401, 'Invalid email or password');
+  if (!user || !(await bcrypt.compare(data.password, user.passwordHash))) {
+    if (user) await audit('LOGIN_FAILED', { userId: user.id, detail: 'wrong password' });
+    throw new HttpError(401, 'Invalid email or password');
+  }
   let user2 = user;
   // Owner emails are always admins (also accounts created before OWNER_EMAILS was set).
   if (isOwnerEmail(user.email) && user.role !== 'ADMIN') user2 = await prisma.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
-  setSession(res, user2);
-  recordLogin(user2).catch((error) => console.error('Login record failed:', error.message));
-  ok(res, publicUser(user2), 'Logged in');
+  if (user2.twoFactorOn) { sendTicket(res, user2); return ok(res, { needsCode: true }, 'Enter the code from your authenticator app'); }
+  await openAccount(res, user2);
+  return ok(res, publicUser(user2), 'Logged in');
 });
+
+/** The password (or the company account) was right, and so was the code if one is needed. */
+export async function openAccount(res, user, detail = '') {
+  setSession(res, user);
+  await audit('LOGIN', { userId: user.id, detail });
+  recordLogin(user).catch((error) => console.error('Login record failed:', error.message));
+}
+
+// Second step: the code from the app, or a recovery code.
+router.post('/login/code', loginLimiter, async (req, res) => {
+  const { code } = parse(z.object({ code: z.string().trim().min(6).max(40) }), req.body);
+  const user = await readTicket(req);
+  const how = await checkSecondStep(user, code);
+  if (!how) { await audit('LOGIN_FAILED', { userId: user.id, detail: 'wrong code' }); throw new HttpError(401, 'This code is not right. Wait for the next one and try again'); }
+  res.clearCookie(TICKET);
+  await openAccount(res, user, how === 'recovery' ? 'with a recovery code' : 'with a code');
+  ok(res, publicUser(user), how === 'recovery' ? 'Logged in. That recovery code cannot be used again' : 'Logged in');
+});
+
+/** What the login page can offer. */
+router.get('/options', (_req, res) => ok(res, { sso: providers().map(({ id, name: title }) => ({ id, name: title })) }));
 
 router.post('/logout', (_req, res) => { res.clearCookie(COOKIE); ok(res, null, 'Logged out'); });
 
@@ -76,7 +105,68 @@ router.post('/change-password', authenticate, limiter, async (req, res) => {
     data: { passwordHash: await bcrypt.hash(data.newPassword, 12), tokenVersion: { increment: 1 } },
   });
   setSession(res, user);
+  await audit('PASSWORD_CHANGED', { userId: user.id });
   ok(res, null, 'Password changed');
+});
+
+// ---- two-step login ----
+const withPassword = async (req, body) => { if (!(await bcrypt.compare(body.password, req.user.passwordHash))) throw new HttpError(400, 'The password is wrong'); };
+const codeSchema = z.string().trim().min(6).max(40);
+
+router.post('/two-factor/setup', authenticate, limiter, async (req, res) => {
+  await withPassword(req, parse(z.object({ password: z.string().min(1).max(72) }), req.body));
+  if (req.user.twoFactorOn) throw new HttpError(409, 'Two-step login is already on');
+  const secret = newSecret();
+  await prisma.user.update({ where: { id: req.user.id }, data: { twoFactorSecret: encrypt(secret), twoFactorStep: 0 } });
+  ok(res, { secret, address: otpAddress(req.user.email, secret) }, 'Scan the code with your authenticator app');
+});
+
+router.post('/two-factor/enable', authenticate, limiter, async (req, res) => {
+  const { code } = parse(z.object({ code: codeSchema }), req.body);
+  if (req.user.twoFactorOn) throw new HttpError(409, 'Two-step login is already on');
+  if (!req.user.twoFactorSecret || (await checkSecondStep(req.user, code)) !== 'code') throw new HttpError(400, 'This code is not right. Check that the clock of your phone is correct and try the next code');
+  const { codes, hashes } = newRecoveryCodes();
+  // Other devices have to log in again, now with a code.
+  const user = await prisma.user.update({ where: { id: req.user.id }, data: { twoFactorOn: true, recoveryCodes: hashes, tokenVersion: { increment: 1 } } });
+  setSession(res, user);
+  await audit('TWO_STEP_ON', { userId: user.id });
+  ok(res, { user: publicUser(user), recoveryCodes: codes }, 'Two-step login is on');
+});
+
+const withCode = async (req) => {
+  const body = parse(z.object({ password: z.string().min(1).max(72), code: codeSchema }), req.body);
+  await withPassword(req, body);
+  if (!req.user.twoFactorOn) throw new HttpError(409, 'Two-step login is off');
+  if (!(await checkSecondStep(req.user, body.code))) throw new HttpError(400, 'This code is not right');
+};
+router.post('/two-factor/disable', authenticate, limiter, async (req, res) => {
+  await withCode(req);
+  const user = await prisma.user.update({ where: { id: req.user.id }, data: { twoFactorOn: false, twoFactorSecret: null, recoveryCodes: [] } });
+  await audit('TWO_STEP_OFF', { userId: user.id });
+  ok(res, publicUser(user), 'Two-step login is off');
+});
+router.post('/two-factor/recovery-codes', authenticate, limiter, async (req, res) => {
+  await withCode(req);
+  const { codes, hashes } = newRecoveryCodes();
+  await prisma.user.update({ where: { id: req.user.id }, data: { recoveryCodes: hashes } });
+  ok(res, { recoveryCodes: codes }, 'New recovery codes. The old ones no longer work');
+});
+// For someone who lost the phone and the recovery codes. The admin must be sure who is asking.
+router.post('/users/:id/two-factor/off', authenticate, requireRole('ADMIN'), async (req, res) => {
+  const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!target) throw new HttpError(404, 'User not found');
+  if (target.id === req.user.id) throw new HttpError(400, 'Switch off your own two-step login in Settings');
+  await prisma.user.update({ where: { id: target.id }, data: { twoFactorOn: false, twoFactorSecret: null, recoveryCodes: [], tokenVersion: { increment: 1 } } });
+  await audit('TWO_STEP_OFF', { userId: target.id, byName: req.user.name });
+  ok(res, null, `Two-step login is off for ${target.name}`);
+});
+
+// ---- account events, for admins ----
+router.get('/events', authenticate, requireRole('ADMIN'), async (req, res) => {
+  const { page, pageSize, skip, take } = paging({ pageSize: 50, ...req.query });
+  const where = { ...(typeof req.query.type === 'string' && req.query.type && { type: req.query.type }), ...(typeof req.query.userId === 'string' && req.query.userId && { userId: req.query.userId }) };
+  const [total, items] = await Promise.all([prisma.auditEvent.count({ where }), prisma.auditEvent.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: { select: { name: true, email: true } } } })]);
+  ok(res, { items, total, page, pageSize });
 });
 
 router.get('/users', authenticate, requireRole('ADMIN'), async (_req, res) => {
@@ -94,7 +184,9 @@ router.patch('/users/:id/role', authenticate, requireRole('ADMIN'), async (req, 
     if (role === 'ADMIN' && !isOwnerEmail(target.email)) throw new HttpError(403, 'Only the site owner emails can be admins');
     if (role !== 'ADMIN' && isOwnerEmail(target.email)) throw new HttpError(403, 'Site owner accounts are always admins');
   }
-  ok(res, publicUser(await prisma.user.update({ where: { id: target.id }, data: { role } })), 'Role updated');
+  const changed = await prisma.user.update({ where: { id: target.id }, data: { role } });
+  if (role !== target.role) await audit('ROLE_CHANGED', { userId: target.id, byName: req.user.name, detail: `${target.role} to ${role}` });
+  ok(res, publicUser(changed), 'Role updated');
 });
 
 // ---- Password reset ----
@@ -129,6 +221,7 @@ router.post('/reset-password', limiter, async (req, res) => {
     prisma.user.update({ where: { id: reset.userId }, data: { passwordHash: await bcrypt.hash(data.password, 12), tokenVersion: { increment: 1 } } }),
     prisma.passwordReset.updateMany({ where: { userId: reset.userId, usedAt: null }, data: { usedAt: new Date() } }),
   ]);
+  await audit('PASSWORD_RESET', { userId: reset.userId });
   ok(res, null, 'Password changed. You can log in now.');
 });
 
@@ -136,6 +229,7 @@ router.post('/reset-password', limiter, async (req, res) => {
 router.post('/users/:id/reset-link', authenticate, requireRole('ADMIN'), async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: req.params.id } });
   if (!user) throw new HttpError(404, 'User not found');
+  await audit('RESET_LINK', { userId: user.id, byName: req.user.name });
   ok(res, { link: await createResetLink(user), expiresInMinutes: RESET_TTL_MS / 60_000 }, 'Reset link created');
 });
 

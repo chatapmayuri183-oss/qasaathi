@@ -20,7 +20,7 @@ const day = (v) => (v ? new Date(v).toLocaleDateString() : '');
 export const RunTabs = ({ on, children }) => (
   <div className="flex flex-wrap items-center gap-2">
     <ModuleTitle className="mr-auto">Test Runs</ModuleTitle>{children}
-    <nav className="seg-group basis-full sm:max-w-fit" aria-label="Kinds of testing">{[['runs', '/test-runs', 'Test runs'], ['sessions', '/sessions', 'Exploratory sessions']].map(([id, to, text]) => <Link key={id} to={to} aria-current={on === id ? 'page' : undefined} className={on === id ? 'seg-on' : 'seg'}>{text}</Link>)}</nav>
+    <nav className="seg-group max-w-full basis-full overflow-x-auto sm:max-w-fit" aria-label="Kinds of testing">{[['runs', '/test-runs', 'Test runs'], ['sessions', '/sessions', 'Exploratory sessions'], ['schedules', '/schedules', 'Schedules']].map(([id, to, text]) => <Link key={id} to={to} aria-current={on === id ? 'page' : undefined} className={on === id ? 'seg-on' : 'seg'}>{text}</Link>)}</nav>
   </div>
 );
 

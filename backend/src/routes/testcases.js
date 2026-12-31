@@ -8,6 +8,7 @@ import { fileSelect, rawFile, readFile, sendFile } from '../utils/attachments.js
 import { suiteFilter } from '../utils/suites.js';
 import { recordResult, resultSchema } from '../utils/results.js';
 import { changeCase, checkCustom, customFilter, customSchema, dataTableSchema, expandSteps } from '../utils/caseContent.js';
+import { isUnstable } from '../utils/unstable.js';
 import history from './caseHistory.js';
 
 const router = Router({ mergeParams: true });
@@ -231,7 +232,7 @@ router.get('/:id', async (req, res) => {
     prisma.caseReview.findMany({ where: { testCaseId: tc.id }, orderBy: { createdAt: 'desc' }, take: 50, include: { user: { select: { id: true, name: true } } } }),
     tc.reviewerId ? prisma.user.findUnique({ where: { id: tc.reviewerId }, select: { id: true, name: true } }) : null,
   ]);
-  ok(res, { ...tc, executions, requirements, bugs, reviews, reviewer });
+  ok(res, { ...tc, executions, requirements, bugs, reviews, reviewer, unstable: await isUnstable(tc.id) });
 });
 
 router.patch('/:id', async (req, res) => {

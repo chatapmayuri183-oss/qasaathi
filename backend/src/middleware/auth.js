@@ -19,6 +19,8 @@ export async function authenticate(req, _res, next) {
   } catch {
     throw new HttpError(401, 'Session expired, please log in again');
   }
+  // Tokens for one step of the login (waiting for a code, company sign-in) never open the app.
+  if (payload.use) throw new HttpError(401, 'Please log in');
   const user = await prisma.user.findUnique({ where: { id: payload.sub } });
   if (!user || user.tokenVersion !== payload.v) throw new HttpError(401, 'Session is no longer valid');
   req.user = user;
