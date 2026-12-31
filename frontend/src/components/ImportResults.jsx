@@ -37,6 +37,7 @@ function FromFile({ releases, onDone }) {
   };
   const open = file ? [...new Map(file.tests.filter((t) => !t.testCase).map((t) => [t.key, t])).values()] : [];
   const matched = file ? new Set(file.tests.filter((t) => t.testCase).map((t) => t.testCase.id)).size : 0;
+  const n = (count, one, many) => <><b>{count}</b> {count === 1 ? one : many}</>;
   const chosen = Object.entries(links).filter(([, id]) => id);
   const save = async (e) => {
     const { name, build, environment, release } = formData(e);
@@ -54,7 +55,7 @@ function FromFile({ releases, onDone }) {
       <p className="text-2">Playwright, Cypress, Selenium (JUnit, TestNG), pytest and most other tools can write a JUnit XML report. A test belongs to a test case when its name contains the ID, for example <code>{project.key}-TC-001 login works</code>.</p>
       <label className="block"><span className="label-text mb-1 block">JUnit report (.xml) <span className="text-fail">*</span></span><input type="file" accept=".xml,application/xml,text/xml" required disabled={busy} onChange={(e) => read(e.target.files[0])} /></label>
       {file && <>
-        <p role="status"><b>{file.tests.length}</b> tests in this report. They belong to <b>{matched + new Set(chosen.map(([, c]) => c.id)).size}</b> test cases{open.length > chosen.length && <>, and <b>{open.length - chosen.length}</b> tests have no test case yet</>}.</p>
+        <p role="status">{n(file.tests.length, 'test', 'tests')} in this report, for {n(matched + new Set(chosen.map(([, c]) => c.id)).size, 'test case', 'test cases')}.{open.length > chosen.length && <> {n(open.length - chosen.length, 'test has', 'tests have')} no test case yet.</>}</p>
         {open.length > 0 && <fieldset className="tile space-y-2"><legend className="sr-only">Tests without a test case</legend>
           <label className="flex items-center gap-2"><input type="checkbox" checked={create} onChange={(e) => setCreate(e.target.checked)} />Add a new test case for every test that has none</label>
           <p className="text-xs text-2">Or choose the test case yourself. We remember your choice for the next report.</p>

@@ -102,7 +102,7 @@ function Manage({ id, onDeleted }) {
             <div key={s.id} className="flex justify-between text-sm"><span>{s.name} ({s._count.testCases} cases)</span>
               {canWork && <button className="btn-danger" onClick={async () => (await confirm(`Delete suite "${s.name}"? Its test cases are kept.`)) && act(`/projects/${id}/suites/${s.id}`, { method: 'DELETE' }, 'Suite deleted')}>Delete</button>}</div>
           ))}
-          {canWork && <form onSubmit={add('suites', 'Suite created')} className="flex gap-2"><input className="input" name="name" placeholder="New suite name *" aria-label="Suite name" required minLength={2} /><button className="btn">Add suite</button></form>}
+          {canWork && <form onSubmit={add('suites', 'Suite created')} className="flex gap-2"><input className="input" name="name" placeholder="New suite name *" aria-label="Suite name" required minLength={2} /><button className="btn whitespace-nowrap">Add suite</button></form>}
           {creator && <button className="btn-danger" onClick={remove}>Delete project</button>}
         </div>
       );

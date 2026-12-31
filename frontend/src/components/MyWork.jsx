@@ -59,7 +59,7 @@ const STEPS = [
   ['cases', 'Add your test cases', 'Write one, or import your Excel file.', { to: '/test-cases' }],
   ['run', 'Start a test run', 'Choose the test cases for one build.', { to: '/test-runs', state: { create: true } }],
   ['result', 'Record a result', 'Open the run and press P for passed or F for failed.', { to: '/test-runs' }],
-  ['bug', 'Report a bug', 'From a failed test, the steps are filled in for you.', { to: '/bugs' }],
+  ['bug', 'Report a bug', 'From a failed test, the steps are filled in for you.', { to: '/bugs', state: { draft: {} } }],
   ['team', 'Add your team', 'Open the project and add people by email.', { to: '/projects' }],
 ];
 

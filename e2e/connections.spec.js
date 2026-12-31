@@ -50,7 +50,7 @@ test('import a JUnit report: match by ID, choose a test case by hand, and open t
   await page.getByRole('button', { name: 'Import automated results' }).click();
   const xml = `<testsuites><testsuite name="web"><testcase classname="login" name="${key}-TC-001 login"/><testcase classname="pay" name="card payment"><failure message="Declined"/></testcase></testsuite></testsuites>`;
   await page.getByLabel(/JUnit report/).setInputFiles({ name: 'results.xml', mimeType: 'text/xml', buffer: Buffer.from(xml) });
-  await expect(page.getByRole('status')).toContainText('1 tests have no test case yet');
+  await expect(page.getByRole('status')).toContainText('1 test has no test case yet');
   await page.getByLabel('Test case for card payment').fill('Pays');
   await page.getByRole('button', { name: new RegExp(`${key}-TC-002`) }).click();
   await page.getByLabel('Build or version').fill('88');

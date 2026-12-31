@@ -56,7 +56,7 @@ test('dashboard shows test case status once, and each quick action opens what it
 
   for (const [link, dialog] of [[/New project/, 'New project'], [/Add test case/, 'New test case'], [/Report a bug/, 'Report bug']]) {
     await page.goto('/');
-    await page.getByRole('main').getByRole('link', { name: link }).click();
+    await page.getByRole('main').getByRole('link', { name: link }).last().click();
     await expect(page.getByRole('dialog').getByRole('heading', { name: dialog })).toBeVisible();
   }
   await page.goto('/');
