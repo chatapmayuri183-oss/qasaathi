@@ -49,7 +49,7 @@ function SelfCheck() {
       <button className="btn-primary" disabled={busy} onClick={() => run(() => api('/security/self-check', { method: 'POST' }))}><ShieldCheck size={16} />{busy ? 'Running probes…' : 'Run self-assessment'}</button>
       {data && (
         <>
-          <p className="text-lg font-semibold" data-testid="self-score">{data.passed} of {data.total} checks passed</p>
+          <p className="text-base font-semibold" data-testid="self-score">{data.passed} of {data.total} checks passed</p>
           <div className="overflow-x-auto"><table className="w-full">
             <thead><tr>{['Check', 'OWASP category', 'Expected', 'Result', ''].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
             <tbody>{data.results.map((r) => (
@@ -77,7 +77,7 @@ function Headers() {
       {data && (
         <>
           <div className="flex items-center gap-4">
-            <span className={`tag h-16 w-16 justify-center !rounded-2xl font-display !text-3xl !font-semibold ${color[data.grade]}`} data-testid="grade">{data.grade}</span>
+            <span className={`tag h-16 w-16 justify-center !rounded-2xl font-display !text-[28px] !font-semibold ${color[data.grade]}`} data-testid="grade">{data.grade}</span>
             <div><p className="font-semibold">Score {data.score}/100</p><p className="break-all text-xs text-2">{data.url} · HTTP {data.status}</p></div>
           </div>
           <div className="overflow-x-auto"><table className="w-full">

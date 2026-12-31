@@ -309,7 +309,7 @@ function NotificationBell() {
     <div className="sm:relative" ref={ref}>
       <button className="btn-ghost relative" onClick={toggle} aria-label={`Notifications${data.unread ? `, ${data.unread} unread` : ''}`} aria-expanded={open}>
         <Bell size={18} />
-        {data.unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold leading-[18px] text-white ring-2 ring-[var(--bg)]" style={{ background: 'var(--brand-btn)' }} data-testid="unread-count">{data.unread}</span>}
+        {data.unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-[18px] place-items-center rounded-full px-1 text-xs font-semibold leading-[18px] text-white ring-2 ring-[var(--bg)]" style={{ background: 'var(--brand-btn)' }} data-testid="unread-count">{data.unread}</span>}
       </button>
       {open && (
         <div className="pop absolute inset-x-3 top-full z-40 mt-2 popover sm:left-auto sm:right-0 sm:w-88" role="dialog" aria-label="Notifications">
@@ -358,7 +358,7 @@ function PageSearch({ role }) {
             if (e.key === 'Enter' && items[active]) go(items[active].to);
             if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur(); }
           }} aria-expanded={open} aria-controls="page-search-list" role="combobox" />
-        <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-theme px-1.5 text-[10px] text-2">Ctrl K</kbd>
+        <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-theme px-1.5 text-xs text-2">Ctrl K</kbd>
       </label>
       {open && (
         <div className="pop absolute inset-x-3 top-full z-40 mt-2 popover md:left-0 md:right-auto md:w-80">

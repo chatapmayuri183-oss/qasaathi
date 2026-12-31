@@ -72,7 +72,7 @@ export default function Automation() {
 
       <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
         <aside className="card h-fit space-y-1">
-          <h2 className="mb-2 text-[15px] font-semibold">Scripts</h2>
+          <h2 className="mb-2 text-base font-semibold">Scripts</h2>
           <Async state={scripts} isEmpty={(d) => !d.length} empty="No scripts yet. Add the examples to start.">{(list) => (
             <ul className="space-y-1 text-sm">{list.map((s) => (
               <li key={s.id}><button className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-[var(--nav-hover)] ${editing?.id === s.id ? 'row-item-on' : ''}`} onClick={() => open(s)}>
@@ -156,7 +156,7 @@ function RunView({ base, runId, onDone }) {
         ))}</ul>
       )}
       {run.artifacts?.some((a) => a.kind === 'screenshot') && (
-        <div><h3 className="mb-2 text-[15px] font-semibold">Screenshots</h3>
+        <div><h3 className="mb-2 text-base font-semibold">Screenshots</h3>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{run.artifacts.filter((a) => a.kind === 'screenshot').map((a) => (
             <a key={a.id} href={file(a)} target="_blank" rel="noreferrer" className="text-xs"><img src={file(a)} alt={a.name} className="h-28 w-full rounded border border-theme object-cover object-top" /><span className="line-clamp-2">{a.name}</span></a>
           ))}</div></div>

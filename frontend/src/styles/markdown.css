@@ -1,7 +1,7 @@
 /* Markdown answers from the AI assistant */
 .md { @apply space-y-3 text-sm leading-relaxed; }
 .md h1 { @apply text-xl font-semibold; }
-.md h2 { @apply mt-4 text-lg font-semibold; }
+.md h2 { @apply mt-4 text-base font-semibold; }
 .md h3 { @apply mt-3 font-semibold; }
 .md ul { @apply list-disc space-y-1 pl-5; }
 .md ol { @apply list-decimal space-y-1 pl-5; }

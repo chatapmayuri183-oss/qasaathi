@@ -113,7 +113,7 @@ export default function Docs() {
 
           {!term && (
             <section className="card relative overflow-hidden">
-              <h2 className="mb-1 flex items-center gap-2 text-[19px] font-semibold"><Compass size={20} className="text-brand" />Getting started</h2>
+              <h2 className="mb-1 flex items-center gap-2 text-xl font-semibold"><Compass size={20} className="text-brand" />Getting started</h2>
               <p className="mb-3 text-sm text-2">The typical testing flow, from requirement to report.</p>
               <ol className="space-y-2.5 text-sm">
                 {START.map((s, i) => (
@@ -129,7 +129,7 @@ export default function Docs() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <IconChip icon={Icon} color={color} size={38} />
-                  <h2 className="text-[17px] font-semibold tracking-tight">{text}</h2>
+                  <h2 className="text-base font-semibold tracking-tight">{text}</h2>
                 </div>
                 <Link to={to} className="btn !py-1.5">Open {text}<ArrowRight size={14} /></Link>
               </div>
@@ -143,11 +143,11 @@ export default function Docs() {
           {!term && (
             <div className="grid gap-4 lg:grid-cols-2">
               <section className="card">
-                <h2 className="mb-2 flex items-center gap-2 text-[17px] font-semibold"><Users size={18} style={{ color: 'var(--m-admin)' }} />Roles</h2>
+                <h2 className="mb-2 flex items-center gap-2 text-base font-semibold"><Users size={18} style={{ color: 'var(--m-admin)' }} />Roles</h2>
                 <dl className="space-y-2 text-sm">{ROLES.map(([r, d]) => <div key={r}><dt className="font-medium">{r}</dt><dd className="text-2">{d}</dd></div>)}</dl>
               </section>
               <section className="card space-y-3 text-sm">
-                <h2 className="flex items-center gap-2 text-[17px] font-semibold"><Lightbulb size={18} style={{ color: 'var(--warning)' }} />Good to know</h2>
+                <h2 className="flex items-center gap-2 text-base font-semibold"><Lightbulb size={18} style={{ color: 'var(--warning)' }} />Good to know</h2>
                 <p className="flex gap-2"><KeyRound size={16} className="mt-0.5 shrink-0 text-2" />Forgot your password? Use <b>Forgot password?</b> on the login page; links work once and expire after 1 hour.</p>
                 <p className="flex gap-2"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-2" />Projects are private to their members. Other people’s projects never appear for you.</p>
                 <p>Appearance: switch Light, Dark or System from the sun or moon icon in the top bar. Your choice is saved in this browser.</p>

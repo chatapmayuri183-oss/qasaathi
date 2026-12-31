@@ -51,7 +51,7 @@ export function Modal({ title, children, onClose }) {
     <dialog ref={ref} onCancel={(e) => { e.preventDefault(); onClose(); }}
       className="tp-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-[19px] font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         <button type="button" className="btn-ghost !p-1.5" onClick={onClose} aria-label="Close">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
@@ -163,7 +163,7 @@ export const IconChip = ({ icon: Icon, color = 'var(--brand)', size = 40 }) => (
 /** Card heading: icon, title and an optional link or note on the right. */
 export const CardTitle = ({ icon: Icon, children, right }) => (
   <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-    <h2 className="flex items-center gap-2.5 text-[15px] font-semibold">{Icon && <Icon size={18} className="text-brand" aria-hidden="true" />}{children}</h2>{right}
+    <h2 className="flex items-center gap-2.5 text-base font-semibold">{Icon && <Icon size={18} className="text-brand" aria-hidden="true" />}{children}</h2>{right}
   </div>
 );
 

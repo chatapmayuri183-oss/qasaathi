@@ -15,11 +15,11 @@ const SERIES = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5']
 const Swatch = ({ token, name }) => (
   <div className="tile !p-2">
     <div className="h-14 rounded-lg border border-theme" style={{ background: `var(${token})` }} />
-    <p className="mt-2 px-1 text-[13px] font-medium">{name}</p><p className="px-1 font-mono text-xs text-2">{token}</p>
+    <p className="mt-2 px-1 text-sm font-medium">{name}</p><p className="px-1 font-mono text-xs text-2">{token}</p>
   </div>
 );
 const Section = ({ title, note, children }) => (
-  <section className="card space-y-4"><div><h2 className="text-[17px] font-semibold">{title}</h2>{note && <p className="mt-0.5 max-w-3xl text-sm text-2">{note}</p>}</div>{children}</section>
+  <section className="card space-y-4"><div><h2 className="text-base font-semibold">{title}</h2>{note && <p className="mt-0.5 max-w-3xl text-sm text-2">{note}</p>}</div>{children}</section>
 );
 
 export default function DesignSystem() {
@@ -54,13 +54,13 @@ export default function DesignSystem() {
         </div>
       </Section>
 
-      <Section title="Type" note="Sora for titles and key figures, Geist for everything people read or fill in, Geist Mono for IDs and code.">
+      <Section title="Type" note="Three sizes for reading: 12 for details, 14 for everything normal, 16 for section titles. Page titles are 24. Sora for titles and key figures, Geist for everything people read or fill in, Geist Mono for IDs and code.">
         <div className="space-y-3">
           <p className="page-title">Page title, Sora 24</p>
-          <p className="font-display text-[17px] font-semibold text-[color:var(--heading)]">Section title, Sora 17</p>
+          <p className="font-display text-base font-semibold text-[color:var(--heading)]">Section title, Sora 16</p>
           <p className="kpi">98.4%</p>
           <p>Body text, Geist 14. The login form accepts a password of exactly eight characters.</p>
-          <p className="label-text">Field label, Geist 13</p>
+          <p className="label-text">Field label, Geist 14</p>
           <p className="font-mono text-xs">DEMO-TC-001, Geist Mono 12</p>
         </div>
       </Section>

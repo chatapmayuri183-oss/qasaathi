@@ -20,9 +20,9 @@ function Chart({ data, lines, unit, height = 200 }) {
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data}>
         <CartesianGrid vertical={false} stroke={chartTheme.grid} />
-        <XAxis dataKey="second" tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} tickFormatter={(s) => `${s}s`} />
-        <YAxis tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} width={44} unit={unit} />
-        {lines.some(([key]) => key === 'vus') && <YAxis yAxisId="vus" orientation="right" tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} width={30} allowDecimals={false} />}
+        <XAxis dataKey="second" tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} tickFormatter={(s) => `${s}s`} />
+        <YAxis tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} width={44} unit={unit} />
+        {lines.some(([key]) => key === 'vus') && <YAxis yAxisId="vus" orientation="right" tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} width={30} allowDecimals={false} />}
         <Tooltip contentStyle={chartTheme.tooltip} labelStyle={{ color: 'var(--text)', fontWeight: 600 }} labelFormatter={(s) => `${s}s`} />
         <Legend formatter={legendText} wrapperStyle={{ fontSize: 12, color: 'var(--text-2)' }} iconType="circle" iconSize={8} />
         {lines.map(([key, name, color]) => <Line key={key} {...(key === 'vus' && { yAxisId: 'vus', strokeDasharray: '4 3' })} type="monotone" dataKey={key} name={name} stroke={color} dot={false} isAnimationActive={false} strokeWidth={2} />)}
@@ -85,7 +85,7 @@ export default function Performance() {
           </div>
           {!['GET', 'HEAD'].includes(cfg.method) && <textarea className="input font-mono text-xs" rows={3} aria-label="Request body" placeholder='{"key": "value"}' value={cfg.body} onChange={(e) => set({ body: e.target.value })} />}
           <div>
-            <h2 className="mb-2 text-[15px] font-semibold">Stages (virtual users ramp linearly to each target) · total {total}s</h2>
+            <h2 className="mb-2 text-base font-semibold">Stages (virtual users ramp linearly to each target) · total {total}s</h2>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1">
                 {cfg.stages.map((s, i) => (
@@ -99,7 +99,7 @@ export default function Performance() {
                 <button className="btn" onClick={() => set({ stages: [...cfg.stages, { durationSec: 10, target: 5 }] })} disabled={cfg.stages.length >= 10}>Add stage</button>
               </div>
               <ResponsiveContainer width="100%" height={120}>
-                <LineChart data={profile}><XAxis dataKey="second" type="number" fontSize={10} unit="s" domain={[0, 'dataMax']} /><YAxis fontSize={10} width={30} />
+                <LineChart data={profile}><XAxis dataKey="second" type="number" fontSize={12} unit="s" domain={[0, 'dataMax']} /><YAxis fontSize={12} width={30} />
                   <Line dataKey="vus" name="Virtual users" stroke="var(--chart-1)" dot isAnimationActive={false} /></LineChart>
               </ResponsiveContainer>
             </div>
@@ -119,7 +119,7 @@ export default function Performance() {
         </section>
         <aside className="space-y-4">
           <section className="card">
-            <h2 className="mb-3 text-[15px] font-semibold">Saved tests</h2>
+            <h2 className="mb-3 text-base font-semibold">Saved tests</h2>
             <Async state={tests} isEmpty={(d) => !d.length} empty="No saved tests.">{(list) => (
               <ul className="space-y-1 text-sm">{list.map((t) => (
                 <li key={t.id} className="flex items-center gap-1"><button className="flex-1 truncate text-left hover:underline" onClick={() => setCfg({ ...t.config, thresholds: t.config.thresholds || {} })}>{t.name}</button>
@@ -128,7 +128,7 @@ export default function Performance() {
             )}</Async>
           </section>
           <section className="card">
-            <h2 className="mb-3 text-[15px] font-semibold">Recent runs</h2>
+            <h2 className="mb-3 text-base font-semibold">Recent runs</h2>
             <Async state={runs} isEmpty={(d) => !d.length} empty="No runs yet.">{(list) => (
               <ul className="space-y-1 text-sm">{list.map((r) => (
                 <li key={r.id}><button className="flex w-full items-center gap-2 text-left hover:underline" onClick={() => setRunId(r.id)}><Badge value={STATE_BADGE[r.state]} />
