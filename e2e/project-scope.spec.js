@@ -29,7 +29,7 @@ test('a new test case is created in the project chosen in the form, and stays ou
   await expect(page.getByText('No test cases', { exact: false })).toBeVisible(); // not in DEMO
 
   await page.getByRole('combobox', { name: 'Current project' }).selectOption({ label: `${key} — Scope ${stamp}` });
-  await expect(page.getByRole('cell', { name: `${key}-TC-001` })).toBeVisible();
+  await expect(page.getByRole('cell', { name: `${key}-TC-001`, exact: true })).toBeVisible();
   } finally {
     // Remove the extra project so other tests keep DEMO as the default project.
     await page.request.delete(`/api/projects/${projectId}`, { headers: { 'X-Requested-With': 'testpilot' } });

@@ -57,7 +57,11 @@ Red and green look alike to some colour-blind people, so a status colour **alway
 
 ## Modules
 
-Each module has one hue (`--m-bugs`, `--m-api` and so on). It colours the sidebar icon, the title chip and a faint glow behind the title, so people know where they are. It never colours buttons.
+Navy and mint are the signature pair: navy (`--navy`) behind page icons, the dashboard banner and user initials, mint (`--mint`, `--mint-line`) for a pass and for the line beside the open page. Indigo stays the colour of the main button.
+
+Red means a problem: a failed test, a critical bug, an error. Delete and Log out look neutral until the pointer is on them, and P0 is navy and bold, not red.
+
+Each module has one hue (`--m-bugs`, `--m-api` and so on). It colours the open page's icon in the sidebar and a faint glow behind the title. Icons of the other pages stay grey. It never colours buttons.
 
 ## Type
 
@@ -66,6 +70,8 @@ Each module has one hue (`--m-bugs`, `--m-api` and so on). It colours the sideba
 | Sora | Page titles, card titles, key figures, logo |
 | Geist | Everything people read or type |
 | Geist Mono | IDs and code |
+
+Text has three sizes: 12 px for details, 14 px for everything normal, 16 px for card titles. Page titles are 24 px, big numbers 28 px. `e2e/tables.spec.js` fails if a main page uses another size.
 
 All three are bundled with the app under the SIL Open Font License. Titles and labels are in sentence case.
 
@@ -80,9 +86,13 @@ All three are bundled with the app under the SIL Open Font License. Titles and l
 | `btn-sm` | Added to a button inside tables and lists |
 | `seg-group` with `seg` / `seg-on` | Tabs and either/or choices |
 | `card`, `tile` | A section; a box inside a section |
-| `tag tone-*`, `callout tone-*` | Short label; message box. Tones: pass, fail, warn, info, skip, neutral, brand |
+| `tag tone-*`, `callout tone-*` | Short label; message box. Tones: pass, fail, warn, info, skip, neutral, navy, brand |
 | `code-block`, `terminal` | Response bodies; logs and scripts |
 | `Field` | Label and input. Adds the red star when `required` and the eye button for passwords |
+| `RowMenu` | The "⋯" menu at the end of a table row. A row shows one main button; everything else goes here, Delete last |
+| `FilterBar` | Search box and filters above a list. On a phone the filters open from one button |
+| `table.stack` | Makes each table row a card on a phone. Give cells a `data-label`; add `main` or `actions` for a full line |
+| `WakingNotice` | Shown while the free server starts after a quiet spell |
 | `ModuleTitle`, `CardTitle`, `IconChip`, `EmptyState` | Headings, icons and empty lists |
 
 ## Space, corners and movement
