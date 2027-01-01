@@ -55,7 +55,7 @@ It is a real full-stack application (React, Node.js/Express, PostgreSQL), not a 
 |---|---|
 | Source code (local) | `C:\playwright javascript\testpilot-ai` |
 | GitHub repository | https://github.com/chatapmayuri183-oss/qasaathi (public; code pushed 26 Dec 2026; called `testpilot-ai` until 1 Jan 2027) |
-| Live website | **https://qasaathi.vercel.app** (frontend live on Vercel since 26 Dec 2026). Backend API: https://testpilot-api-wzj2.onrender.com (Render, free plan: sleeps after ~15 min idle, first request can take ~1 min). Database: Neon project `qasaathi` (Singapore) |
+| Live website | **https://qasaathi.vercel.app** (frontend live on Vercel since 26 Dec 2026). Backend API: https://qasaathi-api.onrender.com (Render, free plan: sleeps after ~15 min idle, first request can take ~1 min). Database: Neon project `qasaathi` (Singapore) |
 | Local app | http://localhost:5173 (app) · http://localhost:4000 (API) · http://localhost:5173/demo/ (Demo Shop) |
 | In-app API docs | http://localhost:5173/api-docs |
 | Other guides | `README.md` (setup), `DEVELOPMENT_STATUS.md` (short tracker), `docs/HOW_IT_WORKS.md` (code tour), `docs/DEPLOYMENT.md` |
