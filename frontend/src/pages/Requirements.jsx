@@ -10,6 +10,9 @@ import { Async, Badge, Field, FilterBar, Modal, RowMenu, formData, useLoad, useU
 
 const STATUSES = ['DRAFT', 'REVIEW', 'APPROVED', 'IMPLEMENTED', 'OBSOLETE'];
 const PRIORITIES = ['P0', 'P1', 'P2', 'P3'].map((p) => ({ value: p, label: p }));
+const RISKS = [{ value: 'HIGH', label: 'High: money, safety or many users' }, { value: 'MEDIUM', label: 'Medium: people can work around it' }, { value: 'LOW', label: 'Low: hardly anyone notices' }];
+const RISK_TONE = { HIGH: 'tone-fail', MEDIUM: 'tone-warn', LOW: 'tone-neutral' };
+const RiskTag = ({ value }) => <span className={`tag ${RISK_TONE[value]}`}>{label(value)}</span>;
 export const COVERAGE = {
   UNCOVERED: { text: 'Uncovered', cls: 'tone-fail' },
   NOT_RUN: { text: 'Not run', cls: 'tone-neutral' },
@@ -26,16 +29,17 @@ export default function Requirements() {
   const navigate = useNavigate();
   const base = `/projects/${project.id}/requirements`;
   const [tab, setTab] = useState('list');
-  useOpenOnArrival('tab', (t) => { if (t === 'rtm') setTab(t); }); // "Check coverage" on the dashboard
+  useOpenOnArrival('tab', (t) => { if (['rtm', 'first'].includes(t)) setTab(t); }); // links on the dashboard
   const { code } = useParams(); // /requirements/SHOP-REQ-001 opens that requirement
   const openOne = (c) => navigate({ pathname: `/requirements${c ? `/${c}` : ''}`, search: window.location.search });
-  const [query, set, search] = useFilters({ search: '', status: '', priority: '' });
+  const [query, set, search] = useFilters({ search: '', status: '', priority: '', risk: '' });
   const list = useLoad(`${base}?${search}`);
   const rtm = useLoad(`${base}/rtm`);
+  const first = useLoad(`${base}/test-first`);
   const [editing, setEditing] = useState(null);
   useOpenOnArrival('create', () => { if (!readOnly) setEditing({}); }); // "Add" on the project page
   const [linking, setLinking] = useState(null);
-  const reload = () => { list.reload(); rtm.reload(); };
+  const reload = () => { list.reload(); rtm.reload(); first.reload(); };
 
   const act = async (fn, message) => {
     try { await fn(); reload(); if (message) toast(message); return true; } catch (err) { toast(err.message, 'error'); return false; }
@@ -74,13 +78,13 @@ export default function Requirements() {
       )}</Async>
 
       <div className="seg-group" role="tablist">
-        {[['list', 'Requirements'], ['rtm', 'Traceability matrix']].map(([id, text]) => (
+        {[['list', 'Requirements'], ['rtm', 'Traceability matrix'], ['first', 'Test first']].map(([id, text]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'seg-on' : 'seg'} onClick={() => setTab(id)}>{text}</button>
         ))}
       </div>
 
       {tab === 'list' && <>
-        <FilterBar active={['status', 'priority'].filter((k) => query[k]).length}
+        <FilterBar active={['status', 'priority', 'risk'].filter((k) => query[k]).length}
           search={<input className="input" placeholder="Search ID, title, module" aria-label="Search requirements" value={query.search} onChange={(e) => set({ search: e.target.value })} />}>
           <select className="input" aria-label="Filter by status" value={query.status} onChange={(e) => set({ status: e.target.value })}>
             <option value="">All statuses</option>{STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
@@ -88,16 +92,20 @@ export default function Requirements() {
           <select className="input" aria-label="Filter by priority" value={query.priority} onChange={(e) => set({ priority: e.target.value })}>
             <option value="">All priorities</option>{PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
+          <select className="input" aria-label="Filter by business risk" value={query.risk} onChange={(e) => set({ risk: e.target.value })}>
+            <option value="">Any business risk</option>{RISKS.map((r) => <option key={r.value} value={r.value}>{label(r.value)} risk</option>)}
+          </select>
         </FilterBar>
-        <Async state={list} isEmpty={(d) => !d.length} empty="No requirements yet. Add one, or import a CSV with columns title, description, acceptanceCriteria, module, priority, status.">{(items) => (
+        <Async state={list} isEmpty={(d) => !d.length} empty="No requirements yet. Add one, or import a CSV with columns title, description, acceptanceCriteria, module, priority, risk, status.">{(items) => (
           <div className="card overflow-x-auto !p-0">
             <table className="stack w-full">
-              <thead><tr>{['ID', 'Requirement', 'Priority', 'Status', 'Tests', 'Coverage', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+              <thead><tr>{['ID', 'Requirement', 'Priority', 'Risk', 'Status', 'Tests', 'Coverage', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>{items.map((r) => (
                 <tr key={r.id}>
                   <td className="td whitespace-nowrap font-mono text-xs">{r.code}</td>
                   <td className="td main"><button className="link text-left" onClick={() => openOne(r.code)}>{r.title}</button>{r.module && <span className="block text-xs text-2">{r.module}</span>}</td>
                   <td className="td"><Badge value={r.priority} /></td>
+                  <td className="td" data-label="Risk"><RiskTag value={r.risk} /></td>
                   <td className="td">{label(r.status)}</td>
                   <td className="td" data-label="Tests">{r.testCases.length}</td>
                   <td className="td"><CoverageBadge value={r.coverage} /></td>
@@ -117,6 +125,8 @@ export default function Requirements() {
           </div>
         )}</Async>
       </>}
+
+      {tab === 'first' && <TestFirst state={first} readOnly={readOnly} onOpen={openOne} />}
 
       {tab === 'rtm' && <Async state={rtm} isEmpty={(d) => !d.rows.length} empty="Add requirements to see the traceability matrix.">{({ rows }) => (
         <div className="card overflow-x-auto !p-0" data-testid="rtm">
@@ -148,6 +158,7 @@ export default function Requirements() {
             <Field name="module" label="Module" defaultValue={editing.module} />
             <Field name="priority" label="Priority" options={PRIORITIES} defaultValue={editing.priority || 'P2'} />
             <Field name="status" label="Status" options={STATUSES} defaultValue={editing.status || 'DRAFT'} />
+            <Field name="risk" label="Business risk: what happens if this breaks?" options={RISKS} defaultValue={editing.risk || 'MEDIUM'} />
             <div className="sm:col-span-2"><Field name="description" label="Description" as="textarea" defaultValue={editing.description} /></div>
             <div className="sm:col-span-2"><Field name="acceptanceCriteria" label="Acceptance criteria (one per line)" as="textarea" defaultValue={editing.acceptanceCriteria} /></div>
             <div className="text-right sm:col-span-2"><button className="btn-primary">Save requirement</button></div>
@@ -160,6 +171,38 @@ export default function Requirements() {
   );
 }
 
+const FIRST_SHOWN = 50;
+
+/** Risk-based testing: the business risk a person chose, together with what the results say is still open. */
+function TestFirst({ state, readOnly, onOpen }) {
+  const navigate = useNavigate();
+  const startRun = (items) => navigate('/test-runs', { state: { create: { ids: [...new Set(items.flatMap((r) => r.testCaseIds))], name: 'Highest risk first' } } });
+  return (
+    <Async state={state}>{({ items, total }) => {
+      const high = items.filter((r) => r.risk === 'HIGH');
+      const withTests = high.filter((r) => r.testCaseIds.length);
+      if (!items.length) return <div className="card text-sm">{total ? 'Nothing is waiting: the tests of every requirement pass.' : 'Add requirements and choose their business risk. This list then shows what to test first.'}</div>;
+      return (
+        <section className="card space-y-4 !p-5" aria-label="Test first">
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="mr-auto max-w-3xl"><h2 className="text-base font-semibold">When time is short, start at the top</h2>
+              <p className="text-sm text-2">Sorted by business risk and by what is still open: failing, blocked or missing tests, open bugs, and changed wording. {high.length ? `${high.length} of these ${items.length} have a high business risk.` : 'No requirement here has a high business risk. Edit a requirement to set it.'}</p></div>
+            {!readOnly && withTests.length > 0 && <button className="btn-primary" onClick={() => startRun(withTests)}>Run the high risk tests</button>}
+          </div>
+          <ol className="divide-y divide-[var(--border)] text-sm">{items.slice(0, FIRST_SHOWN).map((r, i) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+              <span className="w-6 text-right tabular-nums text-2">{i + 1}</span>
+              <span className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-56"><button className="link text-left" onClick={() => onOpen(r.code)}>{r.title}</button><span className="block text-xs text-2">{r.code} · {r.reasons.join(', ')}</span></span>
+              <span className="flex flex-wrap gap-2 pl-9 sm:pl-0"><RiskTag value={r.risk} /><Badge value={r.priority} /><CoverageBadge value={r.coverage} /></span>
+            </li>
+          ))}</ol>
+          {items.length > FIRST_SHOWN && <p className="text-xs text-2">and {items.length - FIRST_SHOWN} more with a lower need</p>}
+        </section>
+      );
+    }}</Async>
+  );
+}
+
 function RequirementDetail({ path, readOnly, onClose, onEdit }) {
   const state = useLoad(path);
   return (
@@ -167,7 +210,7 @@ function RequirementDetail({ path, readOnly, onClose, onEdit }) {
       <Async state={state}>{(r) => (
         <div className="space-y-3 text-sm">
           <div className="flex flex-wrap items-center gap-2"><p className="mr-auto font-semibold">{r.code} — {r.title}</p><CopyLink path={`/requirements/${r.code}`} /></div>
-          <div className="flex flex-wrap items-center gap-2"><Badge value={r.priority} /><span>{label(r.status)}</span><CoverageBadge value={r.coverage} />{r.module && <span className="text-2">{r.module}</span>}</div>
+          <div className="flex flex-wrap items-center gap-2"><Badge value={r.priority} /><RiskTag value={r.risk} /><span>{label(r.status)}</span><CoverageBadge value={r.coverage} />{r.module && <span className="text-2">{r.module}</span>}</div>
           {r.document && <p className="text-2">Taken from the document <Link className="link" to="/documents" state={{ view: r.document }}>{r.document.name}</Link></p>}
           {r.description && <div><b>Description</b><p className="whitespace-pre-wrap">{r.description}</p></div>}
           {r.acceptanceCriteria && <div><b>Acceptance criteria</b><p className="whitespace-pre-wrap">{r.acceptanceCriteria}</p></div>}

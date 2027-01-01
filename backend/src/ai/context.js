@@ -42,7 +42,7 @@ export async function projectSnapshot(project) {
     ...cases.map((c) => `${c.code} | ${clip(c.title)} | ${clip(c.module, 30) || '-'} | ${c.type} | ${c.priority} | ${c.status} | ${c.suite?.name || '-'}`),
     '',
     `REQUIREMENTS: ${rtm.total} active — coverage ${rtm.coveragePercent}% (${rtm.covered} covered, ${rtm.uncovered} uncovered), passing ${rtm.passingPercent}%`,
-    ...reqRows.slice(0, LIMITS.requirements).map((r) => `${r.code} | ${clip(r.title)} | ${r.priority} | ${r.status} | ${r.coverage} | tests: ${r.testCases.map((t) => `${t.code}:${t.status}`).join(', ') || 'none'}`),
+    ...reqRows.slice(0, LIMITS.requirements).map((r) => `${r.code} | ${clip(r.title)} | ${r.priority} | ${r.risk.toLowerCase()} business risk | ${r.status} | ${r.coverage} | tests: ${r.testCases.map((t) => `${t.code}:${t.status}`).join(', ') || 'none'}`),
     '',
     `BUGS: ${bugTotal} total — by status: ${counts(bugStatus, 'status')}; open by severity: ${counts(bugSeverityOpen, 'severity')}`,
     bugTotal > bugs.length ? `Newest ${bugs.length} of ${bugTotal} (ID | title | severity | priority | status | assignee | found by):` : 'ID | title | severity | priority | status | assignee | found by:',

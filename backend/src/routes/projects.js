@@ -19,12 +19,22 @@ const fields = {
   name: z.string().trim().min(2).max(100),
   description: z.string().max(2000).optional(),
   type: z.string().max(40).optional(),
-  environment: z.string().max(40).optional(),
+  environment: z.string().trim().max(40).optional(),
+  // A list, or the text of the form: "QA, Staging".
+  environments: z.preprocess((v) => (typeof v === 'string' ? v.split(/[,\n]/) : v), z.array(z.string().trim().max(40)).max(50)).optional(),
   status: z.enum(['ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED']).optional(),
   reviewCases: z.preprocess((v) => (v === 'true' ? true : v === 'false' ? false : v), z.boolean()).optional(),
   startDate: date,
   endDate: date,
 };
+/** Each environment once, and always with the project's main one. Results that were saved with a removed name keep it. */
+const environmentsOf = (list, main) => {
+  const names = new Map();
+  for (const name of [...list, main]) if (name && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  if (names.size > 20) throw new HttpError(400, 'A project can have up to 20 environments');
+  return [...names.values()];
+};
+const DEFAULT_ENVIRONMENTS = ['Dev', 'QA', 'Staging', 'Production'];
 const checkDates = (start, end) => {
   if (start && end && end < start) throw new HttpError(400, 'End date cannot be before start date');
 };
@@ -54,7 +64,7 @@ router.post('/', async (req, res) => {
   checkDates(data.startDate, data.endDate);
   if (await prisma.project.findUnique({ where: { key: data.key } })) throw new HttpError(409, 'Project key already in use');
   const project = await prisma.project.create({
-    data: { ...data, createdById: req.user.id, members: { create: { userId: req.user.id, role: 'LEAD' } } },
+    data: { ...data, environments: environmentsOf(data.environments || DEFAULT_ENVIRONMENTS, data.environment || 'QA'), createdById: req.user.id, members: { create: { userId: req.user.id, role: 'LEAD' } } },
   });
   req.project = project;
   await logActivity(prisma, req, `Created project ${project.name}`);
@@ -104,6 +114,7 @@ router.patch('/:projectId', projectAccess, async (req, res) => {
   ownerOrAdmin(req);
   const data = parse(z.object(fields).partial(), req.body);
   checkDates(data.startDate ?? req.project.startDate, data.endDate ?? req.project.endDate);
+  if (data.environments || data.environment) data.environments = environmentsOf(data.environments || req.project.environments, data.environment || req.project.environment);
   const project = await prisma.project.update({ where: { id: req.project.id }, data });
   await logActivity(prisma, req, 'Updated project details');
   ok(res, project, 'Project updated');

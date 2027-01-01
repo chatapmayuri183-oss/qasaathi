@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../App.jsx';
 import CopyLink from '../components/CopyLink.jsx';
 import Readiness, { verdictOf } from '../components/Readiness.jsx';
+import { Bars } from '../components/Bars.jsx';
 import { Async, Badge, Field, Modal, formData, useLoad, useUi } from '../components/ui.jsx';
 import { api, dateOnly } from '../lib/api.js';
 
@@ -35,6 +36,8 @@ export default function ReleasePage() {
           {owner && !readOnly && <button className="btn" onClick={() => setOpen('share')}>Share</button>}
         </div>
         <Readiness data={r} linkTo={(type, code) => <Link className="link" to={`/${type}/${code}`}>{code}</Link>} />
+
+        <Progress url={`${url}/progress`} release={r.release} />
 
         {open === 'rules' && (
           <Modal title={`What release ${r.release.name} needs`} onClose={() => setOpen(null)}>
@@ -73,5 +76,19 @@ export default function ReleasePage() {
         )}
       </>
     )}</Async>
+  );
+}
+
+/** Testing of this release over time: what was done by the end of each day, and what is left. */
+function Progress({ url, release }) {
+  const state = useLoad(url);
+  return (
+    <section className="card !p-5" aria-label="Progress day by day">
+      <h2 className="text-base font-semibold">Progress day by day</h2>
+      <Async state={state}>{({ days, left, perDay, late }) => (!days.length ? <p className="text-sm text-2">The chart starts with the first test run of this release.</p> : <>
+        <p className="mb-3 text-sm text-2">{left === 0 ? 'Every test has a result.' : `${left} ${left === 1 ? 'test is' : 'tests are'} left.${perDay ? ` To finish by ${dateOnly(release.targetDate)}, run ${perDay} a day, today included.` : late ? ` The planned date, ${dateOnly(release.targetDate)}, has passed.` : ''}`}</p>
+        <Bars data={days.map((d) => ({ ...d, name: d.date.slice(5) }))} keys={['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN']} />
+      </>)}</Async>
+    </section>
   );
 }

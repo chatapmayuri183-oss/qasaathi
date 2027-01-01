@@ -30,10 +30,12 @@ export async function buildReport(project, query) {
   const projectId = project.id;
   const from = since || new Date(0);
   const live = { projectId, archivedAt: null };
+  // Duplicates and reports that were no bug say nothing about what testing missed.
+  const realBugs = { ...live, OR: [{ resolution: null }, { resolution: { notIn: ['DUPLICATE', 'NOT_A_BUG'] } }], ...(since && { createdAt: { gte: since } }) };
   const openBugs = { ...live, status: { in: OPEN } };
   const results = { testCase: { projectId }, ...(since && { executedAt: { gte: since } }) };
 
-  const [byModule, byPriority, byType, runsByStatus, perDay, topFailing, testers, bugStatus, bugModule, openSeverity, openPriority, createdInRange, closedInRange, age, oldest, api, endpoints, rtm, unstable, missed] = await Promise.all([
+  const [byModule, byPriority, byType, runsByStatus, perDay, topFailing, testers, bugStatus, bugModule, openSeverity, openPriority, createdInRange, closedInRange, age, oldest, api, endpoints, rtm, unstable, missed, realTotal, byEnvironment] = await Promise.all([
     prisma.testCase.groupBy({ by: ['module', 'status'], where: live, _count: true }),
     prisma.testCase.groupBy({ by: ['priority'], where: live, _count: true }),
     prisma.testCase.groupBy({ by: ['type'], where: live, _count: true }),
@@ -61,7 +63,9 @@ export async function buildReport(project, query) {
       FROM "ApiExecution" WHERE "projectId" = ${projectId} AND "createdAt" >= ${from} GROUP BY 1 ORDER BY "avgMs" DESC LIMIT 15`,
     loadRtm(projectId),
     unstableTests(projectId),
-    prisma.bug.groupBy({ by: ['missedReason'], where: { ...live, foundBy: 'CUSTOMER', ...(since && { createdAt: { gte: since } }) }, _count: true }),
+    prisma.bug.groupBy({ by: ['missedReason'], where: { ...realBugs, foundBy: 'CUSTOMER' }, _count: true }),
+    prisma.bug.count({ where: realBugs }),
+    prisma.testExecution.groupBy({ by: ['environment', 'status'], where: results, _count: true }),
   ]);
 
   // ---- Test execution ----
@@ -83,6 +87,12 @@ export async function buildReport(project, query) {
   const byTester = testers.map((t) => ({ name: names[t.executedById], runs: t._count })).sort((a, b) => b.runs - a.runs);
   const byStatus = toMap(bugStatus, 'status');
   const open = OPEN.reduce((n, s) => n + (byStatus[s] || 0), 0);
+  const missedTotal = missed.reduce((n, r) => n + r._count, 0);
+  const environments = {};
+  for (const r of byEnvironment) {
+    const e = (environments[r.environment || ''] ||= { environment: r.environment || 'Not set', total: 0, PASSED: 0, FAILED: 0, BLOCKED: 0, SKIPPED: 0 });
+    e.total += r._count; e[r.status] = (e[r.status] || 0) + r._count;
+  }
   const now = Date.now();
   const [apiTotals] = api;
 
@@ -95,9 +105,12 @@ export async function buildReport(project, query) {
       runsInRange: total(toMap(runsByStatus, 'status')), runsByStatus: toMap(runsByStatus, 'status'),
       trend, byModule: Object.values(modules).sort((a, b) => b.total - a.total),
       byPriority: toMap(byPriority, 'priority'), byType: toMap(byType, 'type'), topFailing, byTester, unstable,
+      byEnvironment: Object.values(environments).sort((a, b) => b.total - a.total).map((e) => ({ ...e, passRate: pct(e.PASSED, e.total) })),
     },
     defects: {
-      missed: { total: missed.reduce((n, r) => n + r._count, 0), byReason: Object.fromEntries(missed.map((r) => [r.missedReason || 'UNKNOWN', r._count])) },
+      // Defect leakage: of the real bugs reported in this period, the share that a customer found first.
+      leakage: { customer: missedTotal, total: realTotal, percent: realTotal ? pct(missedTotal, realTotal) : null },
+      missed: { total: missedTotal, byReason: Object.fromEntries(missed.map((r) => [r.missedReason || 'UNKNOWN', r._count])) },
       total: total(byStatus), open, createdInRange, closedInRange,
       bySeverityOpen: toMap(openSeverity, 'severity'), byStatus, byPriorityOpen: toMap(openPriority, 'priority'),
       avgOpenAgeDays: Math.round(age[0].days * 10) / 10,
@@ -130,14 +143,14 @@ router.get('/export', async (req, res) => {
       break;
     case 'defects':
       rows = (await prisma.bug.findMany({ where: { projectId, archivedAt: null }, orderBy: { createdAt: 'desc' }, include: { assignee: { select: { name: true } }, testCase: { select: { code: true } } } }))
-        .map((b) => ({ bug: b.code, title: b.title, severity: b.severity, priority: b.priority, status: b.status, module: b.module, assignee: b.assignee?.name || '', foundBy: b.testCase?.code || '', createdAt: b.createdAt.toISOString(), updatedAt: b.updatedAt.toISOString() }));
+        .map((b) => ({ bug: b.code, title: b.title, severity: b.severity, priority: b.priority, status: b.status, module: b.module, assignee: b.assignee?.name || '', foundBy: b.testCase?.code || '', foundIn: b.foundBy === 'CUSTOMER' ? 'By a customer' : 'In testing', createdAt: b.createdAt.toISOString(), updatedAt: b.updatedAt.toISOString() }));
       break;
     case 'api':
       rows = (await prisma.apiExecution.findMany({ where: { projectId, ...(since && { createdAt: { gte: since } }) }, orderBy: { createdAt: 'desc' } }))
         .map((a) => ({ time: a.createdAt.toISOString(), method: a.method, url: a.url, statusCode: a.statusCode ?? '', durationMs: a.durationMs, passed: a.passed, checks: `${a.passedChecks}/${a.totalChecks}`, error: a.error || '' }));
       break;
     case 'coverage':
-      rows = (await loadRtm(projectId)).rows.map((r) => ({ requirement: r.code, title: r.title, priority: r.priority, status: r.status, coverage: r.coverage, testCases: r.testCases.map((t) => `${t.code} (${t.status})`).join('; ') }));
+      rows = (await loadRtm(projectId)).rows.map((r) => ({ requirement: r.code, title: r.title, priority: r.priority, risk: r.risk, status: r.status, coverage: r.coverage, testCases: r.testCases.map((t) => `${t.code} (${t.status})`).join('; ') }));
       break;
     default: throw new HttpError(400, 'type must be executions, defects, api or coverage');
   }

@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { label, dateTime } from '../lib/api.js';
+import { Bars } from '../components/Bars.jsx';
 import { download, tablesToXlsx } from '../lib/exporters.js';
-import { Async, Badge, useLoad, useUi, ModuleTitle, legendText } from '../components/ui.jsx';
+import { Async, Badge, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
 import { CoverageBadge } from './Requirements.jsx';
-import { chartTheme } from '../lib/theme.js';
 
-const COLORS = chartTheme.status;
 const RANGES = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['all', 'All time']];
 
 const Kpi = ({ name, value, hint }) => (
@@ -28,20 +26,6 @@ const Table = ({ columns, rows, empty = 'No data in this period.' }) => (
     </table></div>
   ));
 
-function Bars({ data, keys, height = 220 }) {
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data}>
-        <CartesianGrid vertical={false} stroke={chartTheme.grid} />
-        <XAxis dataKey="name" tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} />
-        <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} width={36} />
-        <Tooltip cursor={{ fill: 'var(--surface-2)' }} contentStyle={chartTheme.tooltip} labelStyle={{ color: 'var(--text)', fontWeight: 600 }} />
-        {keys ? <>{keys.map((k) => <Bar key={k} dataKey={k} name={label(k)} stackId="a" fill={COLORS[k]} isAnimationActive={false} />)}<Legend formatter={legendText} wrapperStyle={{ fontSize: 12, color: 'var(--text-2)' }} iconType="circle" iconSize={8} /></>
-          : <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false}>{data.map((d) => <Cell key={d.key} fill={COLORS[d.key] || 'var(--chart-1)'} />)}</Bar>}
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}
 const Results = ({ value }) => <span className="inline-flex gap-1" role="img" aria-label={[...value].map((c) => (c === 'P' ? 'passed' : 'failed')).join(', ')}>{[...value].map((c, i) => <span key={i} aria-hidden="true" className={`tag !px-1.5 ${c === 'P' ? 'tone-pass' : 'tone-fail'}`}>{c}</span>)}</span>;
 const toBars = (obj, order) => order.map((k) => ({ key: k, name: label(k), count: obj[k] || 0 }));
 
@@ -60,10 +44,11 @@ export default function Reports() {
         { name: 'Summary', columns: ['Metric', 'Value'], rows: [
           ['Project', `${r.project.key} — ${r.project.name}`], ['Period', rangeName], ['Generated', dateTime(r.range.generatedAt)],
           ['Test cases', e.totalCases], ['Executed', `${e.executed} (${e.executionPercent}%)`], ['Pass rate', `${e.passRate}%`], ['Runs in period', e.runsInRange],
-          ['Open bugs', d.open], ['Average open bug age (days)', d.avgOpenAgeDays], ['Requirement coverage', `${r.coverage.coveragePercent}%`],
+          ['Open bugs', d.open], ['Defect leakage', d.leakage.percent === null ? 'No bugs yet' : `${d.leakage.percent}% (${d.leakage.customer} of ${d.leakage.total} bugs found by customers)`], ['Average open bug age (days)', d.avgOpenAgeDays], ['Requirement coverage', `${r.coverage.coveragePercent}%`],
           ['API runs', r.api.runs], ['API pass rate', `${r.api.passRate}%`], ['API p95 (ms)', r.api.p95Ms]] },
         { name: 'Execution trend', columns: ['Date', 'Passed', 'Failed', 'Blocked', 'Skipped'], rows: e.trend.map((t) => [t.date, t.PASSED, t.FAILED, t.BLOCKED, t.SKIPPED]) },
         { name: 'By module', columns: ['Module', 'Test cases', 'Passed', 'Failed', 'Blocked', 'Not run', 'Bugs'], rows: e.byModule.map((m) => [m.module, m.total, m.PASSED, m.FAILED, m.BLOCKED, m.NOT_RUN, m.bugs]) },
+        { name: 'By environment', columns: ['Environment', 'Results', 'Passed', 'Failed', 'Blocked', 'Skipped', 'Pass rate %'], rows: e.byEnvironment.map((x) => [x.environment, x.total, x.PASSED, x.FAILED, x.BLOCKED, x.SKIPPED, x.passRate]) },
         { name: 'Top failing tests', columns: ['Test case', 'Title', 'Module', 'Failures', 'Current status'], rows: e.topFailing.map((t) => [t.code, t.title, t.module, t.failures, t.status]) },
         { name: 'Unstable tests', columns: ['Test case', 'Title', 'Last results', 'Switches'], rows: e.unstable.map((t) => [t.code, t.title, t.results, t.switches]) },
         { name: 'Defect density', columns: ['Module', 'Bugs', 'Test cases', 'Bugs per 10 tests'], rows: d.defectDensity.map((m) => [m.module, m.bugs, m.testCases, m.perTenTests]) },
@@ -116,6 +101,8 @@ export default function Reports() {
                 <div className="card"><h3 className="mb-3 text-base font-semibold">Most frequently failing tests</h3>
                   <Table columns={['Test case', 'Title', 'Failures', 'Now']} rows={e.topFailing.map((t) => [t.code, t.title, t.failures, <Badge key="s" value={t.status} />])} empty="No failures in this period." /></div>
               </div>
+              <div className="card"><h3 className="text-base font-semibold">By environment</h3><p className="mb-3 text-sm text-2">Every result recorded in this period. A test that passes in one place and fails in another points to a setup problem.</p>
+                <Table columns={['Environment', 'Results', 'Passed', 'Failed', 'Blocked', 'Skipped', 'Pass rate']} rows={e.byEnvironment.map((x) => [x.environment, x.total, x.PASSED, x.FAILED, x.BLOCKED, x.SKIPPED, `${x.passRate}%`])} /></div>
               <div className="card"><h3 className="text-base font-semibold">Unstable automated tests</h3><p className="mb-3 text-sm text-2">Their result keeps switching between passed and failed, so one failure says little. Repair them first. From the last 10 automated results of each test, oldest first.</p>
                 <Table columns={['Test case', 'Title', 'Last results', 'Switches']} rows={e.unstable.map((t) => [<Link key="l" className="link" to={`/test-cases/${t.code}`}>{t.code}</Link>, t.title, <Results key="r" value={t.results} />, t.switches])} empty="No automated test keeps switching." /></div>
               <div className="card"><h3 className="mb-3 text-base font-semibold">Runs by tester</h3>
@@ -128,7 +115,11 @@ export default function Reports() {
                 <div className="card"><h3 className="mb-3 text-base font-semibold">All bugs by status</h3>
                   <Bars data={toBars(d.byStatus, ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'FIXED', 'RETEST', 'VERIFIED', 'CLOSED', 'REOPENED'])} /></div>
               </div>
-              <p className="text-sm text-2">{d.createdInRange} bugs reported and {d.closedInRange} verified or closed in this period. {d.total} bugs in total.</p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Kpi name="Bugs reported" value={d.createdInRange} hint={`${rangeName}, ${d.total} in total`} />
+                <Kpi name="Bugs closed" value={d.closedInRange} hint="verified or closed in this period" />
+                <Kpi name="Defect leakage" value={d.leakage.percent === null ? '–' : `${d.leakage.percent}%`} hint={d.leakage.total ? `${d.leakage.customer} of ${d.leakage.total} bugs were found by customers first. Lower is better.` : 'No bugs reported in this period'} />
+              </div>
               {d.missed?.total > 0 && <div className="card"><h3 className="mb-1 text-base font-semibold">Bugs that customers found ({d.missed.total})</h3>
                 <p className="mb-3 text-sm text-2">Why testing missed them. The biggest number shows what to improve first.</p>
                 <Table columns={['Reason', 'Bugs']} rows={Object.entries(d.missed.byReason).sort((a, b) => b[1] - a[1]).map(([k, n]) => [MISSED_TEXT[k] || k, n])} /></div>}

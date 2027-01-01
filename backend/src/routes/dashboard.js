@@ -37,7 +37,7 @@ router.get('/', async (req, res) => {
     totals: {
       projects: projects.length,
       testCases: byStatus.reduce((sum, r) => sum + r._count, 0),
-      passed: statuses.PASSED || 0, failed: statuses.FAILED || 0, blocked: statuses.BLOCKED || 0,
+      passed: statuses.PASSED || 0, failed: statuses.FAILED || 0, blocked: statuses.BLOCKED || 0, notRun: statuses.NOT_RUN || 0,
       openBugs,
     },
     statuses,

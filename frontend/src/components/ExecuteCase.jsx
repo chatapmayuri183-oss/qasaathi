@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../App.jsx';
+import EnvironmentField from './EnvironmentField.jsx';
 import Attachments, { ACCEPT, fileNameOf } from './Attachments.jsx';
 import { Review, Versions } from './CaseHistory.jsx';
 import { CustomValues, useCustomFields } from './CustomFields.jsx';
@@ -119,7 +120,7 @@ export default function ExecuteCase({ caseId, run, item, position, onNext, onClo
               ? <p className="text-2">Saved with {run.build ? <>build <b>{run.build}</b>, </> : ''}environment <b>{run.environment || 'not set'}</b>.</p>
               : <div className="grid gap-3 sm:grid-cols-2">
                 <Field name="build" label="Build or version" placeholder="for example 2.4.1" maxLength={100} value={build} onChange={(e) => setBuild(e.target.value)} />
-                <Field name="environment" label="Environment" maxLength={100} value={environment} onChange={(e) => setEnvironment(e.target.value)} />
+                <EnvironmentField value={environment} onChange={(e) => setEnvironment(e.target.value)} />
               </div>}
             <Field name="actual" label="Actual result (required for Failed)" as="textarea" ref={actualRef} value={actual} aria-invalid={needActual || undefined} onChange={(e) => { setActual(e.target.value); setNeedActual(false); }} />
 <div className="flex flex-wrap items-center gap-2 text-xs text-2">

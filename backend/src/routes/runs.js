@@ -8,7 +8,7 @@ import { HttpError, ok, parse } from '../utils/http.js';
 import { suiteFilter } from '../utils/suites.js';
 import { recordResult, resultSchema } from '../utils/results.js';
 import crypto from 'node:crypto';
-import { readiness, rulesSchema } from '../utils/readiness.js';
+import { readiness, releaseProgress, rulesSchema } from '../utils/readiness.js';
 import { TYPES } from '../constants.js';
 
 const router = Router({ mergeParams: true });
@@ -255,6 +255,9 @@ releases.get('/:id', async (req, res) => {
   const release = await findRelease(req);
   ok(res, { ...(await readiness(release)), shareToken: release.shareToken });
 });
+
+/** Results per day, for the chart on the release page. */
+releases.get('/:id/progress', async (req, res) => ok(res, await releaseProgress(await findRelease(req))));
 
 releases.put('/:id/rules', async (req, res) => {
   ownerOrAdmin(req);

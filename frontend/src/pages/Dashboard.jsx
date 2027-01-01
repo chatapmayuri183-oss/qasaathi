@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, ClipboardCheck, ClipboardList, FolderKanban, Layers, PieChart as PieIcon, Sparkles, XCircle, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, Bug, CheckCircle2, CircleDashed, ClipboardCheck, ClipboardList, Layers, ListOrdered, PieChart as PieIcon, Sparkles, XCircle, Zap } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { ProjectGrid } from '../components/ProjectCard.jsx';
@@ -12,11 +12,11 @@ import { label, dateTime, plainText } from '../lib/api.js';
 import { chartTheme } from '../lib/theme.js';
 
 const STATS = [
-  ['Projects', 'projects', FolderKanban, 'var(--m-projects)'],
   ['Test cases', 'testCases', Layers, 'var(--m-testcases)'],
   ['Passed', 'passed', CheckCircle2, 'var(--st-passed)'],
   ['Failed', 'failed', XCircle, 'var(--st-failed)'],
   ['Blocked', 'blocked', AlertTriangle, 'var(--st-blocked)'],
+  ['Not run', 'notRun', CircleDashed, 'var(--st-notrun)'],
   ['Open bugs', 'openBugs', Bug, 'var(--m-bugs)'],
 ];
 const STATUS_KEYS = ['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_RUN'];
@@ -26,7 +26,7 @@ const ACTIONS = [
   { to: '/test-cases', state: { create: true }, title: 'Add test case', hint: 'Opens the new test case form', icon: ClipboardCheck, color: 'var(--st-passed)', write: true },
   { to: '/bugs', state: { draft: {} }, title: 'Report a bug', hint: 'Opens the bug report form', icon: Bug, color: 'var(--m-bugs)', write: true },
   { to: '/ai-assistant', state: { mode: 'chat' }, title: 'Ask the AI', hint: 'Starts a question about testing', icon: Sparkles, color: 'var(--m-ai)', write: true },
-  { to: '/requirements', state: { tab: 'rtm' }, title: 'Check coverage', hint: 'Opens the traceability matrix', icon: ClipboardList, color: 'var(--m-requirements)' },
+  { to: '/requirements', state: { tab: 'first' }, title: 'What to test first', hint: 'Sorted by business risk and open results', icon: ListOrdered, color: 'var(--m-requirements)' },
 ];
 
 function Distribution({ statuses }) {
@@ -77,22 +77,45 @@ function SeverityChart({ severities }) {
   );
 }
 
+/** Says what was counted. A release counts only the tests in its own runs, so its number can be lower than the number of test cases. */
+function scopeText(d, one) {
+  const cases = `The latest result of ${d.totals.testCases === 1 ? 'the 1 test case' : `all ${d.totals.testCases} test cases`}${one ? ' in this project' : ''}.`;
+  const release = one && d.releases[0];
+  return release && release.total !== d.totals.testCases ? `${cases} “Is it safe to ship?” counts only the ${release.total} in the test runs of release ${release.name}.` : cases;
+}
+
 export default function Dashboard() {
-  const { canCreate, projects } = useApp();
-  const [only, setOnly] = useState(''); // one project, or all of them
-  const state = useLoad(`/dashboard${only ? `?projectId=${only}` : ''}`);
+  const { canCreate, projects, project } = useApp();
+  // The numbers follow the project chosen at the top, so every number on the page is about the same project.
+  const [all, setAll] = useState(false);
+  const several = projects.data?.length > 1;
+  const one = !all && project ? project : null;
   return (
     <>
       <ErrorBoundary part="Is it safe to ship"><ReleaseBanner /></ErrorBoundary>
       <ErrorBoundary part="Your projects"><ProjectGrid /></ErrorBoundary>
       <ErrorBoundary part="First steps"><FirstSteps /></ErrorBoundary>
       <ErrorBoundary part="My work"><MyWork /></ErrorBoundary>
-      {projects.data?.length > 1 && (
-        <label className="flex flex-wrap items-center gap-2 text-sm">Show the numbers for
-          <select className="input !w-auto max-w-full" value={only} onChange={(e) => setOnly(e.target.value)}><option value="">All my projects</option>{projects.data.map((p) => <option key={p.id} value={p.id}>{p.key} — {p.name}</option>)}</select></label>
-      )}
+      {/* The key starts afresh when the choice changes, so the numbers of one project never stand under the name of another. */}
+      {(projects.data || projects.error) && <Numbers key={one?.id || 'all'} one={one} several={several} canCreate={canCreate}>
+        {several && project && <div className="seg-group" role="radiogroup" aria-label="Which projects to count">
+          {[[false, `Only ${project.key}`], [true, 'All my projects']].map(([value, text]) => <button key={text} role="radio" aria-checked={all === value} className={all === value ? 'seg-on' : 'seg'} onClick={() => setAll(value)}>{text}</button>)}
+        </div>}
+      </Numbers>}
+    </>
+  );
+}
+
+function Numbers({ one, several, canCreate, children }) {
+  const state = useLoad(`/dashboard${one ? `?projectId=${one.id}` : ''}`);
+  return (
       <Async state={state}>{(d) => (
         <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0"><h2 className="text-lg font-semibold" data-testid="numbers-of">{one ? `Numbers for ${one.name}` : `Numbers for ${several ? `all ${d.totals.projects} projects together` : 'your projects'}`}</h2>
+              <p className="text-sm text-2">{scopeText(d, one)}</p></div>
+            {children}
+          </div>
           <ErrorBoundary part="Release progress"><ReleaseProgress releases={d.releases} openRuns={d.openRuns} /></ErrorBoundary>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
             {STATS.map(([name, key, icon, color]) => (
@@ -105,7 +128,7 @@ export default function Dashboard() {
 
           <div className="grid gap-5 lg:grid-cols-5">
             <section className="card !p-5 lg:col-span-3">
-              <CardTitle icon={PieIcon} right={<span className="text-xs text-2">Latest result of every test case</span>}>Test case status</CardTitle>
+              <CardTitle icon={PieIcon} right={<span className="text-xs text-2">{one ? one.key : 'All projects'}, latest result of every test case</span>}>Test case status</CardTitle>
               <Distribution statuses={d.statuses} />
             </section>
             <section className="card !p-5 lg:col-span-2">
@@ -145,6 +168,5 @@ export default function Dashboard() {
 
         </div>
       )}</Async>
-    </>
   );
 }

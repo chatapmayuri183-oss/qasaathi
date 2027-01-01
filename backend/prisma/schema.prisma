@@ -134,7 +134,8 @@ model Project {
   name        String
   description String        @default("")
   type        String        @default("Web")
-  environment String        @default("QA")
+  environment String        @default("QA") // the one chosen first in forms
+  environments String[]     @default(["Dev", "QA", "Staging", "Production"])
   startDate   DateTime?
   endDate     DateTime?
   status      ProjectStatus @default(ACTIVE)
@@ -458,6 +459,7 @@ model Requirement {
   acceptanceCriteria String     @default("")
   module             String     @default("")
   priority           Priority   @default(P2)
+  risk               String     @default("MEDIUM") // what it costs the business if this breaks: HIGH, MEDIUM or LOW
   status             ReqStatus  @default(DRAFT)
   createdById        String
   createdAt          DateTime   @default(now())
