@@ -1,9 +1,9 @@
 {
-  // Plimsure: run these from VS Code with Terminal > Run Task… (or Ctrl+Shift+P > "Tasks: Run Task").
+  // QASaathi: run these from VS Code with Terminal > Run Task… (or Ctrl+Shift+P > "Tasks: Run Task").
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Plimsure: 1. Start database",
+      "label": "QASaathi: 1. Start database",
       "type": "shell",
       "command": "npm run db",
       "isBackground": true,
@@ -11,7 +11,7 @@
       "presentation": { "panel": "dedicated", "reveal": "always" }
     },
     {
-      "label": "Plimsure: 2. Update after new code",
+      "label": "QASaathi: 2. Update after new code",
       "detail": "Stop the app first. Installs packages, adds new settings to backend/.env, updates the database.",
       "type": "shell",
       "command": "npm run update",
@@ -19,7 +19,7 @@
       "presentation": { "panel": "dedicated", "reveal": "always" }
     },
     {
-      "label": "Plimsure: 3. Start app",
+      "label": "QASaathi: 3. Start app",
       "detail": "Opens on http://localhost:5173",
       "type": "shell",
       "command": "npm run dev",
@@ -28,7 +28,7 @@
       "presentation": { "panel": "dedicated", "reveal": "always" }
     },
     {
-      "label": "Plimsure: 4. Load QA test data (local)",
+      "label": "QASaathi: 4. Load QA test data (local)",
       "detail": "App must be running. Adds the 7 QA projects to your local app; both your emails are added as members.",
       "type": "shell",
       "command": "npm run qa:data",
@@ -36,7 +36,7 @@
       "presentation": { "panel": "dedicated", "reveal": "always" }
     },
     {
-      "label": "Plimsure: Run all tests",
+      "label": "QASaathi: Run all tests",
       "type": "shell",
       "command": "npm test && npm run test:e2e",
       "problemMatcher": [],

@@ -1,6 +1,6 @@
-# Waterline: the Plimsure design system
+# The QASaathi design system
 
-Waterline keeps the colours Plimsure already had (soft lavender by day, deep navy by night, indigo as the brand colour) and turns them into one set of rules. The name comes from the product. A ship carries a mark on its hull, the Plimsoll line, that shows if it is safe to sail. Plimsure does that for a release. That picture appears on the dashboard only, so the working pages stay calm. The login and password reset pages use one soft gradient across the whole page (`login-bg`), with no panels and no illustration.
+It keeps the colours the app already had (soft lavender by day, deep navy by night, indigo as the brand colour) and turns them into one set of rules. The ring from the logo appears large and faint on the dashboard only, so the working pages stay calm. The login and password reset pages use one soft gradient across the whole page (`login-bg`), with no panels and no illustration.
 
 **See it live:** log in and open `/design-system`. That page uses the same components as the app, in light and dark.
 
@@ -13,7 +13,7 @@ Waterline keeps the colours Plimsure already had (soft lavender by day, deep nav
 | Default look of headings, inputs, focus, print | `frontend/src/styles/base.css` |
 | Buttons, cards, tables, tags, tabs | `frontend/src/styles/components.css` |
 | AI answers (Markdown) | `frontend/src/styles/markdown.css` |
-| React components | `frontend/src/components/ui.jsx`, `WaterlineArt.jsx` |
+| React components | `frontend/src/components/ui.jsx`, `BannerArt.jsx` |
 | Logo | `frontend/src/components/Logo.jsx`, files in `frontend/public` |
 | Module icons and colours | `frontend/src/lib/nav.js` |
 | Chart colours | `frontend/src/lib/theme.js` |
@@ -23,7 +23,7 @@ To change a colour for the whole app, change it once in `tokens.css`: the first 
 
 ## Logo
 
-The name is Plimsoll + sure. The white ring is the safety mark on a ship's hull. The mint line is the waterline: it runs into the ring and rises into a tick, a release that passed its checks. Navy is the deep water, and mint is the colour of a pass across the app.
+Saathi is Hindi for companion: QASaathi stays with a tester from plan to release. The logo is the Lifecycle Ring. Three white dots are Plan, Test and Track, the mint dot is Release, and the ring connects them into one cycle. The tick rises through the opening: checked. Mint is the colour of a pass across the app.
 
 - Always use `<Logo />` or `<LogoMark size={...} />`. Do not draw the logo by hand in a page.
 - `logo.svg` has the full detail. Below 48 px the component switches to `favicon.svg`, a bolder drawing that stays clear.

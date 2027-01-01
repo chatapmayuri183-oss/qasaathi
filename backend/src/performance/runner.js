@@ -20,7 +20,7 @@ let busy = false;
 export const limits = () => ({ maxVus: Number(process.env.PERF_MAX_VUS || 50), maxDurationSec: Number(process.env.PERF_MAX_DURATION_SEC || 120) });
 export const allowedTargets = () => [new URL(demoBaseUrl()).host, ...(process.env.PERF_ALLOWED_TARGETS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)];
 
-/** Load may only be sent to the Plimsure server itself (Demo Shop) or to hosts the administrator approved. */
+/** Load may only be sent to the QASaathi server itself (Demo Shop) or to hosts the administrator approved. */
 export function authorizeTarget(url) {
   let parsed;
   try { parsed = new URL(url); } catch { throw new HttpError(400, 'Enter a full URL'); }

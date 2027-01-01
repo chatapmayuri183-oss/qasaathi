@@ -3,7 +3,7 @@ import { login } from './helpers.js';
 
 // The page links that are always on screen: sidebar, top bar and account menu. The logo is left out: it links home on every site.
 const shellLinks = (page) => page.locator('aside a, header a, [role="menu"][aria-label="Account"] a')
-  .evaluateAll((all) => all.filter((a) => a.checkVisibility() && a.getAttribute('aria-label') !== 'Plimsure home')
+  .evaluateAll((all) => all.filter((a) => a.checkVisibility() && a.getAttribute('aria-label') !== 'QASaathi home')
     .map((a) => a.getAttribute('href').replace(/^\/projects\/.+/, '/projects/CURRENT')));
 
 const ADMIN_PAGES = ['/', '/projects', '/requirements', '/test-cases', '/test-runs', '/test-data', '/documents', '/api-testing', '/automation', '/performance', '/security',

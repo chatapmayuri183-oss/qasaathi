@@ -31,7 +31,7 @@ const MESSAGES = {
 
 export async function jira(c, method, path, body) {
   const res = await safeRequest({ method, url: `${c.baseUrl}/rest/api/2${path}`, body: body && JSON.stringify(body), headers: {
-    authorization: `Basic ${Buffer.from(`${c.email}:${c.token}`).toString('base64')}`, accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'Plimsure' } });
+    authorization: `Basic ${Buffer.from(`${c.email}:${c.token}`).toString('base64')}`, accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'QASaathi' } });
   if (res.error) throw new HttpError(502, `Jira did not answer. ${res.error}`);
   let json = null;
   try { json = JSON.parse(res.body); } catch { /* not JSON: a login page or an empty answer */ }

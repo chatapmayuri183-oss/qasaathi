@@ -1,15 +1,15 @@
-# Plimsure — Complete Project Guide and Roadmap
+# QASaathi — Complete Project Guide and Roadmap
 
 > **Owner:** Mayuri Chatap · **Status:** all 12 modules working locally, tested end to end · **Last updated:** 31 Dec 2026
 >
-> The single place to understand Plimsure: what it is, how it is built, how to log in, where every page is, how
+> The single place to understand QASaathi: what it is, how it is built, how to log in, where every page is, how
 > data flows, what each module does, how it is tested, and what comes next. Updated as the project grows.
 
 ---
 
 ## Contents
 
-1. [What Plimsure is](#1-what-plimsure-is)
+1. [What QASaathi is](#1-what-qasaathi-is)
 2. [Where the project lives](#2-where-the-project-lives)
 3. [How to run it and log in](#3-how-to-run-it-and-log-in)
 4. [Architecture](#4-architecture)
@@ -32,11 +32,11 @@
 
 ---
 
-## 1. What Plimsure is
+## 1. What QASaathi is
 
 A web application for software testers and QA teams that covers the Software Testing Life Cycle in one place:
 
-| STLC stage | Where in Plimsure |
+| STLC stage | Where in QASaathi |
 |---|---|
 | Requirement analysis | Requirements, Documents (upload specs, extract requirements with AI), traceability matrix |
 | Test planning | AI assistant writes test plans and strategies; Reports |
@@ -172,7 +172,7 @@ Legend: ✅ done and tested
 | 7 | AI QA Assistant + RAG | ✅ | Conversations; modes: QA chat, generate test cases (review → save), write test documents, **ask your documents (cited answers)**; reads live project data; knows the app; copy buttons; Word/Excel/CSV/text/Markdown downloads; generate for a requirement; use documents as context |
 | 8 | Requirements Management | ✅ | CRUD, CSV import, **extract from uploaded documents with AI**, link tests, traceability matrix, coverage %, CSV export |
 | 9 | Test Data Generator | ✅ | 30+ field types, valid/invalid/mixed with reasons, India/US/UK formats, presets, repeatable seeds, boundary value analysis, CSV/JSON/Excel, saved data sets |
-| 10 | Security Testing Lab | ✅ | **Self-assessment of Plimsure's own API (OWASP categories)**, header checker with grade, SQL-injection and XSS labs (vulnerable vs fixed), rate-limit checker, payload library |
+| 10 | Security Testing Lab | ✅ | **Self-assessment of QASaathi's own API (OWASP categories)**, header checker with grade, SQL-injection and XSS labs (vulnerable vs fixed), rate-limit checker, payload library |
 | 11 | Reports & Analytics | ✅ | **Unstable automated tests**; execution, defect, API and coverage reports by period; charts; Excel of all tables; CSV per area; print / save as PDF |
 | 12 | User & Settings Management | ✅ | Register/login, 4 roles, profile, password change, **forgot/reset password (email or admin link)**, **notification bell + email preferences**, **owner alerts by email (new sign-ups, returning users) and last-login column**, **two-step login, company sign-in (Google, Microsoft or any OpenID Connect provider), account events**, theme, AI status |
 | + | Schedules | ✅ | API collections, automation scripts and new test runs started on chosen days and times, with a notification when something fails |
@@ -317,7 +317,7 @@ valid/invalid/mixed, options), rows, locale, seed → **Generate**. Preview (inv
 CSV/Excel/JSON/Copy JSON, **Save data set**. **Boundary value analysis** for numbers or text length. Saved data sets.
 
 ### 6.14 Security Testing — `/security`
-Tabs: **Self-assessment** (Plimsure probes its own API), **Header checker** (grade A–F with fixes), **SQL injection lab**
+Tabs: **Self-assessment** (QASaathi probes its own API), **Header checker** (grade A–F with fixes), **SQL injection lab**
 (login bypass and UNION data leak, vulnerable vs parameterised), **XSS lab** (vulnerable, escaped, CSP-blocked; runs in
 an isolated frame), **Rate limits** (finds where 429 starts), **Payload library**.
 
@@ -535,7 +535,7 @@ testpilot-ai/
 │       ├── App.jsx · main.jsx · index.css
 │       ├── styles/              tokens.css, base.css, components.css, fonts.css, markdown.css
 │       ├── lib/                 api.js, exporters.js (Word, Excel, CSV, text, clipboard)
-│       ├── components/          ui.jsx, WaterlineArt.jsx
+│       ├── components/          ui.jsx, BannerArt.jsx
 │       └── pages/               27 pages
 ├── e2e/                         27 test files
 └── docs/                        HOW_IT_WORKS.md, DESIGN_SYSTEM.md, DEPLOYMENT.md, screenshots/
@@ -583,7 +583,7 @@ attack the app (SSRF, token forgery, IDOR, CSRF, SQL injection); a test that eve
 Bugs found by these tests and fixed: generic messages hiding provider errors; chat question/answer order; document
 chunks labelled with the wrong section; API docs page not loading; demo viewer missing from the demo project.
 
-Planned: use Plimsure on itself (Plimsure's own test cases, bugs and runs inside Plimsure).
+Planned: use QASaathi on itself (QASaathi's own test cases, bugs and runs inside QASaathi).
 
 ---
 
@@ -622,7 +622,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 ## 17. What's next
 
 1. **Ship:** create the GitHub repository, push, watch CI go green, deploy (needs Mayuri's accounts — section 18).
-2. **Use Plimsure on itself:** a "Plimsure" project with its own requirements, test cases and bugs.
+2. **Use QASaathi on itself:** a "QASaathi" project with its own requirements, test cases and bugs.
 3. **Polish ideas:** AI answer evaluation dashboard (rate accuracy, relevance, hallucination); a code editor with highlighting for scripts; containerised automation worker
    so the Automation Lab can be on in production; Swagger-style schemas for request/response bodies.
 
@@ -643,7 +643,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 
 ## 19. How to explain this project in an interview
 
-> "Plimsure is a QA platform I designed, built and tested end to end. React frontend, Express REST API, PostgreSQL
+> "QASaathi is a QA platform I designed, built and tested end to end. React frontend, Express REST API, PostgreSQL
 > through Prisma. It covers the whole testing life cycle: requirements with a traceability matrix, test cases with
 > step-by-step execution, a bug lifecycle the server enforces, a Postman-style API tester with environments,
 > encrypted secrets and collection runs, a Playwright automation lab that runs scripts in an isolated worker, a
@@ -687,3 +687,4 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 31 Dec 2026 | Projects really open: a grid of all projects on the dashboard, and a project page with everything that belongs to the project. The current project is always in the side menu; Releases, Exploratory Sessions and Schedules have their own menu entries. Fixed: Open only marked the project as chosen. A broken card or page now shows a message instead of an empty window. |
 | 31 Dec 2026 | Every point of both reviews checked again in the running app. The dashboard banner now answers "Is it safe to ship?" with real results, also for a project without a release. The first visit to Test Runs shows the four ways to test. Fixed: the test case count beside Suites stayed old after adding one, the module table in Reports was cut off, and advice after saving looked like an error. |
 | 31 Dec 2026 | The ideas after the 24 points built too: Testing Gaps, Check again after a requirement changes, bugs found by customers, what was not tested and known risks on the release page, and links between documents and requirements. |
+| 01 Jan 2027 | Renamed from Plimsure to **QASaathi** (saathi is Hindi for companion), a name that Indian users understand at once. New Lifecycle Ring logo in the app, browser tab and phone icons, new login headline "Plan. Test. Track. Release." and dashboard banner. The ship and waterline pictures are gone. Addresses, repository, database names, the `X-Requested-With: testpilot` header and the demo logins keep their old internal name. |

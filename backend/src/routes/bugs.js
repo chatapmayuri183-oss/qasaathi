@@ -247,7 +247,7 @@ router.post('/:id/jira', async (req, res) => {
       ['Severity', words(bug.severity)], ['Environment', [bug.environment, bug.execution?.build && `build ${bug.execution.build}`].filter(Boolean).join(', ')]];
     const created = await jira(c, 'POST', '/issue', { fields: {
       project: { key: c.projectKey }, issuetype: { name: c.issueType }, summary: `${bug.title} (${bug.code})`.slice(0, 250),
-      description: `${parts.filter(([, v]) => v).map(([k, v]) => (k ? `${k}:\n${v}` : v)).join('\n\n')}\n\nReported in Plimsure: ${config.clientOrigin}/bugs/${bug.code}`,
+      description: `${parts.filter(([, v]) => v).map(([k, v]) => (k ? `${k}:\n${v}` : v)).join('\n\n')}\n\nReported in QASaathi: ${config.clientOrigin}/bugs/${bug.code}`,
     } });
     key = created.key;
   }

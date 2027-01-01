@@ -1,4 +1,4 @@
-# Plimsure
+# QASaathi
 
 An AI-powered QA platform covering the whole testing life cycle: requirements with a traceability matrix, test cases
 with step-by-step execution, test runs with release readiness, exploratory sessions, scheduled runs, bug tracking with attachments, a Postman-style API tester with environments and collection
@@ -65,7 +65,7 @@ Free tiers have rate limits; the app tells you when one is reached.
 
 | Feature | What to do |
 |---|---|
-| k6 for the Performance Lab | Install k6 (Windows: `winget install k6`). Plimsure uses it automatically; otherwise its built-in engine runs. |
+| k6 for the Performance Lab | Install k6 (Windows: `winget install k6`). QASaathi uses it automatically; otherwise its built-in engine runs. |
 | Semantic document search | `EMBEDDINGS_PROVIDER="gemini"` (uses `GEMINI_API_KEY`) or `"ollama"`. Without it, keyword search (BM25) is used. |
 | Password reset and notification emails | Fill in `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Without email, reset links appear in the server console and admins can create them in User Management. |
 | Company sign-in (Google, Microsoft, or any OpenID Connect provider) | Create a free client ID at the provider, enter the redirect address `<CLIENT_ORIGIN>/api/auth/sso/google/callback` (or `microsoft`, `company`) there, and fill in the settings under "Company sign-in" in `backend/.env`. The button appears after a restart. |
@@ -78,7 +78,7 @@ Deploying: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). CI: `.github/workflows/
 ## Updating after new code
 
 Shortest way: stop `npm run dev` (Ctrl+C), keep `npm run db` running, then run **`npm run update`** (installs packages, adds new settings to `backend/.env`, updates the database) and start `npm run dev` again.
-In VS Code you can do the same without typing: **Terminal → Run Task… → "Plimsure: 2. Update after new code"**, then **"Plimsure: 3. Start app"**.
+In VS Code you can do the same without typing: **Terminal → Run Task… → "QASaathi: 2. Update after new code"**, then **"QASaathi: 3. Start app"**.
 
 
 ```bash

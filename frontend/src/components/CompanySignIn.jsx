@@ -11,13 +11,13 @@ export default function CompanySignIn() {
   const problem = params.get('sso');
   useEffect(() => {
     if (!problem) return;
-    toast(problem === 'taken' ? 'This company account already opens another Plimsure account.' : problem === 'cancelled' ? 'Nothing was connected.' : 'The company account was not connected. Please try again.', 'error');
+    toast(problem === 'taken' ? 'This company account already opens another QASaathi account.' : problem === 'cancelled' ? 'Nothing was connected.' : 'The company account was not connected. Please try again.', 'error');
     setParams({}, { replace: true });
   }, [problem]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data?.length) return null;
   const link = async (p) => { try { window.location.assign((await api(`/auth/sso/${p.id}/link`, { method: 'POST' })).url); } catch (err) { toast(err.message, 'error'); } };
   const remove = async (p) => {
-    if (!(await confirm(`Stop logging in with ${p.name}? Make sure you know your Plimsure password first.`, 'Disconnect'))) return;
+    if (!(await confirm(`Stop logging in with ${p.name}? Make sure you know your QASaathi password first.`, 'Disconnect'))) return;
     try { await api(`/auth/sso/mine/${p.id}`, { method: 'DELETE' }); reload(); toast(`${p.name} is disconnected`); } catch (err) { toast(err.message, 'error'); }
   };
   return (

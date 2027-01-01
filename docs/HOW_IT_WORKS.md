@@ -1,4 +1,4 @@
-# How Plimsure works
+# How QASaathi works
 
 > For the full list of modules, pages and the roadmap see [PROJECT_GUIDE.md](../PROJECT_GUIDE.md). This file is a gentle code tour of the core.
 
@@ -136,7 +136,7 @@ counts — nothing is hard-coded.
 
 ## 5. Security features (great interview talking points)
 
-| Risk | What could happen | How Plimsure prevents it |
+| Risk | What could happen | How QASaathi prevents it |
 |---|---|---|
 | **SSRF** (Server-Side Request Forgery) | A user puts `http://169.254.169.254/` in the API tester and makes *our server* read cloud secrets or internal services | `safeRequest.js` resolves the hostname, blocks private/local/reserved IPs (IPv4 and IPv6), re-checks every redirect, and connects to the exact IP it checked (prevents DNS rebinding) |
 | Broken access control | User A opens User B's project by changing the ID in the URL | `projectAccess` middleware checks membership on every request |
@@ -188,7 +188,7 @@ which is also good accessibility.
 
 ## 8. A 60-second explanation you can give
 
-> "Plimsure is a QA management platform I designed, built and tested. It's a React frontend with an
+> "QASaathi is a QA management platform I designed, built and tested. It's a React frontend with an
 > Express REST API and PostgreSQL through Prisma. Testers manage projects, write test cases, execute them
 > step by step with history, and turn a failed test into a pre-filled bug report. Bugs follow an enforced
 > lifecycle — the server rejects invalid transitions. There's a Postman-style API tester with assertions and

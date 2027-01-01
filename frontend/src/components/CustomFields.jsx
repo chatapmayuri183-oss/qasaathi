@@ -52,7 +52,7 @@ export default function CustomFields({ projectId }) {
   return (
     <section className="space-y-3 text-sm" aria-label="Your own fields">
       <div className="flex flex-wrap items-center gap-2"><h3 className="mr-auto font-semibold">Your own fields</h3>{!form && <button className="btn btn-sm" onClick={() => open({})}>Add field</button>}</div>
-      {state.data?.length === 0 && !form && <p className="text-2">Add fields that Plimsure does not have, for example Browser or Customer, to test cases and bugs.</p>}
+      {state.data?.length === 0 && !form && <p className="text-2">Add fields that QASaathi does not have, for example Browser or Customer, to test cases and bugs.</p>}
       {state.data?.length > 0 && <ul className="space-y-1.5">{state.data.map((f) => (
         <li key={f.id} className="flex flex-wrap items-center gap-2"><span className="mr-auto"><b>{f.name}</b><span className="text-2"> · {f.entity === 'CASE' ? 'test cases' : 'bugs'} · {TYPES.find((t) => t.value === f.type)?.label || label(f.type)}{f.required && ' · required'}</span></span>
           <button className="btn btn-sm" onClick={() => open(f)} aria-label={`Change ${f.name}`}>Change</button><button className="btn-danger btn-sm" onClick={() => remove(f)} aria-label={`Remove ${f.name}`}>Remove</button></li>

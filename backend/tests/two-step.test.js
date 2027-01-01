@@ -28,11 +28,11 @@ before(async () => {
     const form = new URLSearchParams(body);
     const challenge = crypto.createHash('sha256').update(form.get('code_verifier')).digest('base64url');
     if (form.get('client_secret') !== 'shh' || challenge !== asked.get('code_challenge')) return send({}, 400);
-    return send({ id_token: jwt.sign({ nonce: asked.get('nonce'), email_verified: true, ...person, ...twist }, twist.key || privateKey, { algorithm: 'RS256', keyid: 'k1', issuer, audience: twist.audience || 'plimsure', expiresIn: 60 }) });
+    return send({ id_token: jwt.sign({ nonce: asked.get('nonce'), email_verified: true, ...person, ...twist }, twist.key || privateKey, { algorithm: 'RS256', keyid: 'k1', issuer, audience: twist.audience || 'qasaathi', expiresIn: 60 }) });
   });
   await new Promise((r) => { provider.listen(0, '127.0.0.1', r); });
   issuer = `http://127.0.0.1:${provider.address().port}`;
-  Object.assign(process.env, { OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'plimsure', OIDC_CLIENT_SECRET: 'shh', OIDC_NAME: 'Acme' });
+  Object.assign(process.env, { OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'qasaathi', OIDC_CLIENT_SECRET: 'shh', OIDC_NAME: 'Acme' });
 });
 after(async () => { provider.close(); for (const k of ['OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'OIDC_NAME']) delete process.env[k]; await prisma.$disconnect(); });
 
@@ -46,7 +46,7 @@ test('two-step login: set up, log in with a code, no reuse, recovery codes, and 
   await register(me, 'Tina Two', 'tina@two.test'); await login(phone, 'tina@two.test');
   assert.equal((await post(me, '/auth/two-factor/setup', { password: 'wrong1234' })).status, 400);
   const { secret, address } = (await post(me, '/auth/two-factor/setup', { password: PASSWORD })).body.data;
-  assert.match(address, /^otpauth:\/\/totp\/Plimsure%3Atina%40two\.test\?secret=[A-Z2-7]{32}/);
+  assert.match(address, /^otpauth:\/\/totp\/QASaathi%3Atina%40two\.test\?secret=[A-Z2-7]{32}/);
   const stored = await prisma.user.findUnique({ where: { email: 'tina@two.test' } });
   assert.doesNotMatch(stored.twoFactorSecret, new RegExp(secret));
   assert.equal((await login(request.agent(app), 'tina@two.test')).body.data.needsCode, undefined, 'not on until it is confirmed');
@@ -119,7 +119,7 @@ test('company sign-in: new people get an account, existing accounts must be conn
   assert.equal((await pat.get('/api/auth/sso/mine')).body.data[0].linked.email, 'pat@acme.test');
   assert.equal(await visit(stranger), '/');
   assert.equal((await stranger.get('/api/auth/me')).body.data.name, 'Pat Password');
-  // One company account cannot open two Plimsure accounts.
+  // One company account cannot open two QASaathi accounts.
   assert.equal(await visit(nina, (await post(nina, '/auth/sso/company/link')).body.data.url), '/settings?sso=taken');
   await pat.delete('/api/auth/sso/mine/company').set(H);
   assert.equal(await visit(request.agent(app)), '/login?sso=connect');

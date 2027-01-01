@@ -68,7 +68,7 @@ const MODULES = [
       <>Set thresholds such as p95 response time and error rate, then <b>Run test</b>.</>,
       <>See average, p90, p95, p99, requests per second and status codes. Download the timeline, the report or a k6 script.</>] },
   { to: '/security', summary: 'Learn and check web security safely: headers, SQL injection, XSS and rate limits.',
-    steps: [<><b>Self-assessment</b> checks Plimsure’s own API against OWASP categories.</>,
+    steps: [<><b>Self-assessment</b> checks QASaathi’s own API against OWASP categories.</>,
       <><b>Header checker</b> grades a site’s security headers and explains fixes.</>,
       <>The <b>SQL injection</b> and <b>XSS</b> labs show a vulnerable and a fixed version side by side, in a sandbox.</>] },
   { to: '/bugs', summary: 'Bug tracking with an enforced lifecycle, comments, attachments and notifications.',
@@ -130,7 +130,7 @@ export default function Docs() {
 
   return (
     <>
-      <PageHeader icon={BookOpen} title="Documentation" subtitle="A walkthrough of Plimsure. Every link opens that part of the app." />
+      <PageHeader icon={BookOpen} title="Documentation" subtitle="A walkthrough of QASaathi. Every link opens that part of the app." />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_240px]">
         <div className="min-w-0 space-y-5">
           <label className="relative block">

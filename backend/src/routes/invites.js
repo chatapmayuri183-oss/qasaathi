@@ -18,8 +18,8 @@ export async function invite({ project, email, role, user }) {
   const data = { role, tokenHash: hash(token), invitedById: user.id, expiresAt: new Date(Date.now() + DAYS * 86_400_000) };
   await prisma.projectInvite.upsert({ where: { projectId_email: { projectId: project.id, email } }, update: data, create: { ...data, projectId: project.id, email } });
   const link = `${config.clientOrigin}/invite/${token}`;
-  const emailed = await sendMail({ to: email, subject: `You are invited to the project ${project.name} on Plimsure`,
-    text: `You are invited to join the project "${project.name}" (${project.key}) on Plimsure as a ${ROLE_TEXT[role]}.\n\nPlimsure is where the team keeps its test cases, test runs and bugs.\n\nOpen this link within ${DAYS} days to join:\n${link}\n\nIf you did not expect this, ignore this email.` });
+  const emailed = await sendMail({ to: email, subject: `You are invited to the project ${project.name} on QASaathi`,
+    text: `You are invited to join the project "${project.name}" (${project.key}) on QASaathi as a ${ROLE_TEXT[role]}.\n\nQASaathi is where the team keeps its test cases, test runs and bugs.\n\nOpen this link within ${DAYS} days to join:\n${link}\n\nIf you did not expect this, ignore this email.` });
   return { link, emailed };
 }
 

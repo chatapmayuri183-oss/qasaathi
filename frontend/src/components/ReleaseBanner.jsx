@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Minus, Plus, X } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { dateOnly } from '../lib/api.js';
-import { WaterlineBanner } from './WaterlineArt.jsx';
+import { BannerArt } from './BannerArt.jsx';
 import { useLoad } from './ui.jsx';
 
 const MARKS = {
@@ -46,7 +46,7 @@ function Answer({ project }) {
           ? <Link to={`/releases/${project.key}/${d.release.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]">See release {d.release.name}<ArrowRight size={16} aria-hidden="true" /></Link>
           : d.total > 0 && !readOnly && <Link to="/test-runs" state={{ create: { releaseId: 'new' } }} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]"><Plus size={16} aria-hidden="true" />Test a release</Link>}
       </div>
-      {/* The waterline: one mark for each checkpoint. */}
+      {/* One mark for each checkpoint. */}
       <ol className="relative mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4" aria-label="Checkpoints">
         <li className="absolute left-3 right-1/4 top-[13px] hidden h-0.5 bg-white/30 lg:block" role="presentation" />
         {d.checkpoints.map((c) => {
@@ -70,7 +70,7 @@ export default function ReleaseBanner() {
   const list = projects.data || [];
   return (
     <section className="hero rounded-2xl px-5 py-6 shadow-[var(--shadow-md)] sm:px-8 sm:py-7" aria-label="Is it safe to ship?">
-      <WaterlineBanner className="absolute inset-0 h-full w-full" />
+      <BannerArt className="absolute inset-0 h-full w-full" />
       <div className="relative">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <div>

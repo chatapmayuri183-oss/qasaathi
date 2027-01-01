@@ -12,7 +12,7 @@ const viewer = await user('viewer@testpilot.local', 'Demo Viewer', 'VIEWER');
 
 if (!(await prisma.project.findUnique({ where: { key: 'DEMO' } }))) {
   const project = await prisma.project.create({ data: {
-    key: 'DEMO', name: 'Demo Web Shop', description: 'Sample data for exploring Plimsure', createdById: admin.id,
+    key: 'DEMO', name: 'Demo Web Shop', description: 'Sample data for exploring QASaathi', createdById: admin.id,
     tcCounter: 3, bugCounter: 1,
     members: { create: [{ userId: admin.id, role: 'LEAD' }, { userId: qa.id }] },
   } });

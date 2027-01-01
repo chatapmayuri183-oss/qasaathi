@@ -206,7 +206,7 @@ router.post('/forgot-password', limiter, async (req, res) => {
   if (user) {
     const link = await createResetLink(user);
     // Sent in the background: the answer never waits for the email provider (and takes the same time for unknown emails).
-    sendMail({ to: user.email, subject: 'Reset your Plimsure password',
+    sendMail({ to: user.email, subject: 'Reset your QASaathi password',
       text: `Someone asked to reset the password for ${user.email}.\n\nOpen this link within 1 hour to choose a new password:\n${link}\n\nIf this wasn't you, ignore this email.` })
       .then((sent) => { if (!sent && !config.isProd) console.log(`[dev] Password reset link for ${user.email}: ${link}`); });
   }

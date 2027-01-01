@@ -11,7 +11,7 @@ export const toBase32 = (bytes) => { let bits = ''; for (const b of bytes) bits 
 export const fromBase32 = (text) => { let bits = ''; for (const c of text) bits += LETTERS.indexOf(c).toString(2).padStart(5, '0'); return Buffer.from((bits.match(/.{8}/g) || []).map((b) => parseInt(b, 2))); };
 
 export const newSecret = () => toBase32(crypto.randomBytes(20));
-export const otpAddress = (email, secret) => `otpauth://totp/${encodeURIComponent(`Plimsure:${email}`)}?secret=${secret}&issuer=Plimsure`;
+export const otpAddress = (email, secret) => `otpauth://totp/${encodeURIComponent(`QASaathi:${email}`)}?secret=${secret}&issuer=QASaathi`;
 export const stepAt = (ms = Date.now()) => Math.floor(ms / 30_000);
 export function codeFor(secret, step) {
   const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(step));

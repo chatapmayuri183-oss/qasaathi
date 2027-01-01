@@ -28,7 +28,7 @@ export default function TwoStep() {
   return (
     <section className="card space-y-3 text-sm" aria-label="Two-step login">
       <div className="flex flex-wrap items-center gap-2"><h2 className="mr-auto text-base font-semibold">Two-step login</h2><span className={`tag ${user.twoFactorOn ? 'tone-pass' : 'tone-neutral'}`}>{user.twoFactorOn ? 'On' : 'Off'}</span></div>
-      <p className="text-2">After your password, Plimsure also asks for a code from your phone. Someone who learns your password still cannot log in.</p>
+      <p className="text-2">After your password, QASaathi also asks for a code from your phone. Someone who learns your password still cannot log in.</p>
       {codes && <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />}
       {!step && !codes && (user.twoFactorOn
         ? <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => setStep('codes')}>New recovery codes</button><button className="btn" onClick={() => setStep('off')}>Switch off</button></div>

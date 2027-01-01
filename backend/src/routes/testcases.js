@@ -140,7 +140,7 @@ router.get('/export', async (req, res) => {
 });
 
 router.post('/import', async (req, res) => {
-  // rows: test cases already matched to Plimsure's fields by the import window. csv: a file with Plimsure's own headings.
+  // rows: test cases already matched to QASaathi's fields by the import window. csv: a file with QASaathi's own headings.
   const { csv, rows, dryRun } = parse(z.object({ csv: z.string().min(1).max(900_000).optional(), rows: z.array(z.record(z.string(), z.any())).min(1).max(500).optional(), dryRun: z.boolean().default(false) }), req.body);
   if (rows) {
     const errors = [];

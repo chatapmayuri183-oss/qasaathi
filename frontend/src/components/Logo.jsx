@@ -1,4 +1,4 @@
-// The Plimsure name and logo: the safety ring on a ship's hull, with a waterline that rises into a tick.
+// The QASaathi name and logo: the Lifecycle Ring. White dots: Plan, Test, Track. Mint dot: Release. Tick: checked.
 // The only place they are drawn, so every page matches.
 // Below 48 px it uses favicon.svg, a simpler drawing that stays clear at small sizes; logo.svg has the full detail.
 export const LogoMark = ({ size = 32, className = '' }) => (
@@ -11,7 +11,7 @@ export const Logo = ({ compact = false, light = false, large = false }) => (
     <LogoMark size={large ? 40 : 32} />
     {!compact && (
       <span className={`font-display font-semibold tracking-tight ${large ? 'text-base' : 'text-base'} ${light ? '' : 'text-[color:var(--heading)]'}`}>
-        Plimsure
+        QASaathi
       </span>
     )}
   </span>

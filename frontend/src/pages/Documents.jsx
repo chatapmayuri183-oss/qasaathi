@@ -46,7 +46,7 @@ export default function Documents() {
         <ModuleTitle className="mr-auto">Documents</ModuleTitle>
         <button className="btn" onClick={() => navigate('/ai-assistant', { state: { mode: 'documents' } })}><MessageSquareText size={16} />Ask your documents</button>
       </div>
-      <p className="text-sm text-2">Upload requirement specs, user stories or test plans. Plimsure reads them, and the AI assistant can then answer questions with quotes from them, find requirements in them, or use them to write test cases.</p>
+      <p className="text-sm text-2">Upload requirement specs, user stories or test plans. QASaathi reads them, and the AI assistant can then answer questions with quotes from them, find requirements in them, or use them to write test cases.</p>
 
       {!readOnly && (
         <label className={`card flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed py-8 text-center text-sm ${busy ? 'opacity-60' : 'hover:border-[var(--brand)] hover:bg-[var(--card-hover)]'}`}

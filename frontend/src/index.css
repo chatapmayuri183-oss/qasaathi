@@ -1,4 +1,4 @@
-/* Waterline, the Plimsure design system. Guide: docs/DESIGN_SYSTEM.md, live examples: /design-system.
+/* The QASaathi design system. Guide: docs/DESIGN_SYSTEM.md, live examples: /design-system.
    Order matters: fonts, tokens (all colours and sizes), base elements, then components. */
 @import "tailwindcss";
 @import "./styles/fonts.css";

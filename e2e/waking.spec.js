@@ -11,7 +11,7 @@ const sleepFor = async (page, answers) => {
 test('while the server starts, the login form is ready and the login is sent once it is up', async ({ page }) => {
   await sleepFor(page, 3);
   await page.goto('/login');
-  await expect(page.getByText('Plimsure is starting up')).toBeVisible();
+  await expect(page.getByText('QASaathi is starting up')).toBeVisible();
   await page.getByLabel('Email').fill('qa@testpilot.local');
   await page.getByLabel(/^Password\*?$/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
@@ -21,5 +21,5 @@ test('while the server starts, the login form is ready and the login is sent onc
 test('a normal first visit goes straight to the login form, without the starting message', async ({ page }) => {
   await page.goto('/test-cases');
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
-  await expect(page.getByText('Plimsure is starting up')).toHaveCount(0);
+  await expect(page.getByText('QASaathi is starting up')).toHaveCount(0);
 });

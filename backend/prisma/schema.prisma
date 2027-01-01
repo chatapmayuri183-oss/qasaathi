@@ -984,7 +984,7 @@ model Schedule {
   @@index([projectId])
 }
 
-/// A company account (Google, Microsoft or another provider) that opens a Plimsure account.
+/// A company account (Google, Microsoft or another provider) that opens a QASaathi account.
 model Identity {
   id        String   @id @default(cuid())
   userId    String

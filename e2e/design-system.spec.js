@@ -67,7 +67,7 @@ test('secret environment variables have a show and hide button', async ({ page }
 test('design system page shows the live components', async ({ page }) => {
   await login(page);
   await page.goto('/design-system');
-  await expect(page.getByRole('heading', { name: 'Waterline design system' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Design system', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Success message' }).click();
   await expect(page.getByText('Test case saved')).toBeVisible();
   await page.getByRole('button', { name: 'Dialog' }).click();
@@ -81,7 +81,7 @@ test('the logo shows on the login page, in the app and in the browser tab', asyn
   await page.goto('/login');
   await expect.poll(loaded).toBe(true);
   await login(page);
-  await expect(page.getByRole('link', { name: 'Plimsure home' }).filter({ visible: true }).getByTestId('logo-mark')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'QASaathi home' }).filter({ visible: true }).getByTestId('logo-mark')).toBeVisible();
   await expect.poll(loaded).toBe(true);
   // A missing file would answer with the app's own HTML page, so check the type as well as the status.
   for (const [path, type] of [['/favicon.svg', 'image/svg+xml'], ['/logo.svg', 'image/svg+xml'], ['/favicon.ico', 'image/'], ['/apple-touch-icon.png', 'image/png'], ['/icon-192.png', 'image/png'], ['/icon-512.png', 'image/png'], ['/icon-maskable-512.png', 'image/png'], ['/site.webmanifest', 'json']]) {

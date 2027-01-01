@@ -84,7 +84,7 @@ test('owner emails become admins and get alerts for new sign-ups and returning u
     const r2 = await reg(request.agent(app), 'Stranger', 'stranger@x.test');
     assert.equal(r2.body.data.role, 'QA_ENGINEER'); // role still never comes from the request
     await new Promise((r) => setTimeout(r, 50));
-    const alerts = outbox.filter((m) => m.subject.startsWith('Plimsure owner alert'));
+    const alerts = outbox.filter((m) => m.subject.startsWith('QASaathi owner alert'));
     assert.equal(alerts.length, 2);
     assert.equal(alerts[0].to, 'owner@x.test, second-owner@x.test');
     assert.match(alerts[1].subject, /new user signed up: Stranger/);
@@ -95,7 +95,7 @@ test('owner emails become admins and get alerts for new sign-ups and returning u
     const login = (email) => request(app).post('/api/auth/login').set(H).send({ email, password: 'Passw0rd!' });
     await Promise.all([login('stranger@x.test'), login('stranger@x.test')]); await login('owner@x.test');
     await new Promise((r) => setTimeout(r, 100));
-    assert.equal(outbox.filter((m) => /Stranger is using Plimsure/.test(m.subject)).length, 1);
+    assert.equal(outbox.filter((m) => /Stranger is using QASaathi/.test(m.subject)).length, 1);
     assert.equal(outbox.filter((m) => /Owner is using/.test(m.subject)).length, 0);
 
     const users = await owner.get('/api/auth/users');

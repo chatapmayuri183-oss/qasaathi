@@ -1,5 +1,5 @@
 // The intentionally vulnerable sandbox. Every request gets a brand-new in-memory SQLite database with fake data,
-// so injected SQL can never touch Plimsure's real database or persist anything.
+// so injected SQL can never touch QASaathi's real database or persist anything.
 import initSqlJs from 'sql.js';
 
 let SQL;
@@ -64,7 +64,7 @@ export async function sandboxSearch({ q, mode }) {
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** A search results page that reflects the query. Always served in a CSP sandbox (opaque origin, no access to Plimsure). */
+/** A search results page that reflects the query. Always served in a CSP sandbox (opaque origin, no access to QASaathi). */
 export function xssPage(q, mode) {
   const shown = mode === 'escaped' ? escapeHtml(q) : q;
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Sandbox shop search</title>

@@ -111,11 +111,11 @@ function FromCi({ releases }) {
     if (!(await confirm(`Delete the token “${t.name}”? Jobs that use it can no longer send results.`))) return;
     try { await api(`${base}/${t.id}`, { method: 'DELETE' }); setMade(null); tokens.reload(); } catch (err) { toast(err.message, 'error'); }
   };
-  const step = `- name: Send results to Plimsure
+  const step = `- name: Send results to QASaathi
   if: always()
   run: >
     curl --fail-with-body -sS "${url}?${query}"
-    -H "Authorization: Bearer \${{ secrets.PLIMSURE_TOKEN }}"
+    -H "Authorization: Bearer \${{ secrets.QASAATHI_TOKEN }}"
     -H "Content-Type: application/xml"
     --data-binary @results.xml`;
   return (
@@ -128,7 +128,7 @@ function FromCi({ releases }) {
         <ul className="space-y-1">{tokens.data?.map((t) => <li key={t.id} className="flex items-center gap-2"><b>{t.name}</b><span className="mr-auto text-xs text-2">{t.lastUsedAt ? `last used ${dateTime(t.lastUsedAt)}` : 'never used'}</span><button className="btn-danger btn-sm" onClick={() => remove(t)}>Delete</button></li>)}</ul>
       </>}
       <h3 className="font-semibold">2. Save it in GitHub</h3>
-      <p>In your repository open Settings, Secrets and variables, Actions. Add a secret with the name <code>PLIMSURE_TOKEN</code>.</p>
+      <p>In your repository open Settings, Secrets and variables, Actions. Add a secret with the name <code>QASAATHI_TOKEN</code>.</p>
       <h3 className="font-semibold">3. Add this step after your tests</h3>
       <pre className="code-block" data-testid="ci-step">{step}</pre>
       <p className="text-xs text-2">Playwright writes the report with <code>PLAYWRIGHT_JUNIT_OUTPUT_NAME=results.xml npx playwright test --reporter=junit</code>. Other CI systems use the same command with their own build number. Add <code>&amp;create=true</code> to the address to add test cases for new tests, or <code>&amp;run={project.key}-RUN-001</code> to put the results into an open test run.{window.location.hostname === 'localhost' && ' This address is on your own computer, so only jobs on this computer can reach it. Use the address of the live website for GitHub Actions.'}</p>

@@ -1,4 +1,4 @@
-# Deploying Plimsure
+# Deploying QASaathi
 
 Target setup: **frontend on Vercel**, **backend API on Render** (or another Node.js host), **database on Neon**.
 Free tiers and dashboards change; check each provider's current limits while doing this.
