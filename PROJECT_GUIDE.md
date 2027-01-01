@@ -581,7 +581,7 @@ testpilot-ai/
 | Level | Tool | Files | Tests | Result |
 |---|---|---|---|---|
 | Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (26) | 133 | ✅ all pass |
-| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (28) | 86 | ✅ all pass |
+| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (28) | 87 | ✅ all pass |
 | Real tools inside tests | Playwright worker runs, k6 v2.4 runs, PDF/Word parsing, Excel/Word files opened and checked | | | ✅ |
 | CI | GitHub Actions | `.github/workflows/ci.yml` | all of the above | ready |
 
@@ -659,7 +659,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 > performance lab on k6 or a built-in engine, a security lab with SQL-injection and XSS sandboxes plus a
 > self-assessment of the app's own API, and reports. The AI assistant generates test cases straight into the
 > repository, writes test documents, answers questions from uploaded documents with citations (RAG with BM25 or
-> hybrid search), and writes Playwright scripts. It has 133 integration tests against a real database and 86
+> hybrid search), and writes Playwright scripts. It has 133 integration tests against a real database and 87
 > Playwright end-to-end tests in CI, and the security choices — SSRF protection, role checks on the server, encrypted
 > secrets, sandboxing — are tested by attacking the app itself."
 

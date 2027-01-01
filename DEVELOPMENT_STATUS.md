@@ -11,7 +11,7 @@ The live site still runs `main`. Next: the owner checks `new-design`, then it go
 
 ## Verified
 - 133 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
-- 86 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
+- 87 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
 - Production build succeeds; every page checked by screenshot; Word/Excel exports opened and checked
 
 ## Modules
