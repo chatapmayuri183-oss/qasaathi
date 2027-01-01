@@ -161,6 +161,7 @@ test('update a saved API request, and report a bug from a failed check', async (
   await page.getByRole('button', { name: 'Add assertion' }).click();
   await page.getByLabel('Expected value').fill('404');
   await page.getByRole('button', { name: 'Update “Health”' }).click();
+  await expect(page.getByText('"Health" updated.')).toBeVisible(); // saved, so the reload cannot cancel it
   await page.reload();
   await page.getByRole('button', { name: /Health/ }).first().click();
   await page.getByRole('tab', { name: 'Assertions (1)' }).click();
