@@ -53,6 +53,24 @@ test('suites and bulk actions: make a suite, move test cases, and start a run fr
   await expect(page.getByText('2 test cases will be in this run')).toBeVisible();
 });
 
+test('a filter chosen while a bulk action is still saving stays on the list', async ({ page }) => {
+  await start(page, ['Login', 'Search', 'Pay']);
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/testcases/bulk', async (r) => { await held; await r.continue(); });
+  await page.goto('/test-cases');
+  await page.getByRole('row', { name: /Login/ }).getByRole('checkbox').check();
+  await page.getByLabel('Priority…').selectOption({ index: 1 });
+  await page.getByLabel('Search', { exact: true }).fill('Pay');
+  await expect(page.getByRole('row')).toHaveCount(2); // header and one
+  const saved = page.waitForResponse('**/testcases/bulk');
+  const reloaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/testcases\?.*sort=/.test(r.url()));
+  release();
+  await saved;
+  expect(new URL((await reloaded).url()).searchParams.get('search')).toBe('Pay');
+  await expect(page.getByRole('row')).toHaveCount(2);
+});
+
 test('the first steps guide stays when every step is done', async ({ page }) => {
   await start(page, ['One']);
   await page.route('**/api/dashboard/guide', (r) => r.fulfill({ json: { success: true, data: { project: true, cases: true, run: true, result: true, bug: true, team: true } } }));
