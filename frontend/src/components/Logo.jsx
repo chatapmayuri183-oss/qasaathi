@@ -1,4 +1,4 @@
-// The QASaathi name and logo: the Lifecycle Ring. White dots: Plan, Test, Track. Mint dot: Release. Tick: checked.
+// The QASaathi name and logo: the Lifecycle Ring. White dots: Plan, Test, Track. Green dot: Release. Tick: checked. The tick and the S share one sea green.
 // The only place they are drawn, so every page matches.
 // Below 48 px it uses favicon.svg, a simpler drawing that stays clear at small sizes; logo.svg has the full detail.
 export const LogoMark = ({ size = 32, className = '' }) => (
@@ -11,7 +11,7 @@ export const Logo = ({ compact = false, light = false, large = false }) => (
     <LogoMark size={large ? 40 : 32} />
     {!compact && (
       <span className={`font-display font-semibold tracking-tight ${large ? 'text-2xl' : 'text-base'} ${light ? '' : 'text-[color:var(--heading)]'}`}>
-        QA<span className={`logo-s ${light ? 'text-[#3CCFCF]' : ''}`} data-testid="logo-s">S</span>aathi
+        QA<span className="logo-s" data-testid="logo-s">S</span>aathi
       </span>
     )}
   </span>

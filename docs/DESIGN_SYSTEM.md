@@ -23,9 +23,9 @@ To change a colour for the whole app, change it once in `tokens.css`: the first 
 
 ## Logo
 
-Saathi is Hindi for companion: QASaathi stays with a tester from plan to release. The logo is the Lifecycle Ring. Three white dots are Plan, Test and Track, the mint dot is Release, and the ring connects them into one cycle. The tick rises through the opening: checked. Mint is the colour of a pass across the app.
+Saathi is Hindi for companion: QASaathi stays with a tester from plan to release. The logo is the Lifecycle Ring. Three white dots are Plan, Test and Track, the green dot is Release, and the ring connects them into one cycle. The tick rises through the opening: checked. Green is the colour of a pass across the app.
 
-- In the written name, only the S has a colour: sea blue-green (`--sea`), in the Pacifico font. "QA" and "aathi" are Sora, dark in the light theme and white in the dark theme.
+- In the written name, only the S has a colour: sea green (`--sea`, #18A581), in the Pacifico font. The tick and the Release dot of the logo have exactly the same colour, in both themes and at every size. It is the deeper shade of the green on the login page, so it stays readable on white. "QA" and "aathi" are Sora, dark in the light theme and white in the dark theme.
 - Always use `<Logo />` or `<LogoMark size={...} />`. Do not draw the logo by hand in a page.
 - `logo.svg` has the full detail. Below 48 px the component switches to `favicon.svg`, a bolder drawing that stays clear.
 - Do not recolour, stretch or tilt it. The browser tab, phone and home screen icons are in `frontend/public`.
@@ -58,7 +58,7 @@ Red and green look alike to some colour-blind people, so a status colour **alway
 
 ## Modules
 
-Navy and mint are the signature pair: navy (`--navy`) behind page icons, the dashboard banner and user initials, mint (`--mint`, `--mint-line`) for a pass and for the line beside the open page. Indigo stays the colour of the main button.
+Navy and sea green are the signature pair: navy (`--navy`) behind page icons, the dashboard banner and user initials, sea green (`--sea`) for the logo, the page icons and the line beside the open page. Indigo stays the colour of the main button.
 
 Red means a problem: a failed test, a critical bug, an error. Delete and Log out look neutral until the pointer is on them, and P0 is navy and bold, not red.
 

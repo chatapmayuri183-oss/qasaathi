@@ -26,8 +26,9 @@
   --shadow-lg: 0 4px 10px -4px rgb(40 30 100 / .12), 0 24px 56px -12px rgb(40 30 100 / .28);
   /* Hero panel (dashboard and login). The same navy in both themes. */
   --hero-1: #10143A;      --hero-2: #1E2A63;      --hero-3: #34508C;     --hero-line: #7BE8B5;
-  /* Signature pair: navy with the mint of the logo's tick. Page title chips, active menu marker, highlights on navy. */
-  --navy: #1B2352;        --mint: #7BE8B5;        --mint-line: #2FA97C;   --sea: #087A80;
+  /* Signature pair: navy with sea green, the deeper shade of the green on the login page. One colour in both themes: the S and the tick of
+     the logo (also in public/*.svg), page title chips, active menu marker. It reads at 3:1 or better on white and on navy. */
+  --navy: #1B2352;        --sea: #18A581;
   --login-1: #F3F0FE; --login-2: #C0CDF2; --login-3: #C3BAF4; --login-4: #BDEBD8;
   --slate-400: #62668A;   --slate-500: #585C7D;
   /* Status text (always beside a word). */
@@ -56,7 +57,7 @@
   --shadow-md: 0 2px 4px rgb(0 0 0 / .25), 0 12px 28px -10px rgb(0 0 0 / .55);
   --shadow-lg: 0 4px 12px -4px rgb(0 0 0 / .45), 0 28px 60px -12px rgb(0 0 0 / .7);
   --hero-1: #121736;      --hero-2: #1D2A60;      --hero-3: #2F4A82;
-  --navy: #232D63;        --mint: #7BE8B5;        --mint-line: #7BE8B5;   --sea: #3CCFCF;
+  --navy: #232D63;
   --login-1: #0D1228; --login-2: #1F3A78; --login-3: #4A37A6; --login-4: #12504A;
   --slate-400: #96A0C2;   --slate-500: #A9B2D0;
   --st-passed: #62D6A5; --st-failed: #F98A9D; --st-blocked: #EFBE6C; --st-skipped: #B3A6F5; --st-notrun: #A3AECB; --st-progress: #86ADFA;

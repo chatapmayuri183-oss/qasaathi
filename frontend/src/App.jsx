@@ -240,7 +240,7 @@ function Sidebar({ user, project, collapsed = false, onToggle, onClose }) {
         {project && (
           <Link to={`/projects/${project.key}`} aria-current={onProject ? 'page' : undefined} aria-label={`Current project: ${project.name}`} title={project.name}
             className={`flex items-center gap-3 rounded-xl border border-theme transition-colors hover:border-[var(--brand)] ${collapsed ? 'justify-center p-1.5' : 'px-3 py-2'}`}
-            style={{ background: onProject ? 'var(--nav-active-bg)' : 'var(--card)', ...(onProject && { boxShadow: 'inset 3px 0 0 var(--mint-line)' }) }}>
+            style={{ background: onProject ? 'var(--nav-active-bg)' : 'var(--card)', ...(onProject && { boxShadow: 'inset 3px 0 0 var(--sea)' }) }}>
             <span className="grid h-8 min-w-8 shrink-0 place-items-center rounded-lg px-1 text-xs font-semibold" style={{ background: 'var(--brand-soft)', color: 'var(--nav-active-text)' }}>{project.key.slice(0, 4)}</span>
             {!collapsed && <span className="min-w-0"><span className="block text-xs text-2">Current project</span><span className="block truncate text-sm font-semibold text-[color:var(--heading)]">{project.name}</span></span>}
           </Link>
@@ -253,7 +253,7 @@ function Sidebar({ user, project, collapsed = false, onToggle, onClose }) {
                 <li key={to}>
                   <Link to={to} aria-current={current === to ? 'page' : undefined} title={collapsed ? text : undefined} aria-label={collapsed ? text : undefined}
                     className={`group relative flex items-center gap-3 rounded-lg py-[7px] text-sm lg:py-[5px] font-medium transition-colors hover:bg-[var(--nav-hover)] ${collapsed ? 'justify-center px-2' : 'px-3'}`}
-                    style={current === to ? { background: 'var(--nav-active-bg)', color: 'var(--heading)', boxShadow: 'var(--shadow-sm), inset 3px 0 0 var(--mint-line)' } : { color: 'var(--text-2)' }}>
+                    style={current === to ? { background: 'var(--nav-active-bg)', color: 'var(--heading)', boxShadow: 'var(--shadow-sm), inset 3px 0 0 var(--sea)' } : { color: 'var(--text-2)' }}>
                     <Icon size={18} strokeWidth={current === to ? 2.2 : 1.9} className="shrink-0" style={current === to ? { color } : undefined} />
                     {!collapsed && <span className="truncate group-hover:text-[color:var(--text)]">{text}</span>}
                   </Link>
