@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../App.jsx';
+import EnvironmentField from '../components/EnvironmentField.jsx';
 import Attachments, { ACCEPT } from '../components/Attachments.jsx';
 import BugTimeline from '../components/BugTimeline.jsx';
 import { BulkBar, BulkSelect, pickAll, pickOne } from '../components/BulkBar.jsx';
@@ -138,7 +139,7 @@ const BugFields = ({ bug, members, fields }) => (
     <Field name="severity" label="Severity" options={SEVERITIES} defaultValue={bug.severity || 'MEDIUM'} />
     <Field name="priority" label="Priority" options={PRIORITIES} defaultValue={bug.priority || 'P2'} />
     <Field name="module" label="Module" defaultValue={bug.module} />
-    <Field name="environment" label="Environment" defaultValue={bug.environment} />
+    <EnvironmentField defaultValue={bug.environment} />
     <Field name="foundBy" label="Found by" options={FOUND_BY} defaultValue={bug.foundBy || 'TESTING'} />
     {members && <Field name="assigneeId" label="Assign to" options={members} />}
     <CustomInputs fields={fields} values={bug.custom} />

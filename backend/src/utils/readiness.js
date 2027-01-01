@@ -49,6 +49,8 @@ export async function readiness(release) {
     on(rules.coverage) && { key: 'coverage', label: rules.coverage === 100 ? 'Every requirement has a test' : `At least ${rules.coverage}% of the requirements have tests`, actual: `${rtm.summary.coveragePercent}%`, detail: `${rtm.summary.covered} of ${rtm.summary.total}`, ok: rtm.summary.total > 0 && rtm.summary.coveragePercent >= rules.coverage },
   ].filter(Boolean);
 
+  const uncovered = rtm.rows.filter((r) => r.status !== 'OBSOLETE' && r.coverage === 'UNCOVERED');
+  const highRisk = uncovered.filter((r) => r.risk === 'HIGH').length;
   const untested = tests.filter((t) => t.status === 'NOT_RUN' || t.status === 'SKIPPED');
   const n = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
   // Things the rules allow, but a person should know before deciding.
@@ -57,12 +59,12 @@ export async function readiness(release) {
     counts.FAILED > 0 && `${n(counts.FAILED, 'test')} failed`,
     counts.BLOCKED > 0 && `${n(counts.BLOCKED, 'test')} blocked`,
     untested.length > 0 && `${n(untested.length, 'test')} not run`,
-    rtm.summary.uncovered > 0 && `${n(rtm.summary.uncovered, 'requirement')} without a test`,
+    uncovered.length > 0 && `${n(uncovered.length, 'requirement')} without a test${highRisk ? ` (${highRisk} with a high business risk)` : ''}`,
   ].filter(Boolean);
 
   return {
     risks, untested: untested.slice(0, 50).map((t) => ({ code: t.code, title: t.title, status: t.status, priority: t.testCase?.priority || null })), untestedTotal: untested.length,
-    uncovered: rtm.rows.filter((r) => r.status !== 'OBSOLETE' && r.coverage === 'UNCOVERED').slice(0, 50).map((r) => ({ code: r.code, title: r.title, priority: r.priority })),
+    uncovered: uncovered.slice(0, 50).map((r) => ({ code: r.code, title: r.title, priority: r.priority })),
     release: { id: release.id, name: release.name, description: release.description, status: release.status, targetDate: release.targetDate },
     ready: tests.length > 0 && checks.every((c) => c.ok), started: executed > 0,
     checks, rules, counts, total: tests.length, passRate: pct(counts.PASSED, executed), executedPercent: pct(executed, tests.length),
@@ -72,6 +74,46 @@ export async function readiness(release) {
     runs: runs.map(({ items, ...r }) => ({ ...r, counts: Object.fromEntries(STATUSES.map((s) => [s, items.filter((i) => i.status === s).length])) })),
     decision: release.decision, decisionNote: release.decisionNote, decidedAt: release.decidedAt, decidedBy: release.decidedBy?.name || null,
   };
+}
+
+const MAX_DAYS = 90;
+const dayOf = (d) => new Date(d).toISOString().slice(0, 10);
+
+/** How testing of a release went, day by day. Each day counts a test once, the same way as readiness, so the last day shows the same numbers. */
+export async function releaseProgress(release) {
+  const runs = await prisma.testRun.findMany({ where: { releaseId: release.id }, orderBy: { createdAt: 'asc' },
+    select: { id: true, createdAt: true, items: { select: { code: true, testCaseId: true, status: true, updatedAt: true } } } });
+  const results = await prisma.testExecution.findMany({ where: { run: { releaseId: release.id } }, orderBy: { executedAt: 'asc' }, select: { runId: true, testCaseId: true, status: true, executedAt: true } });
+  const codeOf = new Map(runs.flatMap((r) => r.items.filter((i) => i.testCaseId).map((i) => [`${r.id} ${i.testCaseId}`, i.code])));
+  const events = [
+    ...runs.flatMap((r, order) => r.items.map((i) => ({ at: r.createdAt, order, code: i.code, status: 'NOT_RUN' }))),
+    ...results.map((e) => ({ at: e.executedAt, order: runs.findIndex((r) => r.id === e.runId), code: codeOf.get(`${e.runId} ${e.testCaseId}`), status: e.status })).filter((e) => e.code),
+    // The results of a deleted test case are gone, but the run still knows how it ended.
+    ...runs.flatMap((r, order) => r.items.filter((i) => !i.testCaseId && i.status !== 'NOT_RUN').map((i) => ({ at: i.updatedAt, order, code: i.code, status: i.status }))),
+  ].sort((a, b) => a.at - b.at);
+  if (!events.length) return { days: [], left: 0, perDay: null };
+
+  const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+  const shown = new Map(); // code → { order, status }: the newest run that has a result for it
+  const days = new Map();
+  for (const e of events) {
+    const old = shown.get(e.code);
+    if (!old || (e.status !== 'NOT_RUN' && e.order >= old.order)) {
+      if (old) counts[old.status] -= 1;
+      counts[e.status] += 1;
+      shown.set(e.code, { order: e.status === 'NOT_RUN' ? -1 : e.order, status: e.status });
+    }
+    days.set(dayOf(e.at), { ...counts });
+  }
+  const over = ['RELEASED', 'CANCELLED'].includes(release.status);
+  const first = Date.parse(dayOf(events[0].at));
+  const last = Date.parse(dayOf(over ? events.at(-1).at : new Date()));
+  const all = [];
+  for (let t = first, now = counts; t <= last; t += 86_400_000) { now = days.get(dayOf(t)) || now; all.push({ date: dayOf(t), ...now }); }
+  const left = counts.NOT_RUN;
+  // Today counts as a working day, so a release planned for today has one day left.
+  const daysLeft = release.targetDate && !over ? Math.round((Date.parse(dayOf(release.targetDate)) - Date.parse(dayOf(new Date()))) / 86_400_000) + 1 : null;
+  return { days: all.slice(-MAX_DAYS), left, late: daysLeft !== null && daysLeft < 1, perDay: left && daysLeft > 0 ? Math.ceil(left / daysLeft) : null };
 }
 
 /** The dashboard's answer to "Is it safe to ship?": four checkpoints, for the release being tested now or for the whole project. */
@@ -86,7 +128,10 @@ export async function shipCheck(projectId) {
   const state = (ok, blocks = true) => (ok ? 'ok' : blocks ? 'stop' : 'open');
   const answer = {
     release: release && { id: release.id, name: release.name, targetDate: release.targetDate },
-    ready: r.ready, risks: r.risks, started: r.started, total: r.total, decision: r.decision,
+    ready: r.ready, risks: r.risks,
+    // What keeps it back, with the number that is needed and the number there is now.
+    reasons: r.checks.filter((c) => !c.ok).map((c) => ({ key: c.key, needed: c.label, now: c.actual, detail: c.detail })),
+    started: r.started, total: r.total, decision: r.decision,
     checkpoints: [
       { key: 'coverage', label: 'Requirements covered', state: state(total > 0 && covered === total && met('coverage'), !met('coverage')), text: total ? `${covered} of ${total} have a test` : 'No requirements yet' },
       { key: 'tests', label: 'Tests passed', state: state(r.total > 0 && met('executed', 'passRate', 'p0Passed')), text: !r.total ? 'No tests yet' : !executed ? `None of ${r.total} has a result` : `${executed} of ${r.total} run, ${r.passRate}% passed` },

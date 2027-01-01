@@ -61,8 +61,8 @@ test('dashboard shows test case status once, and each quick action opens what it
     await expect(page.getByRole('dialog').getByRole('heading', { name: dialog })).toBeVisible();
   }
   await page.goto('/');
-  await page.getByRole('link', { name: /Check coverage/ }).click();
-  await expect(page.getByRole('tab', { name: 'Traceability matrix' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('link', { name: /What to test first/ }).click();
+  await expect(page.getByRole('tab', { name: 'Test first' })).toHaveAttribute('aria-selected', 'true');
   await page.goto('/');
   await page.getByRole('link', { name: /Ask the AI/ }).click();
   await expect(page.getByRole('radio', { name: 'Ask a QA question' })).toHaveAttribute('aria-checked', 'true');
@@ -79,7 +79,7 @@ test('a form opened from the dashboard does not open again after a refresh', asy
 
 test('viewers do not see quick actions they cannot use', async ({ page }) => {
   await login(page, 'viewer@testpilot.local');
-  await expect(page.getByRole('link', { name: /Check coverage/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /What to test first/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /New project|Add test case|Report a bug|Ask the AI/ })).toHaveCount(0);
 });
 

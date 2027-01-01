@@ -23,7 +23,7 @@ function answer(d) {
   if (!d.total) return ['Nothing to test yet', 'Add test cases, and the answer appears here.'];
   if (!d.started) return ['Testing has not started', 'Record the first result to see where you stand.'];
   if (d.decision === 'NO_GO') return ['Not safe to ship', 'The decision for this release is: do not ship.'];
-  if (!d.ready) return ['Not safe to ship yet', `${d.missing} ${d.missing === 1 ? 'thing keeps' : 'things keep'} it back.`];
+  if (!d.ready) { const n = d.reasons?.length ?? d.missing; return ['Not safe to ship yet', `${n} ${n === 1 ? 'thing keeps' : 'things keep'} it back.`]; }
   if (!d.release) return ['Results look good', 'Test a release to make it official.'];
   if (d.risks.length && d.decision !== 'GO') return ['Safe to ship, with risks', `Everything is met. Know before you decide: ${d.risks.join(', ')}.`];
   return ['Safe to ship', d.decision === 'GO' ? 'Everything is met and the decision is made.' : 'Everything is met. The decision is still open.'];
@@ -46,6 +46,9 @@ function Answer({ project }) {
           ? <Link to={`/releases/${project.key}/${d.release.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]">See release {d.release.name}<ArrowRight size={16} aria-hidden="true" /></Link>
           : d.total > 0 && !readOnly && <Link to="/test-runs" state={{ create: { releaseId: 'new' } }} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-[#3B30B8] transition-colors hover:bg-[#ECE9FF]"><Plus size={16} aria-hidden="true" />Test a release</Link>}
       </div>
+      {d.reasons?.length > 0 && d.started && !d.ready && <ul className="mt-4 space-y-1 text-sm text-white/90" aria-label="What keeps it back">
+        {d.reasons.map((r) => <li key={r.key}><b className="font-semibold text-white">Needed:</b> {r.needed.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}. <b className="font-semibold text-white">Now:</b> {r.now}{r.detail && ` (${r.detail})`}.</li>)}
+      </ul>}
       {/* One mark for each checkpoint. */}
       <ol className="relative mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4" aria-label="Checkpoints">
         <li className="absolute left-3 right-1/4 top-[13px] hidden h-0.5 bg-white/30 lg:block" role="presentation" />

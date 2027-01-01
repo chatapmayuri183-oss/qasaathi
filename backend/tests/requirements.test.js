@@ -69,7 +69,7 @@ test('links, auto-link by requirement ID, coverage through executions, RTM summa
   assert.deepEqual([summary.total, summary.obsolete, summary.covered, summary.coveragePercent, summary.passingPercent], [2, 1, 2, 100, 50]);
 
   const csv = await qa.get(`${base}/requirements/rtm/export`);
-  assert.match(csv.text, /REQP-REQ-001,User can log in,P0,DRAFT,PASSING/);
+  assert.match(csv.text, /REQP-REQ-001,User can log in,P0,MEDIUM,DRAFT,PASSING/);
 });
 
 test('edit, delete, and viewers are read-only', async () => {

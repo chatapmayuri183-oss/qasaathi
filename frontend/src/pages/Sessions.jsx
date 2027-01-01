@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Paperclip, Pause, Pencil, Play, Square, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
+import EnvironmentField from '../components/EnvironmentField.jsx';
 import { ACCEPT, fileNameOf } from '../components/Attachments.jsx';
 import CopyLink from '../components/CopyLink.jsx';
 import StepsEditor, { readSteps } from '../components/StepsEditor.jsx';
@@ -25,7 +26,7 @@ const SessionFields = ({ s = {}, releases }) => (
     <Field name="area" label="Area" maxLength={100} placeholder="for example Checkout" defaultValue={s.area} />
     <Field name="minutes" label="Planned minutes" type="number" min={5} max={480} required defaultValue={s.minutes || 60} />
     <Field name="build" label="Build or version" maxLength={100} defaultValue={s.build} />
-    <Field name="environment" label="Environment" maxLength={100} defaultValue={s.environment} />
+    <EnvironmentField defaultValue={s.environment} />
     <Field name="releaseId" label="Release" options={[{ value: '', label: 'No release' }, ...(releases || []).map((r) => ({ value: r.id, label: r.name }))]} defaultValue={s.release?.id || ''} />
   </>
 );

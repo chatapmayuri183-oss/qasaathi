@@ -6,6 +6,8 @@ import JiraSettings from './JiraSettings.jsx';
 import Team from './Team.jsx';
 import { Async, Field, Modal, formData, useLoad, useUi } from './ui.jsx';
 
+const ENVIRONMENTS = ['Dev', 'QA', 'Staging', 'Production'];
+
 /** Creates a project, or changes one: its details, members, own fields, Jira and suites. */
 export default function ProjectDialog({ project: p, onClose, onSaved, onDeleted }) {
   const { toast } = useUi();
@@ -23,7 +25,9 @@ export default function ProjectDialog({ project: p, onClose, onSaved, onDeleted 
         {!p.id && <Field name="key" label="Key (for example SHOP)" required maxLength={8} />}
         <Field name="name" label="Name" required defaultValue={p.name} />
         <Field name="type" label="Project type" options={['Web', 'API', 'Mobile', 'Desktop']} defaultValue={p.type || 'Web'} />
-        <Field name="environment" label="Environment" options={['Dev', 'QA', 'Staging', 'Production']} defaultValue={p.environment || 'QA'} />
+        <Field name="environment" label="Main environment" required maxLength={40} defaultValue={p.environment || 'QA'} />
+        <div className="sm:col-span-2"><Field name="environments" label="Environments where you test (separate them with commas)" maxLength={800} placeholder="Dev, QA, Staging, Production" defaultValue={(p.environments || ENVIRONMENTS).join(', ')} />
+          <p className="mt-1 text-xs text-2">Test runs, results and bugs offer these names, and Reports compares them.</p></div>
         <Field name="startDate" label="Start date" type="date" defaultValue={p.startDate?.slice(0, 10)} />
         <Field name="endDate" label="End date" type="date" defaultValue={p.endDate?.slice(0, 10)} />
         {p.id && <Field name="status" label="Status" options={['ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED']} defaultValue={p.status} />}

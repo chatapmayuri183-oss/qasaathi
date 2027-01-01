@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CalendarClock, Compass, FileUp, ListChecks, ListRestart, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
+import EnvironmentField from '../components/EnvironmentField.jsx';
 import ImportResults from '../components/ImportResults.jsx';
 import ExecuteCase from '../components/ExecuteCase.jsx';
 import { suiteOptions } from '../components/Suites.jsx';
@@ -138,7 +139,7 @@ function NewRun({ base, releases, preset, onReleases, onClose, onDone }) {
         <Field name="releaseId" label="Release" value={releaseId} onChange={(e) => setReleaseId(e.target.value)} options={[{ value: '', label: 'No release' }, ...releases.filter((r) => !['RELEASED', 'CANCELLED'].includes(r.status) || r.id === releaseId).map((r) => ({ value: r.id, label: r.name })), { value: 'new', label: 'Add a new release…' }]} />
         {releaseId === 'new' ? <Field name="newRelease" label="New release name" required maxLength={60} placeholder="2.4" /> : <Field name="build" label="Build or version" maxLength={100} placeholder="for example 2.4.1" defaultValue={preset.build} />}
         {releaseId === 'new' && <Field name="build" label="Build or version" maxLength={100} placeholder="for example 2.4.1" />}
-        <Field name="environment" label="Environment" maxLength={100} defaultValue={preset.environment || project.environment} />
+        <EnvironmentField defaultValue={preset.environment || project.environment} />
         <Field name="assigneeId" label="Assign all tests to" options={members} />
         <fieldset className="space-y-3 sm:col-span-2">
           <legend className="label-text mb-1">Which test cases?</legend>

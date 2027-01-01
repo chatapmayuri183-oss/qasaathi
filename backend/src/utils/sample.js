@@ -29,7 +29,7 @@ export async function createSample(tx, user) {
   } });
   const requirements = [];
   for (const [i, [title, module, priority, status, acceptanceCriteria]] of REQUIREMENTS.entries()) {
-    requirements.push(await tx.requirement.create({ data: { projectId: project.id, code: code('REQ', i + 1), title, module, priority, status, acceptanceCriteria, ...by } }));
+    requirements.push(await tx.requirement.create({ data: { projectId: project.id, code: code('REQ', i + 1), title, module, priority, risk: { P0: 'HIGH', P2: 'LOW' }[priority] || 'MEDIUM', status, acceptanceCriteria, ...by } }));
   }
   const suites = {};
   for (const name of new Set(CASES.map((c) => c[1]))) suites[name] = (await tx.testSuite.create({ data: { projectId: project.id, name } })).id;

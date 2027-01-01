@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../App.jsx';
+import EnvironmentField from './EnvironmentField.jsx';
 import { api, dateTime } from '../lib/api.js';
 import { Badge, Field, Modal, formData, useLoad, useUi } from './ui.jsx';
 
@@ -68,7 +69,7 @@ function FromFile({ releases, onDone }) {
           <Field name="name" label="Name of the test run" maxLength={150} placeholder="Automated tests" />
           <Field name="release" label="Release" options={[{ value: '', label: 'No release' }, ...releases.map((r) => ({ value: r.id, label: r.name }))]} />
           <Field name="build" label="Build or version" maxLength={100} />
-          <Field name="environment" label="Environment" maxLength={100} defaultValue={project.environment} />
+          <EnvironmentField defaultValue={project.environment} />
         </div>
         <div className="text-right"><button className="btn-primary" disabled={busy || (!matched && !chosen.length && !create)}>{busy ? 'Saving…' : 'Save results'}</button></div>
       </>}
