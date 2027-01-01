@@ -25,6 +25,7 @@ To change a colour for the whole app, change it once in `tokens.css`: the first 
 
 Saathi is Hindi for companion: QASaathi stays with a tester from plan to release. The logo is the Lifecycle Ring. Three white dots are Plan, Test and Track, the mint dot is Release, and the ring connects them into one cycle. The tick rises through the opening: checked. Mint is the colour of a pass across the app.
 
+- In the written name, only the S has a colour: sea blue-green (`--sea`), in the Pacifico font. "QA" and "aathi" are Sora, dark in the light theme and white in the dark theme.
 - Always use `<Logo />` or `<LogoMark size={...} />`. Do not draw the logo by hand in a page.
 - `logo.svg` has the full detail. Below 48 px the component switches to `favicon.svg`, a bolder drawing that stays clear.
 - Do not recolour, stretch or tilt it. The browser tab, phone and home screen icons are in `frontend/public`.

@@ -91,3 +91,16 @@ test('the logo shows on the login page, in the app and in the browser tab', asyn
   }
   await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/favicon.svg');
 });
+
+test('the S of the logo is sea blue-green, and the other letters are dark by day and white by night', async ({ page }) => {
+  for (const [theme, text, sea] of [['light', 'rgb(18, 18, 43)', 'rgb(8, 122, 128)'], ['dark', 'rgb(255, 255, 255)', 'rgb(60, 207, 207)']]) {
+    await page.goto('/login');
+    await page.evaluate((t) => localStorage.setItem('theme', t), theme);
+    await page.reload();
+    const s = page.getByTestId('logo-s');
+    await expect(s).toHaveCSS('color', sea);
+    await expect(s).toHaveCSS('font-family', /Logo S/);
+    await expect(s.locator('..')).toHaveText('QASaathi');
+    await expect(s.locator('..')).toHaveCSS('color', text);
+  }
+});
