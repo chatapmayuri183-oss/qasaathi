@@ -1,5 +1,4 @@
 import express, { Router } from 'express';
-import { z } from 'zod';
 import { prisma } from '../db.js';
 import { logActivity } from '../middleware/auth.js';
 import { complete } from '../ai/providers.js';
@@ -8,13 +7,13 @@ import { chunkPages } from '../rag/chunk.js';
 import { embed, embeddingStatus } from '../rag/embeddings.js';
 import { retrieve } from '../rag/retrieve.js';
 import { safeFileName } from '../utils/files.js';
-import { HttpError, ok, parse } from '../utils/http.js';
+import { HttpError, ok } from '../utils/http.js';
 
 const router = Router({ mergeParams: true });
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_CHUNKS = 2000;
 const listSelect = { id: true, name: true, mimeType: true, size: true, status: true, error: true, pages: true, chunkCount: true, characters: true,
-  embeddingModel: true, embeddingError: true, createdAt: true, uploadedBy: { select: { name: true } } };
+  embeddingModel: true, embeddingError: true, createdAt: true, uploadedBy: { select: { name: true } }, requirements: { select: { code: true }, orderBy: { code: 'asc' } } };
 
 router.get('/', async (req, res) => ok(res, {
   documents: await prisma.document.findMany({ where: { projectId: req.project.id }, orderBy: { createdAt: 'desc' }, select: listSelect }),
@@ -63,7 +62,7 @@ router.post('/', express.raw({ type: () => true, limit: MAX_BYTES }), async (req
     }
     return created;
   }, { timeout: 60_000 });
-  await logActivity(prisma, req, `Uploaded document "${name}"${error ? ' (could not be read)' : ` (${chunks.length} chunks)`}`);
+  await logActivity(prisma, req, `Uploaded document "${name}"${error ? ' (could not be read)' : ` (${chunks.length} passages)`}`);
   ok(res, doc, error ? 'Uploaded, but the text could not be read' : 'Document ready', 201);
 });
 

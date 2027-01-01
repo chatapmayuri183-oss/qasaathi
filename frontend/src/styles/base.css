@@ -1,0 +1,43 @@
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  code, kbd, pre, samp, .font-mono { font-family: var(--font-mono); }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .5; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  ::selection { background: color-mix(in oklab, var(--brand) 25%, transparent); }
+  /* Headings are a step darker than body text in light mode (brighter in dark mode). */
+  h1, h2, h3, h4, .page-title, .kpi { color: var(--heading); }
+  h1, h2 { font-family: var(--font-display); }
+  main h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; }
+  main h2 { letter-spacing: -0.012em; }
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--text-2) 35%, transparent) transparent; }
+  /* Grid items may shrink below their content, so wide tables scroll inside their card instead of widening the page. */
+  main .grid > * { min-width: 0; }
+  main pre, main code { overflow-wrap: anywhere; }
+  /* Native controls follow the brand. */
+  input[type="checkbox"] {
+    appearance: none; border: 1px solid color-mix(in oklab, var(--border), var(--text-2) 55%); border-radius: 5px; background: var(--input) center / 12px no-repeat; cursor: pointer;
+    &:checked { border-color: var(--brand-btn); background-color: var(--brand-btn); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.3 5 8.8l4.5-5.3'/%3E%3C/svg%3E"); }
+    &:disabled { opacity: .5; cursor: not-allowed; }
+    @media (forced-colors: active) { appearance: auto; }
+  }
+  td > input[type="checkbox"], th > input[type="checkbox"] { display: block; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-btn); width: 1rem; height: 1rem; flex-shrink: 0; }
+  input[type="file"]::file-selector-button {
+    margin-right: .75rem; padding: .4rem .8rem; border-radius: var(--radius-lg); border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-weight: 500; cursor: pointer;
+  }
+  summary { cursor: pointer; }
+}
+/* Smooth colour change when switching theme (added after first paint, so nothing flashes on load). */
+html.theme-anim, html.theme-anim * { transition: background-color .2s ease, border-color .2s ease, color .15s ease, fill .2s ease !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+@media print {
+  body, .card, .th, .td { background: white !important; color: black !important; }
+  .card { box-shadow: none !important; border-color: #ccc !important; break-inside: avoid; }
+}

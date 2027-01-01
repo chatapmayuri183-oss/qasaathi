@@ -1,5 +1,5 @@
 // Runs Playwright scripts one at a time in a separate Node.js process.
-// Isolation measures: own process, hard time limit, environment without any TestPilot secrets,
+// Isolation measures: own process, hard time limit, environment without any QASaathi secrets,
 // browsing limited to approved hosts, and a static check of the script (guard.js).
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -11,6 +11,9 @@ import JSZip from 'jszip';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
 import { notify } from '../notify.js';
+
+import { finishSchedule } from '../utils/scheduleResult.js';
+import { recordAutomated } from '../utils/automated.js';
 
 const require = createRequire(import.meta.url);
 const RUNS_DIR = fileURLToPath(new URL('../../.runs/', import.meta.url));
@@ -48,7 +51,7 @@ export const test = base.extend({
     await context.route('**/*', (route) => {
       const url = new URL(route.request().url());
       if (['data:', 'blob:', 'about:'].includes(url.protocol) || allowed.includes(url.host.toLowerCase())) return route.continue();
-      console.log('[TestPilot] Blocked request to ' + url.host + ' (not an approved host)');
+      console.log('[QASaathi] Blocked request to ' + url.host + ' (not an approved host)');
       return route.abort('blockedbyclient');
     });
     await use(context);
@@ -181,7 +184,18 @@ async function execute(runId) {
       } }),
       ...artifacts.map((a) => prisma.automationArtifact.create({ data: { ...a, runId, size: a.data.length } })),
     ]);
-    await notify({ userId: run.triggeredById, type: 'runFinished', message: `Automation run "${run.scriptName}" ${state.toLowerCase()}: ${passed} passed, ${failed} failed`, link: '/automation' });
+    // Tests with a test case ID in their title (or linked to one) also give that test case a result.
+    let updated = 0;
+    if (tests.length) {
+      try {
+        const project = await prisma.project.findUnique({ where: { id: run.projectId } });
+        const testRun = run.testRunId && await prisma.testRun.findFirst({ where: { id: run.testRunId, state: 'OPEN' } });
+        updated = (await recordAutomated({ project, userId: run.triggeredById, source: 'AUTOMATION', run: testRun || null,
+          tests: tests.map((t) => ({ name: t.title, status: t.status.toUpperCase(), message: t.error || '' })) })).results.length;
+      } catch (error) { console.error('Automation results were not saved to test cases:', error.message); }
+    }
+    if (run.scheduleId) await finishSchedule(run.scheduleId, state === 'PASSED', `${passed} passed, ${failed} failed`, '/automation');
+    else await notify({ userId: run.triggeredById, type: 'runFinished', message: `Automation run "${run.scriptName}" ${state.toLowerCase()}: ${passed} passed, ${failed} failed${updated ? `. ${updated} test case${updated === 1 ? '' : 's'} updated` : ''}`, link: '/automation' });
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }

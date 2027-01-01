@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 // The dev server started for the tests must not open a Chrome window.
 process.env.VITE_NO_OPEN = '1';
+// The tests create an account each from one address, more than the 30 per 15 minutes a real visitor may.
+process.env.AUTH_RATE_LIMIT = '500';
 
 // Needs the database running and seeded: npm run db, then npm run db:setup.
 export default defineConfig({

@@ -49,7 +49,7 @@ function CodeBlock({ node, children }) {
   return (
     <div className="relative">
       <button type="button" onClick={copy} aria-label="Copy code" title="Copy code"
-        className="absolute right-2 top-2 rounded-md border border-slate-300 bg-white p-1 text-slate-600 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+        className="absolute right-2 top-2 btn btn-sm !px-1.5">
         {copied ? <Check size={14} /> : <Copy size={14} />}
       </button>
       <pre>{children}</pre>
@@ -69,7 +69,7 @@ export default function AiAssistant() {
   const location = useLocation();
   const navigate = useNavigate();
   const base = `/projects/${project.id}/ai`;
-  // Opened from a requirement ("AI tests"): prefill the prompt and link the generated cases to it.
+  // Opened from a requirement ("Write tests with AI"): prefill the prompt and link the generated cases to it.
   const [requirement, setRequirement] = useState(location.state?.requirement || null);
   const status = useLoad('/ai/status');
   const sessions = useLoad(`${base}/sessions`);
@@ -87,6 +87,7 @@ export default function AiAssistant() {
   const current = MODES.find((m) => m.id === mode);
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, pending]);
+  useEffect(() => { if (location.state?.open) open(location.state.open); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- a conversation chosen on the project page
   useEffect(() => { if (location.state) navigate('.', { replace: true, state: null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = async (id) => {
@@ -130,7 +131,7 @@ export default function AiAssistant() {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <ModuleTitle className="mr-auto">AI QA Assistant</ModuleTitle>
-        {status.data?.configured && <span className="text-xs text-slate-500" data-testid="ai-provider">{status.data.label} · {status.data.model}</span>}
+        {status.data?.configured && <span className="text-xs text-2" data-testid="ai-provider">{status.data.label} · {status.data.model}{status.data.fallback && ` · fallback ${status.data.fallback.provider} (${status.data.fallback.model})`}</span>}
       </div>
       {status.data && !status.data.configured && <SetupCard reason={status.data.reason} />}
 
@@ -139,9 +140,9 @@ export default function AiAssistant() {
           <button className="btn-primary w-full" onClick={newChat}>New chat</button>
           <Async state={sessions} isEmpty={(d) => !d.length} empty="No conversations yet.">{(list) => (
             <ul className="space-y-1 text-sm">{list.map((s) => (
-              <li key={s.id} className={`flex items-center gap-1 rounded-lg ${s.id === activeId ? 'bg-indigo-50 dark:bg-indigo-950' : ''}`}>
+              <li key={s.id} className={`flex items-center gap-1 rounded-lg ${s.id === activeId ? 'row-item-on' : ''}`}>
                 <button className="min-w-0 flex-1 truncate px-2 py-1.5 text-left hover:underline" onClick={() => open(s.id)} title={s.title}>{s.title}</button>
-                <button className="px-2 text-slate-400 hover:text-red-600" aria-label={`Delete conversation ${s.title}`} onClick={() => remove(s)}>✕</button>
+                <button className="px-2 text-2 hover:text-[color:var(--danger)]" aria-label={`Delete conversation ${s.title}`} onClick={() => remove(s)}>✕</button>
               </li>
             ))}</ul>
           )}</Async>
@@ -149,12 +150,12 @@ export default function AiAssistant() {
 
         <section className="flex min-w-0 flex-col gap-4">
           <div className="space-y-4" aria-live="polite">
-            {messages === null && <div className="card animate-pulse text-sm text-slate-500">Loading conversation…</div>}
+            {messages === null && <div className="card animate-pulse text-sm text-2">Loading conversation…</div>}
             {messages?.length === 0 && !pending && (
               <div className="card space-y-2 text-sm">
                 <p className="font-semibold">What can I help you test in {project.name}?</p>
-                <p className="text-slate-500">Pick a mode below. Generated test cases can be reviewed and saved straight into Test Cases. Every answer can be copied or downloaded as Word, Excel, text or Markdown.</p>
-                <p className="text-slate-500">With <b>Use project data</b> ticked, you can ask about this project, for example "Which P0 test cases failed?", "Summarise open bugs by severity" or "Write a test summary report for this project".</p>
+                <p className="text-2">Pick a mode below. Generated test cases can be reviewed and saved straight into Test Cases. Every answer can be copied or downloaded as Word, Excel, text or Markdown.</p>
+                <p className="text-2">With <b>Use project data</b> ticked, you can ask about this project, for example "Which P0 test cases failed?", "Summarise open bugs by severity" or "Write a test summary report for this project".</p>
               </div>
             )}
             {messages?.map((m) => (m.role === 'user'
@@ -163,7 +164,7 @@ export default function AiAssistant() {
                 setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, meta: { ...x.meta, ...saved } } : x)))} />))}
             {pending && <>
               <UserBubble message={pending} />
-              <div className="card animate-pulse text-sm text-slate-500" role="status">
+              <div className="card animate-pulse text-sm text-2" role="status">
                 {pending.mode === 'chat' ? 'Thinking…' : pending.mode === 'testcases' ? 'Designing test cases… this can take 10–30 seconds.' : 'Writing the document… this can take up to a minute.'}
               </div>
             </>}
@@ -172,15 +173,15 @@ export default function AiAssistant() {
 
           <form onSubmit={send} className="card sticky bottom-2 space-y-3">
             {requirement && mode === 'testcases' && (
-              <p className="flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200" role="status">
+              <p className="callout tone-info flex items-center gap-2 !py-2 text-xs" role="status">
                 Test cases you save from this answer will be linked to <b>{requirement.code}</b>.
                 <button type="button" className="ml-auto underline" onClick={() => setRequirement(null)}>Don't link</button>
               </p>
             )}
-            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Assistant mode">
+            <div className="seg-group" role="radiogroup" aria-label="Assistant mode">
               {MODES.map((m) => (
                 <button key={m.id} type="button" role="radio" aria-checked={mode === m.id}
-                  className={mode === m.id ? 'btn-primary' : 'btn'} onClick={() => setMode(m.id)}>{m.label}</button>
+                  className={mode === m.id ? 'seg-on' : 'seg'} onClick={() => setMode(m.id)}>{m.label}</button>
               ))}
             </div>
             <textarea className="input" rows={3} aria-label="Message" placeholder={current.placeholder} value={input}
@@ -199,12 +200,12 @@ export default function AiAssistant() {
                 <input type="checkbox" checked={useData} onChange={(e) => { setUseData(e.target.checked); store.set('ai-use-data', e.target.checked ? 'on' : 'off'); }} />
                 Use project data
               </label>}
-              <span className="text-xs text-slate-500">Enter to send · Shift+Enter for a new line</span>
+              <span className="text-xs text-2">Enter to send · Shift+Enter for a new line</span>
               <button className="btn-primary ml-auto" disabled={!input.trim() || !!pending || !status.data?.configured}>{pending ? 'Working…' : 'Send'}</button>
             </div>
             {!messages?.length && <div className="flex flex-wrap gap-2">
               {current.prompts.map((p) => (
-                <button key={p} type="button" className="rounded-full border border-slate-300 px-3 py-1 text-left text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                <button key={p} type="button" className="rounded-full border border-theme px-3 py-1 text-left text-xs hover:bg-[var(--nav-hover)]"
                   onClick={() => setInput(p)}>{p.length > 70 ? `${p.slice(0, 70)}…` : p}</button>
               ))}
             </div>}
@@ -216,12 +217,21 @@ export default function AiAssistant() {
 }
 
 function SetupCard({ reason }) {
+  const { user } = useApp();
+  if (user.role !== 'ADMIN') {
+    return (
+      <div className="callout tone-warn" role="alert">
+        <p className="font-semibold">The AI assistant is not set up yet</p>
+        <p className="text-2">An admin needs to switch it on. Everything else in QASaathi works without it.</p>
+      </div>
+    );
+  }
   return (
-    <div className="card space-y-2 border-amber-300 text-sm dark:border-amber-800" role="alert">
+    <div className="callout tone-warn space-y-2" role="alert">
       <p className="font-semibold">The AI assistant is not set up yet</p>
-      <p className="text-slate-500">{reason}.</p>
+      <p className="text-2">{reason}.</p>
       <ol className="list-decimal space-y-1 pl-5">
-        <li>Get a free API key from <a className="text-indigo-600 underline" href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Groq</a> or <a className="text-indigo-600 underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>.</li>
+        <li>Get a free API key from <a className="link" href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Groq</a> or <a className="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>.</li>
         <li>Open <code>backend/.env</code> and set <code>AI_PROVIDER="groq"</code> and <code>GROQ_API_KEY="your key"</code> (or the Gemini equivalents).</li>
         <li>Restart <code>npm run dev</code> and reload this page.</li>
       </ol>
@@ -231,7 +241,7 @@ function SetupCard({ reason }) {
 
 function UserBubble({ message }) {
   return (
-    <div className="ml-auto max-w-[85%] rounded-xl bg-indigo-600 px-4 py-3 text-sm text-white">
+    <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-[var(--brand-btn)] px-4 py-3 text-sm text-white">
       {message.mode !== 'chat' && <p className="mb-1 text-xs opacity-80">{MODES.find((m) => m.id === message.mode)?.label}</p>}
       <p className="whitespace-pre-wrap">{message.content}</p>
     </div>
@@ -244,7 +254,7 @@ function Answer({ message, base, project, onSaved }) {
   const ids = cases ? caseIds(meta) : {};
   const tokens = (meta.usage?.input || 0) + (meta.usage?.output || 0);
   const isDocument = message.mode === 'document';
-  const docTitle = titleOf(message.content, isDocument ? 'Test document' : 'TestPilot answer');
+  const docTitle = titleOf(message.content, isDocument ? 'Test document' : 'QASaathi answer');
   const casesTitle = `${project.key} test cases`;
   const baseName = cases ? `${slug(project.key)}-test-cases-${new Date().toISOString().slice(0, 10)}` : slug(docTitle);
   const hasTable = /^\s*\|.+\|\s*$/m.test(message.content);
@@ -264,7 +274,7 @@ function Answer({ message, base, project, onSaved }) {
       { title: casesTitle, project: `${project.key} — ${project.name}`, summary: '', assumptions: [] }), `${baseName}.xlsx`) },
     { label: 'Word (.docx)', icon: FileText, run: async () => download(await toDocx({ markdown: message.content, title: casesTitle,
       project: `${project.key} — ${project.name}`, cases, ids }), `${baseName}.docx`) },
-    { label: 'CSV (TestPilot import format)', icon: FileSpreadsheet, run: async () => download(new Blob([casesToCsv(cases)], { type: 'text/csv' }), `${baseName}.csv`) },
+    { label: 'CSV (QASaathi import format)', icon: FileSpreadsheet, run: async () => download(new Blob([casesToCsv(cases)], { type: 'text/csv' }), `${baseName}.csv`) },
     { label: 'Text (.txt)', icon: FileText, run: async () => download(new Blob([`${markdownToText(message.content)}\n${casesToText(cases, ids, casesTitle)}`], { type: 'text/plain' }), `${baseName}.txt`) },
   ] : [
     { label: 'Word (.docx)', icon: FileText, run: async () => download(await toDocx({ markdown: isDocument ? documentPart(message.content) : message.content,
@@ -280,7 +290,7 @@ function Answer({ message, base, project, onSaved }) {
       {meta.sources?.length > 0 && <Sources sources={meta.sources} retrieval={meta.retrieval} />}
       {cases && <CaseReview cases={cases} savedCodes={meta.savedCodes} projectId={project.id}
         saveUrl={`${base}/sessions/${message.sessionId}/messages/${message.id}/save`} onSaved={onSaved} />}
-      <div className="flex flex-wrap items-center gap-1 border-t border-slate-200 pt-2 text-xs text-slate-500 dark:border-slate-800">
+      <div className="flex flex-wrap items-center gap-1 border-t border-theme pt-2 text-xs text-2">
         {copies.map((c) => <CopyButton key={c.key} {...c} />)}
         <DownloadMenu items={downloads} />
         <span className="ml-auto">{meta.provider && `${label(meta.provider)} · ${meta.model}`}{tokens > 0 && ` · ${tokens.toLocaleString()} tokens`}</span>
@@ -289,7 +299,7 @@ function Answer({ message, base, project, onSaved }) {
   );
 }
 
-const ICON_BUTTON = 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800';
+const ICON_BUTTON = 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-2 hover:bg-[var(--nav-hover)] hover:text-[color:var(--text)]';
 
 function CopyButton({ label: text, title, icon: Icon, get }) {
   const { toast } = useUi();
@@ -328,10 +338,10 @@ function DownloadMenu({ items }) {
         <Download size={14} /><span>{busy ? 'Preparing…' : 'Download'}</span><ChevronDown size={12} />
       </button>
       {open && (
-        <div role="menu" className="absolute bottom-full left-0 z-20 mb-1 w-64 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+        <div role="menu" className="absolute bottom-full left-0 z-20 mb-1 w-64 popover">
           {items.map((item) => (
             <button key={item.label} type="button" role="menuitem" onClick={() => run(item)}
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800">
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-[var(--nav-hover)]">
               <item.icon size={16} />{item.label}
             </button>
           ))}
@@ -362,7 +372,7 @@ function CaseReview({ cases, savedCodes, saveUrl, projectId, onSaved }) {
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+      <div className="overflow-x-auto rounded-lg border border-theme">
         <table className="w-full">
           <thead><tr>
             <th className="th w-8">{!savedCodes && <input type="checkbox" aria-label="Select all test cases" checked={all}
@@ -372,19 +382,19 @@ function CaseReview({ cases, savedCodes, saveUrl, projectId, onSaved }) {
           <tbody>{cases.map((c, i) => (
             <tr key={i} className={!savedCodes && !chosen.has(i) ? 'opacity-50' : ''}>
               <td className="td">{!savedCodes && <input type="checkbox" aria-label={`Select ${c.title}`} checked={chosen.has(i)} onChange={() => toggle(i)} />}</td>
-              <td className="td min-w-48">{c.title}{c.module && <span className="block text-xs text-slate-500">{c.module}</span>}
-                {c.preconditions && <span className="block text-xs text-slate-500">Pre: {c.preconditions}</span>}</td>
+              <td className="td min-w-48">{c.title}{c.module && <span className="block text-xs text-2">{c.module}</span>}
+                {c.preconditions && <span className="block text-xs text-2">Pre: {c.preconditions}</span>}</td>
               <td className="td">{label(c.type)}</td>
               <td className="td"><Badge value={c.priority} /></td>
               <td className="td min-w-56"><ol className="list-decimal pl-4 text-xs">{c.steps.map((s, n) => <li key={n}>{s}</li>)}</ol>
-                {c.testData && <span className="mt-1 block text-xs text-slate-500">Data: {c.testData}</span>}</td>
+                {c.testData && <span className="mt-1 block text-xs text-2">Data: {c.testData}</span>}</td>
               <td className="td min-w-48 text-xs">{c.expectedResult}</td>
             </tr>
           ))}</tbody>
         </table>
       </div>
       {savedCodes ? (
-        <p className="text-sm text-emerald-700 dark:text-emerald-400" role="status">
+        <p className="text-sm text-pass" role="status">
           ✓ Saved as {savedCodes.length > 3 ? `${savedCodes[0]} … ${savedCodes.at(-1)}` : savedCodes.join(', ')}. <Link className="underline" to="/test-cases">Open Test Cases</Link>
         </p>
       ) : (
@@ -404,13 +414,13 @@ function CaseReview({ cases, savedCodes, saveUrl, projectId, onSaved }) {
 
 function DocPicker({ docs, chosen, onChange }) {
   const [open, setOpen] = useState(false);
-  if (!docs.length) return <span className="text-xs text-amber-700">No documents yet: upload some on the Documents page.</span>;
+  if (!docs.length) return <span className="text-xs text-warn">No documents yet: upload some on the Documents page.</span>;
   const label = chosen.length ? `${chosen.length} of ${docs.length} documents` : docs.length === 1 ? "the 1 document" : `all ${docs.length} documents`;
   return (
     <div className="relative text-xs">
-      <button type="button" className="btn !px-2 !py-1 text-xs" onClick={() => setOpen(!open)} aria-expanded={open}>Search in: {label}</button>
+      <button type="button" className="btn btn-sm !px-2" onClick={() => setOpen(!open)} aria-expanded={open}>Search in: {label}</button>
       {open && (
-        <div className="absolute bottom-full left-0 z-20 mb-1 max-h-64 w-72 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+        <div className="absolute bottom-full left-0 z-20 mb-1 max-h-64 w-72 overflow-y-auto popover">
           <button type="button" className="mb-1 underline" onClick={() => onChange([])}>All documents</button>
           {docs.map((d) => (
             <label key={d.id} className="flex items-center gap-2 py-1">
@@ -425,11 +435,11 @@ function DocPicker({ docs, chosen, onChange }) {
 
 function Sources({ sources, retrieval }) {
   return (
-    <details className="rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-800" open>
+    <details className="tile text-xs" open>
       <summary className="cursor-pointer font-semibold">Sources ({sources.length}) · {retrieval === 'hybrid' ? 'hybrid search' : 'keyword search'}</summary>
       <ol className="mt-2 space-y-2" data-testid="sources">{sources.map((s) => (
         <li key={s.n}><b>[{s.n}] {s.documentName}</b>{s.page ? `, page ${s.page}` : ''}{s.heading ? `, ${s.heading}` : ''}
-          <p className="mt-0.5 whitespace-pre-wrap text-slate-500">{s.excerpt}{s.excerpt.length >= 400 ? '…' : ''}</p></li>
+          <p className="mt-0.5 whitespace-pre-wrap text-2">{s.excerpt}{s.excerpt.length >= 400 ? '…' : ''}</p></li>
       ))}</ol>
     </details>
   );

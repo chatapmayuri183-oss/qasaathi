@@ -2,15 +2,16 @@
 
 Short tracker. The full module-by-module status, walkthrough and roadmap are in [PROJECT_GUIDE.md](PROJECT_GUIDE.md).
 
-_Last updated: 26 Dec 2026_
+_Last updated: 1 Jan 2027_
 
 ## Where we are
 **All 12 modules are built and tested** (26 Dec 2026), plus API docs, CI workflow and deployment files.
-Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Waiting for input").
+All 24 points of the QA review and all points of the design review are built on the `new-design` branch (31 Dec 2026).
+The live site still runs `main`. Next: the owner checks `new-design`, then it goes live.
 
 ## Verified
-- 70 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
-- 27 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
+- 133 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
+- 87 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
 - Production build succeeds; every page checked by screenshot; Word/Excel exports opened and checked
 
 ## Modules
@@ -28,13 +29,22 @@ Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Wa
 | 10 | Security Testing Lab | ✅ |
 | 11 | Reports & Analytics | ✅ |
 | 12 | Users & Settings (password reset, notifications) | ✅ |
+| + | Design system (docs/DESIGN_SYSTEM.md, /design-system) | ✅ |
+| + | QASaathi name and Lifecycle Ring logo in the app, browser tab and phone icons | ✅ |
+| + | One menu link per page, duplicates removed (e2e/no-duplicates.spec.js) | ✅ |
+| + | Design review points: calm tables, phone cards, signature colours, three text sizes, faster first visit | ✅ |
+| + | Test runs, releases, exploratory sessions, schedules | ✅ |
+| + | Business risk and Test first, release progress, defect leakage, environments | ✅ |
+| + | Shared steps, data rows, versions, reviews, own fields | ✅ |
+| + | Project roles, invitations, My work, activity log | ✅ |
+| + | Automated results (JUnit, build servers), unstable tests, Jira | ✅ |
+| + | Two-step login, company sign-in, account events | ✅ |
 | + | API Docs (OpenAPI), CI, deployment config | ✅ |
 
 ## Waiting for input (non-blocking)
-1. GitHub username → publish the public repository.
-2. Hosting accounts (Neon, Render, Vercel) → deploy.
-3. Public site: keep the Automation Lab off (recommended) or use a container host.
-4. Email provider for password resets (optional).
+1. `BREVO_API_KEY` in Render, for invitation, reset and notification emails.
+2. Optional: a free Google or Microsoft client ID for company sign-in.
+3. Optional: a Jira address and API token, to try the Jira connection.
 
 ## Decisions
 - **JavaScript only**, no TypeScript (as requested).
@@ -45,10 +55,11 @@ Next: publish to GitHub and deploy — waiting for the owner's accounts (see "Wa
 
 ## Future ideas
 - AI answer evaluation dashboard (accuracy, relevance, hallucination ratings)
-- Scheduled runs; test cycles; Excel (.xlsx) test case import
 - Containerised automation worker so the Automation Lab can be on in production
 - Code editor with syntax highlighting for scripts
 
 ## Known issues / limits
+- Not tried with the real services yet: Google and Microsoft sign-in, Jira, and invitation emails. They were tested against stand-ins.
+- Schedules need the server to be awake. On Render's free plan a missed schedule runs once, late, after the server wakes.
 - `npm audit` reports 4 high issues in `deepmerge-ts` and `effect`, used only by the Prisma CLI's config loader at setup time (not shipped in the running app, and it only reads our own config). Fix arrives with the planned Prisma 8 upgrade; do not run `npm audit fix --force` (forces a breaking upgrade).
-- Main frontend bundle is about 1 MB (charts, icons); the AI page and Word/Excel code already load on demand.
+- Each page and its charts load when opened; the first download is about 99 KB (compressed).

@@ -1,7 +1,7 @@
-# TestPilot AI
+# QASaathi
 
 An AI-powered QA platform covering the whole testing life cycle: requirements with a traceability matrix, test cases
-with step-by-step execution, bug tracking with attachments, a Postman-style API tester with environments and collection
+with step-by-step execution, test runs with release readiness, exploratory sessions, scheduled runs, bug tracking with attachments, a Postman-style API tester with environments and collection
 runs, a Playwright automation lab, a k6 / built-in performance lab, a security testing lab, a test data generator,
 reports, and an AI assistant that generates test cases and documents and answers questions from uploaded documents with
 citations. Built with React, Node.js/Express, PostgreSQL and Prisma.
@@ -54,7 +54,7 @@ The assistant works with any one of these (all have a free option):
 1. Run `npm run setup:env`. It adds the AI settings to your existing `backend/.env` without changing anything else.
 2. Open `backend/.env` in VS Code and fill in the two lines for your provider. Never share or commit this file.
 3. Run `npm run ai:check`. It lists the models your key can use and sends one test request.
-4. Restart `npm run dev`. **Settings** shows "Connected to …" when it works.
+4. Restart `npm run dev`. The **AI QA Assistant** page shows the provider and model at the top right when it works.
 
 Providers retire models from time to time. If the app says the model is unknown, run `npm run ai:check` and put one of the listed models in `GROQ_MODEL` (or `GEMINI_MODEL`).
 
@@ -65,9 +65,12 @@ Free tiers have rate limits; the app tells you when one is reached.
 
 | Feature | What to do |
 |---|---|
-| k6 for the Performance Lab | Install k6 (Windows: `winget install k6`). TestPilot uses it automatically; otherwise its built-in engine runs. |
+| k6 for the Performance Lab | Install k6 (Windows: `winget install k6`). QASaathi uses it automatically; otherwise its built-in engine runs. |
 | Semantic document search | `EMBEDDINGS_PROVIDER="gemini"` (uses `GEMINI_API_KEY`) or `"ollama"`. Without it, keyword search (BM25) is used. |
 | Password reset and notification emails | Fill in `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Without email, reset links appear in the server console and admins can create them in User Management. |
+| Company sign-in (Google, Microsoft, or any OpenID Connect provider) | Create a free client ID at the provider, enter the redirect address `<CLIENT_ORIGIN>/api/auth/sso/google/callback` (or `microsoft`, `company`) there, and fill in the settings under "Company sign-in" in `backend/.env`. The button appears after a restart. |
+| Results from your build server | Test Runs → Import automated results → From CI, automatically: create an access key and copy the command. Any tool that writes a JUnit report works. |
+| Jira | Projects → Manage → Jira: your Jira address, email and API token. Bugs can then become Jira issues. |
 | Your own systems in the labs | `AUTOMATION_ALLOWED_HOSTS`, `PERF_ALLOWED_TARGETS`, `SECURITY_ALLOWED_TARGETS` (host:port lists). Only systems you own. |
 
 Deploying: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). CI: `.github/workflows/ci.yml` runs all tests on every push.
@@ -75,7 +78,7 @@ Deploying: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). CI: `.github/workflows/
 ## Updating after new code
 
 Shortest way: stop `npm run dev` (Ctrl+C), keep `npm run db` running, then run **`npm run update`** (installs packages, adds new settings to `backend/.env`, updates the database) and start `npm run dev` again.
-In VS Code you can do the same without typing: **Terminal → Run Task… → "TestPilot: 2. Update after new code"**, then **"TestPilot: 3. Start app"**.
+In VS Code you can do the same without typing: **Terminal → Run Task… → "QASaathi: 2. Update after new code"**, then **"QASaathi: 3. Start app"**.
 
 
 ```bash
@@ -89,9 +92,9 @@ npm run dev
 ## Tests
 
 ```bash
-npm test               # 70 backend integration tests (uses a separate testpilot_test database)
+npm test               # 133 backend integration tests (uses a separate testpilot_test database)
 npx playwright install chromium   # first time only
-npm run test:e2e       # 27 Playwright end-to-end tests (database must be running: npm run db)
+npm run test:e2e       # 87 Playwright end-to-end tests (database must be running: npm run db)
 ```
 
 ## Project layout
@@ -101,7 +104,7 @@ backend/    Express API, Prisma schema, migrations, seed, integration tests
 frontend/   React app (Vite + Tailwind CSS)
 e2e/        Playwright end-to-end tests
 scripts/    local database and .env helpers
-docs/       guides and screenshots
+docs/       guides, design system and screenshots
 ```
 
 ## Using your own PostgreSQL (for example Neon)
@@ -116,6 +119,7 @@ Skip `npm run db`, put your connection string in `DATABASE_URL` in `backend/.env
 | `Can't reach database server at localhost:5433`, or "Database is not reachable" in the app | The `npm run db` terminal was stopped or closed. Start it again and leave it open |
 | `EPERM: operation not permitted, rename ... query_engine-windows.dll.node` during `npm install` | `npm run dev` is still running and Windows has the file locked. Stop it with Ctrl+C, then run `npm install` again |
 | Port 5433 already in use | Set `PGPORT=5434` before `npm run db` and change the port in `DATABASE_URL` |
+| A page or card says it "could not be shown", or a new page misbehaves right after an update | The page is newer than the server. Check that the terminal is in this project's folder, stop `npm run dev` with Ctrl+C, run `npm run update`, then `npm run dev` |
 | `Cannot reach the server` in the browser | The `npm run dev` terminal stopped; restart it |
 | Automation Lab says Chromium is not installed | Run `npx playwright install chromium`, then restart `npm run dev` |
 | Reset link needed but no email set up | Look in the `npm run dev` window for `[dev] Password reset link`, or ask an admin: User Management → Reset link |

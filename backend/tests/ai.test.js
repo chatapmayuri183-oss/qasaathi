@@ -129,7 +129,7 @@ test('bad JSON is retried once; if still bad, nothing is saved', async () => {
 test('provider errors become clear messages; fallback provider takes over', async () => {
   const id = await newSession();
   fake.replies = [{ status: 401 }];
-  assert.match((await send(id, { content: 'hi' })).body.message, /rejected the API key/);
+  assert.match((await send(id, { content: 'hi' })).body.message, /did not accept the AI key/);
   fake.replies = [{ status: 429 }];
   assert.equal((await send(id, { content: 'hi' })).status, 429);
 
@@ -164,7 +164,7 @@ test('project data: included when ticked (live test cases, bugs, help), left out
   assert.match(systemOf(), /PROJECT DATA/);
   assert.match(systemOf(), new RegExp(`${tc.body.data.code} \\| Checkout applies coupon once`));
   assert.match(systemOf(), /AIP-BUG-001 \| Coupon applied twice \| HIGH/);
-  assert.match(systemOf(), /ABOUT TESTPILOT/);
+  assert.match(systemOf(), /ABOUT QASAATHI/);
 
   await send(id, { content: 'Which bugs are open?', useProjectData: false });
   assert.doesNotMatch(systemOf(), /PROJECT DATA|Coupon applied twice/);

@@ -1,4 +1,4 @@
-// Loads the QA test data (7 projects, all 12 modules) into your LOCAL TestPilot.
+// Loads the QA test data (7 projects, all 12 modules) into your LOCAL QASaathi.
 // The QA files live only on the qa/test-data branch; this copies them into _to_delete/qa-run
 // (ignored by git) and runs them against http://localhost:5173, so main never carries them.
 // Start the database and the app first (VS Code tasks 1 and 3), then: npm run qa:data

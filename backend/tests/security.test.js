@@ -42,7 +42,7 @@ test('header check endpoint fetches through the SSRF-safe client', async () => {
   assert.equal((await qa.post('/api/security/headers').set(H).send({ url: 'http://10.0.0.1/' })).status, 403);
 });
 
-test('self-check: TestPilot passes its own security probes', async () => {
+test('self-check: QASaathi passes its own security probes', async () => {
   const res = await qa.post('/api/security/self-check').set(H);
   assert.equal(res.status, 200);
   const failed = res.body.data.results.filter((r) => r.status === 'fail');

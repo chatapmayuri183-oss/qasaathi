@@ -13,24 +13,28 @@ enum Role {
   AUTOMATION_ENGINEER
   VIEWER
 }
+
 enum ProjectStatus {
   ACTIVE
   ON_HOLD
   COMPLETED
   ARCHIVED
 }
+
 enum Priority {
   P0
   P1
   P2
   P3
 }
+
 enum Severity {
   CRITICAL
   HIGH
   MEDIUM
   LOW
 }
+
 enum TestType {
   POSITIVE
   NEGATIVE
@@ -42,6 +46,7 @@ enum TestType {
   SANITY
   UI
 }
+
 enum RunStatus {
   NOT_RUN
   PASSED
@@ -49,6 +54,7 @@ enum RunStatus {
   BLOCKED
   SKIPPED
 }
+
 enum ReqStatus {
   DRAFT
   REVIEW
@@ -69,36 +75,57 @@ enum BugStatus {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         Role     @default(QA_ENGINEER)
-  tokenVersion Int      @default(0)
-  notificationPrefs Json @default("{}")
-  lastLoginAt  DateTime?
-  loginCount   Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                String    @id @default(cuid())
+  name              String
+  email             String    @unique
+  passwordHash      String
+  role              Role      @default(QA_ENGINEER)
+  tokenVersion      Int       @default(0)
+  notificationPrefs Json      @default("{}")
+  lastLoginAt       DateTime?
+  loginCount        Int       @default(0)
+  settings          Json      @default("{}") // small personal choices, for example a hidden first-time guide
+  twoFactorSecret   String? // encrypted; set up but not confirmed while twoFactorOn is false
+  twoFactorOn       Boolean   @default(false)
+  twoFactorStep     Int       @default(0) // the last code that was used, so it cannot be used twice
+  recoveryCodes     Json      @default("[]") // hashes; each works once
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  memberships ProjectMember[]
-  projects    Project[]       @relation("createdProjects")
-  testCases   TestCase[]
-  executions  TestExecution[]
-  reportedBugs Bug[]          @relation("reportedBugs")
-  assignedBugs Bug[]          @relation("assignedBugs")
-  comments    BugComment[]
-  apiRuns     ApiExecution[]
-  activities  ActivityLog[]
-  chats       ChatSession[]
-  requirements Requirement[] @relation("createdRequirements")
-  dataSets     TestDataSet[]
-  attachments  BugAttachment[]
-  documents    Document[]
-  automationRuns AutomationRun[]
-  performanceRuns PerformanceRun[]
-  notifications  Notification[]
-  passwordResets PasswordReset[]
+  invitesSent      ProjectInvite[]
+  ciTokens         CiToken[]
+  reviewsToDo      TestCase[]            @relation("caseReviewer")
+  caseVersions     CaseVersion[]
+  caseReviews      CaseReview[]
+  sessions         ExploreSession[]
+  sessionNotes     SessionNote[]
+  schedules        Schedule[]
+  identities       Identity[]
+  auditEvents      AuditEvent[]
+  memberships      ProjectMember[]
+  projects         Project[]             @relation("createdProjects")
+  testCases        TestCase[]
+  executions       TestExecution[]
+  reportedBugs     Bug[]                 @relation("reportedBugs")
+  assignedBugs     Bug[]                 @relation("assignedBugs")
+  comments         BugComment[]
+  apiRuns          ApiExecution[]
+  activities       ActivityLog[]
+  chats            ChatSession[]
+  requirements     Requirement[]         @relation("createdRequirements")
+  dataSets         TestDataSet[]
+  attachments      BugAttachment[]
+  documents        Document[]
+  automationRuns   AutomationRun[]
+  performanceRuns  PerformanceRun[]
+  notifications    Notification[]
+  passwordResets   PasswordReset[]
+  createdRuns      TestRun[]             @relation("createdRuns")
+  runItems         TestRunItem[]         @relation("assignedRunItems")
+  resultFiles      ExecutionAttachment[]
+  bugEvents        BugEvent[]
+  releaseDecisions Release[]             @relation("releaseDecisions")
+  testingPoints    TestingPoint[]
 }
 
 model Project {
@@ -107,54 +134,80 @@ model Project {
   name        String
   description String        @default("")
   type        String        @default("Web")
-  environment String        @default("QA")
+  environment String        @default("QA") // the one chosen first in forms
+  environments String[]     @default(["Dev", "QA", "Staging", "Production"])
   startDate   DateTime?
   endDate     DateTime?
   status      ProjectStatus @default(ACTIVE)
   tcCounter   Int           @default(0)
   bugCounter  Int           @default(0)
   reqCounter  Int           @default(0)
+  runCounter  Int           @default(0)
+  sesCounter  Int           @default(0)
+  reviewCases Boolean       @default(false) // test cases are reviewed by a second person
   createdById String
   createdBy   User          @relation("createdProjects", fields: [createdById], references: [id])
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  members     ProjectMember[]
-  suites      TestSuite[]
-  testCases   TestCase[]
-  bugs        Bug[]
-  apiRequests ApiRequest[]
-  apiRuns     ApiExecution[]
-  activities  ActivityLog[]
-  chats       ChatSession[]
-  requirements Requirement[]
-  dataSets    TestDataSet[]
-  apiEnvironments ApiEnvironment[]
-  documents   Document[]
+  invites           ProjectInvite[]
+  ciTokens          CiToken[]
+  testLinks         TestLink[]
+  jira              JiraConnection?
+  sharedSteps       SharedStep[]
+  customFields      CustomField[]
+  schedules         Schedule[]
+  sessions          ExploreSession[]
+  members           ProjectMember[]
+  suites            TestSuite[]
+  testCases         TestCase[]
+  bugs              Bug[]
+  apiRequests       ApiRequest[]
+  apiRuns           ApiExecution[]
+  activities        ActivityLog[]
+  chats             ChatSession[]
+  requirements      Requirement[]
+  dataSets          TestDataSet[]
+  apiEnvironments   ApiEnvironment[]
+  documents         Document[]
   automationScripts AutomationScript[]
   automationRuns    AutomationRun[]
   performanceTests  PerformanceTest[]
   performanceRuns   PerformanceRun[]
-  collectionRuns  ApiCollectionRun[]
+  collectionRuns    ApiCollectionRun[]
+  releases          Release[]
+  testRuns          TestRun[]
+  testingPoints     TestingPoint[]
+}
+
+enum MemberRole {
+  LEAD
+  TESTER
+  DEVELOPER
+  VIEWER
 }
 
 model ProjectMember {
   projectId String
   userId    String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      MemberRole @default(TESTER)
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([projectId, userId])
 }
 
 model TestSuite {
-  id        String     @id @default(cuid())
+  id        String      @id @default(cuid())
   projectId String
+  parentId  String? // suites can hold suites, like folders
   name      String
-  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent    TestSuite?  @relation("folders", fields: [parentId], references: [id], onDelete: SetNull)
+  children  TestSuite[] @relation("folders")
   testCases TestCase[]
 
-  @@unique([projectId, name])
+  @@index([projectId])
 }
 
 model TestCase {
@@ -166,6 +219,11 @@ model TestCase {
   description    String    @default("")
   preconditions  String    @default("")
   steps          Json      @default("[]")
+  stepExpected   Json      @default("[]") // expected result of each step, in the same order as steps
+  dataTable      Json      @default("{}") // { columns: [], rows: [[]] }: the test runs once for every row
+  custom         Json      @default("{}") // { custom field id: value }
+  reviewState    String? // IN_REVIEW, APPROVED or CHANGES; empty means draft
+  reviewerId     String?
   testData       String    @default("")
   expectedResult String
   actualResult   String    @default("")
@@ -173,34 +231,57 @@ model TestCase {
   type           TestType  @default(FUNCTIONAL)
   status         RunStatus @default(NOT_RUN)
   requirementRef String    @default("")
+  recheck        String    @default("") // IDs of requirements that changed after this test case was last looked at
   suiteId        String?
+  version        Int       @default(1) // goes up when the steps, data or expected result change
+  archivedAt     DateTime?
   createdById    String
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  suite      TestSuite?      @relation(fields: [suiteId], references: [id], onDelete: SetNull)
-  createdBy  User            @relation(fields: [createdById], references: [id])
-  executions TestExecution[]
-  bugs       Bug[]
-  requirements Requirement[] @relation("RequirementTestCases")
+  project      Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  suite        TestSuite?      @relation(fields: [suiteId], references: [id], onDelete: SetNull)
+  reviewer     User?           @relation("caseReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  versions     CaseVersion[]
+  reviews      CaseReview[]
+  fromNotes    SessionNote[]
+  createdBy    User            @relation(fields: [createdById], references: [id])
+  executions   TestExecution[]
+  bugs         Bug[]
+  requirements Requirement[]   @relation("RequirementTestCases")
+  testLinks    TestLink[]
+  apiRequests  ApiRequest[]
+  runItems     TestRunItem[]
 
   @@unique([projectId, code])
   @@index([projectId, status])
 }
 
 model TestExecution {
-  id           String    @id @default(cuid())
+  id           String                @id @default(cuid())
   testCaseId   String
   status       RunStatus
-  actualResult String    @default("")
-  stepResults  Json      @default("[]")
+  actualResult String                @default("")
+  stepResults  Json                  @default("[]")
+  // What was tested, kept with the result so later edits to the test case never change it.
+  rowResults   Json                  @default("[]") // result of each data row
+  snapshot     Json?
+  caseVersion  Int?
+  build        String                @default("")
+  environment  String                @default("")
+  source       String                @default("MANUAL") // MANUAL, API, AUTOMATION or CI
+  runId        String?
   executedById String
-  executedAt   DateTime  @default(now())
-  testCase     TestCase  @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
-  executedBy   User      @relation(fields: [executedById], references: [id])
+  executedAt   DateTime              @default(now())
+  testCase     TestCase              @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  executedBy   User                  @relation(fields: [executedById], references: [id])
+  run          TestRun?              @relation(fields: [runId], references: [id], onDelete: SetNull)
+  bugs         Bug[]
+  attachments  ExecutionAttachment[]
 
   @@index([testCaseId])
+  @@index([runId])
+  @@index([executedAt])
 }
 
 model Bug {
@@ -219,19 +300,68 @@ model Bug {
   status         BugStatus @default(NEW)
   assigneeId     String?
   testCaseId     String?
+  executionId    String? // the failed result this bug came from
+  resolution     String? // FIXED, DUPLICATE, NOT_A_BUG, WONT_FIX, CANNOT_REPRODUCE (set when closed)
+  duplicateOfId  String?
+  jiraKey        String? // the same bug in Jira
+  jiraUrl        String?
+  jiraStatus     String?
+  jiraCheckedAt  DateTime?
+  custom         Json      @default("{}")
+  foundBy        String    @default("TESTING") // TESTING or CUSTOMER
+  missedReason   String? // why testing missed a bug that a customer found
+  missedNote     String    @default("")
+  archivedAt     DateTime?
   createdById    String
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  assignee  User?        @relation("assignedBugs", fields: [assigneeId], references: [id], onDelete: SetNull)
-  createdBy User         @relation("reportedBugs", fields: [createdById], references: [id])
-  testCase  TestCase?    @relation(fields: [testCaseId], references: [id], onDelete: SetNull)
-  comments  BugComment[]
+  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee    User?           @relation("assignedBugs", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy   User            @relation("reportedBugs", fields: [createdById], references: [id])
+  testCase    TestCase?       @relation(fields: [testCaseId], references: [id], onDelete: SetNull)
+  execution   TestExecution?  @relation(fields: [executionId], references: [id], onDelete: SetNull)
+  duplicateOf Bug?            @relation("duplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates  Bug[]           @relation("duplicates")
+  fromNotes   SessionNote[]
+  comments    BugComment[]
   attachments BugAttachment[]
+  events      BugEvent[]
 
   @@unique([projectId, code])
   @@index([projectId, status])
+  @@index([assigneeId])
+}
+
+/// One change to a bug: who changed what, from which value to which.
+model BugEvent {
+  id        String   @id @default(cuid())
+  bugId     String
+  userId    String
+  field     String
+  from      String   @default("")
+  to        String   @default("")
+  createdAt DateTime @default(now())
+  bug       Bug      @relation(fields: [bugId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([bugId, createdAt])
+}
+
+/// A screenshot or file added to a test result.
+model ExecutionAttachment {
+  id           String        @id @default(cuid())
+  executionId  String
+  fileName     String
+  mimeType     String
+  size         Int
+  data         Bytes
+  uploadedById String
+  createdAt    DateTime      @default(now())
+  execution    TestExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  uploadedBy   User          @relation(fields: [uploadedById], references: [id])
+
+  @@index([executionId])
 }
 
 model BugComment {
@@ -245,19 +375,21 @@ model BugComment {
 }
 
 model ApiRequest {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   projectId  String
-  collection String   @default("General")
+  collection String    @default("General")
   name       String
   method     String
   url        String
-  headers    Json     @default("[]")
-  query      Json     @default("[]")
-  body       String   @default("")
-  assertions Json     @default("[]")
-  extract    Json     @default("[]")
-  createdAt  DateTime @default(now())
-  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  headers    Json      @default("[]")
+  query      Json      @default("[]")
+  body       String    @default("")
+  assertions Json      @default("[]")
+  extract    Json      @default("[]")
+  testCaseId String? // its result also counts for this test case
+  createdAt  DateTime  @default(now())
+  testCase   TestCase? @relation(fields: [testCaseId], references: [id], onDelete: SetNull)
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
 model ApiExecution {
@@ -327,6 +459,7 @@ model Requirement {
   acceptanceCriteria String     @default("")
   module             String     @default("")
   priority           Priority   @default(P2)
+  risk               String     @default("MEDIUM") // what it costs the business if this breaks: HIGH, MEDIUM or LOW
   status             ReqStatus  @default(DRAFT)
   createdById        String
   createdAt          DateTime   @default(now())
@@ -334,6 +467,8 @@ model Requirement {
   project            Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdBy          User       @relation("createdRequirements", fields: [createdById], references: [id])
   testCases          TestCase[] @relation("RequirementTestCases")
+  documentId         String? // the document it was taken from
+  document           Document?  @relation(fields: [documentId], references: [id], onDelete: SetNull)
 
   @@unique([projectId, code])
 }
@@ -403,26 +538,47 @@ enum DocStatus {
 }
 
 model Document {
-  id              String          @id @default(cuid())
-  projectId       String
-  name            String
-  mimeType        String
-  size            Int
-  data            Bytes
-  status          DocStatus
-  error           String?
-  pages           Int             @default(0)
-  chunkCount      Int             @default(0)
-  characters      Int             @default(0)
-  embeddingModel  String?
-  embeddingError  String?
-  uploadedById    String
-  createdAt       DateTime        @default(now())
-  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  uploadedBy      User            @relation(fields: [uploadedById], references: [id])
-  chunks          DocumentChunk[]
+  id             String          @id @default(cuid())
+  projectId      String
+  name           String
+  mimeType       String
+  size           Int
+  data           Bytes
+  status         DocStatus
+  error          String?
+  pages          Int             @default(0)
+  chunkCount     Int             @default(0)
+  characters     Int             @default(0)
+  embeddingModel String?
+  embeddingError String?
+  uploadedById   String
+  createdAt      DateTime        @default(now())
+  project        Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploadedBy     User            @relation(fields: [uploadedById], references: [id])
+  chunks         DocumentChunk[]
+  requirements   Requirement[]
 
   @@index([projectId, createdAt])
+}
+
+/// A question about the testing itself: a gap, a double or an old test. A person accepts or rejects it.
+model TestingPoint {
+  id          String    @id @default(cuid())
+  projectId   String
+  key         String // the same finding is kept once, also after it was answered
+  kind        String // GAP, DUPLICATE, OLD
+  text        String
+  codes       Json      @default("[]")
+  byAi        Boolean   @default(false)
+  state       String    @default("OPEN") // OPEN, ACCEPTED, REJECTED
+  reason      String    @default("")
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  decidedBy   User?     @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, key])
 }
 
 model DocumentChunk {
@@ -463,26 +619,28 @@ model AutomationScript {
 }
 
 model AutomationRun {
-  id          String               @id @default(cuid())
-  projectId   String
-  scriptId    String?
-  scriptName  String
-  code        String
-  state       RunState             @default(QUEUED)
-  tests       Json                 @default("[]")
-  logs        String               @default("")
-  passed      Int                  @default(0)
-  failed      Int                  @default(0)
-  durationMs  Int?
-  error       String?
-  startedAt   DateTime?
-  finishedAt  DateTime?
+  id            String               @id @default(cuid())
+  projectId     String
+  scriptId      String?
+  scriptName    String
+  code          String
+  state         RunState             @default(QUEUED)
+  tests         Json                 @default("[]")
+  logs          String               @default("")
+  passed        Int                  @default(0)
+  failed        Int                  @default(0)
+  durationMs    Int?
+  error         String?
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  testRunId     String? // results of linked test cases also go into this test run
+  scheduleId    String? // the schedule that started it
   triggeredById String
-  createdAt   DateTime             @default(now())
-  project     Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  script      AutomationScript?    @relation(fields: [scriptId], references: [id], onDelete: SetNull)
-  triggeredBy User                 @relation(fields: [triggeredById], references: [id])
-  artifacts   AutomationArtifact[]
+  createdAt     DateTime             @default(now())
+  project       Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  script        AutomationScript?    @relation(fields: [scriptId], references: [id], onDelete: SetNull)
+  triggeredBy   User                 @relation(fields: [triggeredById], references: [id])
+  artifacts     AutomationArtifact[]
 
   @@index([projectId, createdAt])
 }
@@ -554,4 +712,303 @@ model PasswordReset {
   usedAt    DateTime?
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum ReleaseStatus {
+  PLANNED
+  TESTING
+  RELEASED
+  CANCELLED
+}
+
+/// A version of the product being tested, for example "1.1".
+model Release {
+  id           String           @id @default(cuid())
+  projectId    String
+  name         String
+  description  String           @default("")
+  targetDate   DateTime?
+  status       ReleaseStatus    @default(PLANNED)
+  rules        Json             @default("{}") // what must be true before this release is ready
+  shareToken   String?          @unique // read-only page for people without an account
+  decision     String? // GO or NO_GO, chosen by a person
+  decisionNote String           @default("")
+  decidedAt    DateTime?
+  decidedById  String?
+  decidedBy    User?            @relation("releaseDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  project      Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sessions     ExploreSession[]
+  runs         TestRun[]
+
+  @@unique([projectId, name])
+}
+
+enum TestRunState {
+  OPEN
+  CLOSED
+}
+
+/// One round of testing: chosen test cases against one build, with its own results.
+model TestRun {
+  id          String          @id @default(cuid())
+  projectId   String
+  releaseId   String?
+  code        String
+  name        String
+  description String          @default("")
+  build       String          @default("")
+  environment String          @default("")
+  state       TestRunState    @default(OPEN)
+  createdById String
+  createdAt   DateTime        @default(now())
+  closedAt    DateTime?
+  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  release     Release?        @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  createdBy   User            @relation("createdRuns", fields: [createdById], references: [id])
+  items       TestRunItem[]
+  executions  TestExecution[]
+
+  @@unique([projectId, code])
+  @@index([projectId, state])
+}
+
+model TestRunItem {
+  id         String    @id @default(cuid())
+  runId      String
+  testCaseId String?
+  code       String // kept here so a closed run still reads correctly
+  title      String
+  position   Int       @default(0)
+  assigneeId String?
+  status     RunStatus @default(NOT_RUN)
+  updatedAt  DateTime  @updatedAt
+  run        TestRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+  testCase   TestCase? @relation(fields: [testCaseId], references: [id], onDelete: SetNull)
+  assignee   User?     @relation("assignedRunItems", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@unique([runId, testCaseId])
+  @@index([assigneeId, status])
+}
+
+/// Someone invited by email who has not joined yet. The link in the email is the proof that they own the address.
+model ProjectInvite {
+  id          String     @id @default(cuid())
+  projectId   String
+  email       String
+  role        MemberRole @default(TESTER)
+  tokenHash   String     @unique
+  invitedById String
+  expiresAt   DateTime
+  createdAt   DateTime   @default(now())
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invitedBy   User       @relation(fields: [invitedById], references: [id])
+
+  @@unique([projectId, email])
+}
+
+/// Lets a CI job (GitHub Actions, Jenkins…) send test results to one project, and nothing else.
+model CiToken {
+  id          String    @id @default(cuid())
+  projectId   String
+  name        String
+  tokenHash   String    @unique
+  createdById String
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id])
+
+  @@index([projectId])
+}
+
+/// Remembers which test case an automated test belongs to, when its name does not contain the test case ID.
+model TestLink {
+  projectId  String
+  name       String
+  testCaseId String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  testCase   TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, name])
+}
+
+model JiraConnection {
+  projectId  String   @id
+  baseUrl    String
+  email      String
+  token      String // encrypted, never sent back
+  projectKey String
+  issueType  String   @default("Bug")
+  updatedAt  DateTime @updatedAt
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+/// Steps used by many test cases, for example "Log in". A test case refers to them with the step "@shared:<id>".
+model SharedStep {
+  id           String   @id @default(cuid())
+  projectId    String
+  name         String
+  steps        Json     @default("[]")
+  stepExpected Json     @default("[]")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, name])
+}
+
+/// A field the team added to its test cases or bugs.
+model CustomField {
+  id        String   @id @default(cuid())
+  projectId String
+  entity    String // CASE or BUG
+  name      String
+  type      String // TEXT, NUMBER, SELECT, CHECKBOX or DATE
+  options   Json     @default("[]")
+  required  Boolean  @default(false)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, entity, name])
+}
+
+/// How a test case looked at each version, so changes can be compared and taken back.
+model CaseVersion {
+  id         String   @id @default(cuid())
+  testCaseId String
+  version    Int
+  data       Json
+  note       String   @default("")
+  userId     String
+  createdAt  DateTime @default(now())
+  testCase   TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@unique([testCaseId, version])
+}
+
+model CaseReview {
+  id         String   @id @default(cuid())
+  testCaseId String
+  version    Int
+  action     String // REQUESTED, APPROVED or CHANGES
+  note       String   @default("")
+  userId     String
+  createdAt  DateTime @default(now())
+  testCase   TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@index([testCaseId, createdAt])
+}
+
+/// Exploratory testing: a goal, a time box, and what was noticed on the way.
+model ExploreSession {
+  id           String        @id @default(cuid())
+  projectId    String
+  code         String
+  charter      String // what this session wants to find out
+  area         String        @default("")
+  minutes      Int           @default(60)
+  build        String        @default("")
+  environment  String        @default("")
+  releaseId    String?
+  state        String        @default("RUNNING") // RUNNING, PAUSED or DONE
+  elapsedSec   Int           @default(0) // time before the last start
+  runningSince DateTime?
+  summary      String        @default("")
+  createdById  String
+  createdAt    DateTime      @default(now())
+  endedAt      DateTime?
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  release      Release?      @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  createdBy    User          @relation(fields: [createdById], references: [id])
+  notes        SessionNote[]
+
+  @@unique([projectId, code])
+}
+
+model SessionNote {
+  id         String         @id @default(cuid())
+  sessionId  String
+  kind       String         @default("NOTE") // NOTE, PROBLEM, QUESTION or IDEA
+  text       String
+  atSec      Int            @default(0)
+  bugId      String?
+  testCaseId String?
+  userId     String
+  createdAt  DateTime       @default(now())
+  session    ExploreSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  bug        Bug?           @relation(fields: [bugId], references: [id], onDelete: SetNull)
+  testCase   TestCase?      @relation(fields: [testCaseId], references: [id], onDelete: SetNull)
+  user       User           @relation(fields: [userId], references: [id])
+  files      SessionFile[]
+
+  @@index([sessionId])
+}
+
+model SessionFile {
+  id        String      @id @default(cuid())
+  noteId    String
+  fileName  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime    @default(now())
+  note      SessionNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@index([noteId])
+}
+
+/// Work that starts by itself on chosen days: an API collection, an automation script, or a new test run.
+model Schedule {
+  id          String    @id @default(cuid())
+  projectId   String
+  name        String
+  kind        String // COLLECTION, SCRIPT or TEST_RUN
+  target      Json
+  days        Json      @default("[1,2,3,4,5]") // 0 is Sunday
+  time        String // 09:30
+  timezone    String
+  enabled     Boolean   @default(true)
+  nextRunAt   DateTime?
+  lastRunAt   DateTime?
+  lastResult  String? // PASSED, FAILED, STARTED or ERROR
+  lastMessage String    @default("")
+  createdById String
+  createdAt   DateTime  @default(now())
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id])
+
+  @@index([enabled, nextRunAt])
+  @@index([projectId])
+}
+
+/// A company account (Google, Microsoft or another provider) that opens a QASaathi account.
+model Identity {
+  id        String   @id @default(cuid())
+  userId    String
+  provider  String
+  subject   String // the provider's own id for this person; emails can change
+  email     String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+}
+
+/// What happened to accounts: logins, password and role changes, two-step login. Only admins see it.
+model AuditEvent {
+  id        String   @id @default(cuid())
+  type      String
+  detail    String   @default("")
+  userId    String?
+  byName    String   @default("") // who did it, when that was someone else
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
 }

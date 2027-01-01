@@ -5,7 +5,7 @@ import { Download, Gauge, Play, Save, Trash2 } from 'lucide-react';
 import { useApp } from '../App.jsx';
 import { api } from '../lib/api.js';
 import { download, rowsToCsv } from '../lib/exporters.js';
-import { Async, Badge, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
+import { Async, Badge, useLoad, useUi, ModuleTitle, legendText } from '../components/ui.jsx';
 
 const PRESETS = {
   Smoke: { stages: [{ durationSec: 10, target: 1 }], thresholds: { p95Ms: 1000, errorRatePct: 1 } },
@@ -20,11 +20,11 @@ function Chart({ data, lines, unit, height = 200 }) {
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data}>
         <CartesianGrid vertical={false} stroke={chartTheme.grid} />
-        <XAxis dataKey="second" tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} tickFormatter={(s) => `${s}s`} />
-        <YAxis tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} width={44} unit={unit} />
-        {lines.some(([key]) => key === 'vus') && <YAxis yAxisId="vus" orientation="right" tick={{ fontSize: 11, fill: chartTheme.text }} axisLine={false} tickLine={false} width={30} allowDecimals={false} />}
+        <XAxis dataKey="second" tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} tickFormatter={(s) => `${s}s`} />
+        <YAxis tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} width={44} unit={unit} />
+        {lines.some(([key]) => key === 'vus') && <YAxis yAxisId="vus" orientation="right" tick={{ fontSize: 12, fill: chartTheme.text }} axisLine={false} tickLine={false} width={30} allowDecimals={false} />}
         <Tooltip contentStyle={chartTheme.tooltip} labelStyle={{ color: 'var(--text)', fontWeight: 600 }} labelFormatter={(s) => `${s}s`} />
-        <Legend wrapperStyle={{ fontSize: 12, color: 'var(--text-2)' }} iconType="circle" iconSize={8} />
+        <Legend formatter={legendText} wrapperStyle={{ fontSize: 12, color: 'var(--text-2)' }} iconType="circle" iconSize={8} />
         {lines.map(([key, name, color]) => <Line key={key} {...(key === 'vus' && { yAxisId: 'vus', strokeDasharray: '4 3' })} type="monotone" dataKey={key} name={name} stroke={color} dot={false} isAnimationActive={false} strokeWidth={2} />)}
       </LineChart>
     </ResponsiveContainer>
@@ -43,7 +43,7 @@ export default function Performance() {
   useEffect(() => {
     if (status.data && !cfg) setCfg({ name: 'Products API – load', url: `${status.data.demoUrl}api/products`, method: 'GET', headers: [], body: '', thinkTimeMs: 0, timeoutMs: 10000, engine: 'auto', ...structuredClone(PRESETS.Load) });
   }, [status.data, cfg]);
-  if (!cfg) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (!cfg) return <p className="text-sm text-2">Loading…</p>;
 
   const set = (patch) => setCfg((c) => ({ ...c, ...patch }));
   const setStage = (i, patch) => set({ stages: cfg.stages.map((s, n) => (n === i ? { ...s, ...patch } : s)) });
@@ -66,8 +66,8 @@ export default function Performance() {
 
   return (
     <div className="space-y-4">
-      <ModuleTitle>Performance Testing Lab</ModuleTitle>
-      <p className="text-sm text-slate-500">Engine: {st.k6 === 'installed' ? 'k6 (installed)' : 'built-in load engine (k6 not installed, scripts can still be downloaded)'} · limits {st.maxVus} virtual users, {st.maxDurationSec}s · allowed targets: {st.allowedTargets.join(', ')}. Only load-test systems you own.</p>
+      <ModuleTitle>Performance Testing</ModuleTitle>
+      <p className="text-sm text-2">See how a website or API behaves when many people use it at once. A test can have up to {st.maxVus} virtual users for {st.maxDurationSec} seconds. You can test: {st.allowedTargets.join(', ')}. Only test systems you own.</p>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
         <section className="card space-y-3">
@@ -85,12 +85,12 @@ export default function Performance() {
           </div>
           {!['GET', 'HEAD'].includes(cfg.method) && <textarea className="input font-mono text-xs" rows={3} aria-label="Request body" placeholder='{"key": "value"}' value={cfg.body} onChange={(e) => set({ body: e.target.value })} />}
           <div>
-            <h2 className="mb-1 text-sm font-semibold">Stages (virtual users ramp linearly to each target) · total {total}s</h2>
+            <h2 className="mb-2 text-base font-semibold">Stages (virtual users ramp linearly to each target) · total {total}s</h2>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1">
                 {cfg.stages.map((s, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm">
-                    <span className="w-6 text-slate-500">{i + 1}.</span>
+                    <span className="w-6 text-2">{i + 1}.</span>
                     <input className="input !w-20" type="number" min={1} aria-label={`Stage ${i + 1} duration`} value={s.durationSec} onChange={(e) => setStage(i, { durationSec: e.target.value })} />s to
                     <input className="input !w-20" type="number" min={0} aria-label={`Stage ${i + 1} virtual users`} value={s.target} onChange={(e) => setStage(i, { target: e.target.value })} />VUs
                     <button className="btn !px-2" aria-label={`Remove stage ${i + 1}`} disabled={cfg.stages.length === 1} onClick={() => set({ stages: cfg.stages.filter((_, n) => n !== i) })}><Trash2 size={12} /></button>
@@ -99,7 +99,7 @@ export default function Performance() {
                 <button className="btn" onClick={() => set({ stages: [...cfg.stages, { durationSec: 10, target: 5 }] })} disabled={cfg.stages.length >= 10}>Add stage</button>
               </div>
               <ResponsiveContainer width="100%" height={120}>
-                <LineChart data={profile}><XAxis dataKey="second" type="number" fontSize={10} unit="s" domain={[0, 'dataMax']} /><YAxis fontSize={10} width={30} />
+                <LineChart data={profile}><XAxis dataKey="second" type="number" fontSize={12} unit="s" domain={[0, 'dataMax']} /><YAxis fontSize={12} width={30} />
                   <Line dataKey="vus" name="Virtual users" stroke="var(--chart-1)" dot isAnimationActive={false} /></LineChart>
               </ResponsiveContainer>
             </div>
@@ -119,20 +119,20 @@ export default function Performance() {
         </section>
         <aside className="space-y-4">
           <section className="card">
-            <h2 className="mb-2 text-sm font-semibold">Saved tests</h2>
+            <h2 className="mb-3 text-base font-semibold">Saved tests</h2>
             <Async state={tests} isEmpty={(d) => !d.length} empty="No saved tests.">{(list) => (
               <ul className="space-y-1 text-sm">{list.map((t) => (
                 <li key={t.id} className="flex items-center gap-1"><button className="flex-1 truncate text-left hover:underline" onClick={() => setCfg({ ...t.config, thresholds: t.config.thresholds || {} })}>{t.name}</button>
-                  {!readOnly && <button className="btn-danger !px-2 !py-1" aria-label={`Delete ${t.name}`} onClick={async () => { if (await confirm(`Delete "${t.name}"?`)) { await api(`${base}/tests/${t.id}`, { method: 'DELETE' }); tests.reload(); } }}><Trash2 size={12} /></button>}</li>
+                  {!readOnly && <button className="btn-danger btn-sm !px-2" aria-label={`Delete ${t.name}`} onClick={async () => { if (await confirm(`Delete "${t.name}"?`)) { await api(`${base}/tests/${t.id}`, { method: 'DELETE' }); tests.reload(); } }}><Trash2 size={12} /></button>}</li>
               ))}</ul>
             )}</Async>
           </section>
           <section className="card">
-            <h2 className="mb-2 text-sm font-semibold">Recent runs</h2>
+            <h2 className="mb-3 text-base font-semibold">Recent runs</h2>
             <Async state={runs} isEmpty={(d) => !d.length} empty="No runs yet.">{(list) => (
               <ul className="space-y-1 text-sm">{list.map((r) => (
                 <li key={r.id}><button className="flex w-full items-center gap-2 text-left hover:underline" onClick={() => setRunId(r.id)}><Badge value={STATE_BADGE[r.state]} />
-                  <span className="flex-1 truncate">{r.name}</span><span className="text-xs text-slate-500">{r.summary ? `${r.summary.p95Ms} ms` : ''}</span></button></li>
+                  <span className="flex-1 truncate">{r.name}</span><span className="text-xs text-2">{r.summary ? `${r.summary.p95Ms} ms` : ''}</span></button></li>
               ))}</ul>
             )}</Async>
           </section>
@@ -158,7 +158,7 @@ function RunView({ base, runId, onDone }) {
     poll();
     return () => { stop = true; clearTimeout(timer); };
   }, [runId]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!run) return <div className="card animate-pulse text-sm text-slate-500">Loading run…</div>;
+  if (!run) return <div className="card animate-pulse text-sm text-2">Loading run…</div>;
   const s = run.summary;
   const active = ['QUEUED', 'RUNNING'].includes(run.state);
   const total = run.config.stages.reduce((a, st) => a + st.durationSec, 0);
@@ -166,22 +166,22 @@ function RunView({ base, runId, onDone }) {
     <section className="card space-y-4" data-testid="perf-run">
       <div className="flex flex-wrap items-center gap-2">
         <Gauge size={18} /><h2 className="font-semibold">{run.name}</h2>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${run.state === 'PASSED' ? 'bg-emerald-100 text-emerald-800' : active ? 'bg-sky-100 text-sky-800' : 'bg-red-600 text-white'}`} data-testid="perf-state">{run.state}</span>
-        <span className="text-sm text-slate-500">{run.engine ? `engine: ${run.engine}` : ''}{active ? ` · ${run.timeline.length}s of ${total}s` : ''}</span>
+        <span className={`tag ${run.state === 'PASSED' ? 'tone-pass' : active ? 'tone-info' : 'tone-fail'}`} data-testid="perf-state">{run.state}</span>
+        <span className="text-sm text-2">{run.engine ? `engine: ${run.engine}` : ''}{active ? ` · ${run.timeline.length}s of ${total}s` : ''}</span>
         {!active && run.timeline.length > 0 && <button className="btn ml-auto" onClick={() => download(new Blob([rowsToCsv(run.timeline)], { type: 'text/csv' }), `${run.name.replace(/[^\w-]+/g, '-')}-timeline.csv`)}>Timeline CSV</button>}
         {!active && s && <button className="btn" onClick={() => download(new Blob([JSON.stringify({ name: run.name, config: run.config, engine: run.engine, summary: s, checks: run.checks, timeline: run.timeline }, null, 2)], { type: 'application/json' }), `${run.name.replace(/[^\w-]+/g, '-')}-report.json`)}>Report JSON</button>}
       </div>
-      {run.error && <p className="text-sm text-red-600">{run.error}</p>}
+      {run.error && <p className="text-sm text-fail">{run.error}</p>}
       {s && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8" data-testid="perf-summary">
           {[['Requests', s.totalRequests], ['Req/s', s.rps], ['Avg', `${s.avgMs} ms`], ['Median', `${s.medMs} ms`], ['p90', `${s.p90Ms} ms`], ['p95', `${s.p95Ms} ms`], ['p99', `${s.p99Ms} ms`], ['Max', `${s.maxMs} ms`],
             ['Errors', `${s.errorRatePct}%`], ['Failed', s.failedRequests], ['Peak VUs', s.maxVus], ['Throughput', `${s.throughputKBps} KB/s`]].map(([k, v]) => (
-            <div key={k} className="rounded-lg border border-slate-200 p-2 dark:border-slate-800"><p className="text-xs text-slate-500">{k}</p><p className="font-semibold">{v}</p></div>
+            <div key={k} className="tile"><p className="text-xs text-2">{k}</p><p className="font-semibold">{v}</p></div>
           ))}
         </div>
       )}
       {run.checks?.length > 0 && (
-        <ul className="space-y-1 text-sm">{run.checks.map((c) => <li key={c.name} className={c.passed ? 'text-emerald-700' : 'text-red-600'}>{c.passed ? '✓' : '✗'} {c.name}: {c.actual} (needed {c.limit})</li>)}</ul>
+        <ul className="space-y-1 text-sm">{run.checks.map((c) => <li key={c.name} className={c.passed ? 'text-pass' : 'text-fail'}>{c.passed ? '✓' : '✗'} {c.name}: {c.actual} (needed {c.limit})</li>)}</ul>
       )}
       {run.timeline.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -189,7 +189,7 @@ function RunView({ base, runId, onDone }) {
           <div><h3 className="text-sm font-semibold">Requests and errors per second (virtual users on the right axis)</h3><Chart data={run.timeline} lines={[['requests', 'Requests', 'var(--chart-2)'], ['errors', 'Errors', 'var(--chart-4)'], ['vus', 'Virtual users', 'var(--chart-5)']]} /></div>
         </div>
       )}
-      {s?.statusCodes && <p className="text-xs text-slate-500">Status codes: {Object.entries(s.statusCodes).map(([k, v]) => `${k === '0' ? 'no response' : k} × ${v}`).join(', ')}</p>}
+      {s?.statusCodes && <p className="text-xs text-2">Status codes: {Object.entries(s.statusCodes).map(([k, v]) => `${k === '0' ? 'no response' : k} × ${v}`).join(', ')}</p>}
     </section>
   );
 }

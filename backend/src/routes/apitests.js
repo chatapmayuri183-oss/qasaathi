@@ -5,6 +5,7 @@ import { prisma } from '../db.js';
 import { config } from '../config.js';
 import { logActivity } from '../middleware/auth.js';
 import { safeRequest } from '../utils/safeRequest.js';
+import { openRun, recordAutomated } from '../utils/automated.js';
 import { getPath, runAssertions } from '../utils/assertions.js';
 import { decrypt, encrypt } from '../utils/secrets.js';
 import { HttpError, ok, parse } from '../utils/http.js';
@@ -122,19 +123,32 @@ router.get('/history', async (req, res) => ok(res, await prisma.apiExecution.fin
 
 // ---- saved requests ----
 router.get('/saved', async (req, res) => ok(res, await prisma.apiRequest.findMany({
-  where: { projectId: req.project.id }, orderBy: [{ collection: 'asc' }, { createdAt: 'asc' }],
+  where: { projectId: req.project.id }, orderBy: [{ collection: 'asc' }, { createdAt: 'asc' }], include: { testCase: { select: { code: true, title: true } } },
 })));
 
-router.post('/saved', async (req, res) => {
-  const data = parse(requestSchema.extend({ name: z.string().trim().min(1).max(100), collection: z.string().trim().max(60).default('General') }), req.body);
+const savedData = async (req) => {
+  const data = parse(requestSchema.extend({ testCaseId: z.preprocess((v) => v || null, z.string().nullable()).optional(), name: z.string().trim().min(1).max(100), collection: z.string().trim().max(60).default('General') }), req.body);
+  if (data.testCaseId && !(await prisma.testCase.findFirst({ where: { id: data.testCaseId, projectId: req.project.id } }))) throw new HttpError(400, 'Test case does not belong to this project');
   // Credentials are never stored: secret-looking values are blanked unless they are {{variable}} references.
   const blank = (list) => list.map((p) => (SECRET.test(p.key) && !hasVar(p.value) ? { ...p, value: '' } : p));
-  const saved = await prisma.apiRequest.create({ data: {
+  return {
     ...data, collection: data.collection || 'General', headers: blank(data.headers), query: blank(data.query),
     url: hasVar(data.url) ? data.url : redact(data.url, []), projectId: req.project.id,
-  } });
+  };
+};
+
+router.post('/saved', async (req, res) => {
+  const saved = await prisma.apiRequest.create({ data: await savedData(req) });
   await logActivity(prisma, req, `Saved API request "${saved.name}"`);
   ok(res, saved, 'Request saved', 201);
+});
+
+router.put('/saved/:id', async (req, res) => {
+  const existing = await prisma.apiRequest.findFirst({ where: { id: req.params.id, projectId: req.project.id } });
+  if (!existing) throw new HttpError(404, 'Saved request not found');
+  const saved = await prisma.apiRequest.update({ where: { id: existing.id }, data: await savedData(req) });
+  await logActivity(prisma, req, `Updated API request "${saved.name}"`);
+  ok(res, saved, 'Request updated');
 });
 
 router.delete('/saved/:id', async (req, res) => {
@@ -189,12 +203,14 @@ router.delete('/environments/:id', async (req, res) => {
 });
 
 // ---- collection runner ----
-router.post('/run-collection', limiter, async (req, res) => {
-  const { collection, environmentId, stopOnFailure } = parse(z.object({
-    collection: z.string().trim().min(1).max(60), environmentId: z.string().optional(), stopOnFailure: z.boolean().default(false),
-  }), req.body);
+/** Also used by schedules. `req` needs only the project and the user. */
+export async function runCollection(req, body) {
+  const { collection, environmentId, stopOnFailure, testRunId } = parse(z.object({
+    collection: z.string().trim().min(1).max(60), environmentId: z.string().optional(), stopOnFailure: z.boolean().default(false), testRunId: z.string().optional(),
+  }), body);
   const requests = await prisma.apiRequest.findMany({ where: { projectId: req.project.id, collection }, orderBy: { createdAt: 'asc' }, take: 50 });
   if (!requests.length) throw new HttpError(404, 'This collection has no saved requests');
+  const testRun = await openRun(req.project.id, testRunId);
   const env = await loadEnvironment(req.project.id, environmentId);
   const started = Date.now();
   const results = [];
@@ -207,7 +223,7 @@ router.post('/run-collection', limiter, async (req, res) => {
     } catch (error) {
       result = { passed: false, error: error.message, checks: [], durationMs: 0, unresolved: [] };
     }
-    results.push({ name: saved.name, method: saved.method, url: result.requestUrl || saved.url, status: result.status ?? null,
+    results.push({ name: saved.name, testCaseId: saved.testCaseId, method: saved.method, url: result.requestUrl || saved.url, status: result.status ?? null,
       durationMs: result.durationMs, passed: result.passed, error: result.error || null, checks: result.checks,
       unresolved: result.unresolved, extracted: Object.keys(result.extracted || {}) });
     if (stopOnFailure && !result.passed) break;
@@ -217,6 +233,14 @@ router.post('/run-collection', limiter, async (req, res) => {
     passed: results.filter((r) => r.passed).length, durationMs: Date.now() - started, results,
   } });
   await logActivity(prisma, req, `Ran collection "${collection}": ${run.passed}/${run.total} passed`);
+  // Requests that belong to a test case also give it a result.
+  const recorded = await recordAutomated({ project: req.project, userId: req.user.id, source: 'API', run: testRun, environment: env.name || '',
+    tests: results.map((r) => ({ name: r.name, caseId: r.testCaseId, status: r.passed ? 'PASSED' : 'FAILED',
+      message: r.error || r.checks.filter((c) => !c.passed).map((c) => `${c.label}${c.detail ? ` (${c.detail})` : ''}`).join('; ') || (r.passed ? '' : `Status ${r.status}`) })) });
+  return { ...run, testCases: recorded.results, testRun: recorded.run };
+}
+router.post('/run-collection', limiter, async (req, res) => {
+  const run = await runCollection(req, req.body);
   ok(res, run, `Collection finished: ${run.passed}/${run.total} passed`, 201);
 });
 

@@ -22,7 +22,7 @@ before(async () => {
   }).listen(0);
   process.env.BREVO_API_KEY = 'test-brevo-key';
   process.env.BREVO_API_URL = `http://127.0.0.1:${server.address().port}/v3/smtp/email`;
-  process.env.SMTP_FROM = 'TestPilot AI <owner@x.test>';
+  process.env.SMTP_FROM = 'QASaathi <owner@x.test>';
   await request(app).post('/api/auth/register').set(H).send({ name: 'Mail User', email: 'mail-user@x.test', password: 'Passw0rd!' });
 });
 after(async () => {
@@ -31,7 +31,7 @@ after(async () => {
 });
 
 test('sender is parsed from SMTP_FROM', () => {
-  assert.deepEqual(parseSender('TestPilot AI <owner@x.test>'), { name: 'TestPilot AI', email: 'owner@x.test' });
+  assert.deepEqual(parseSender('QASaathi <owner@x.test>'), { name: 'QASaathi', email: 'owner@x.test' });
   assert.deepEqual(parseSender('plain@x.test'), { email: 'plain@x.test' });
 });
 
@@ -39,7 +39,7 @@ test('emails go out through the Brevo API with the key, sender and recipients', 
   received = [];
   assert.equal(await sendMail({ to: 'a@x.test, b@x.test', subject: 'Hello', text: 'Body' }), true);
   assert.equal(received[0].key, 'test-brevo-key');
-  assert.deepEqual(received[0].body.sender, { name: 'TestPilot AI', email: 'owner@x.test' });
+  assert.deepEqual(received[0].body.sender, { name: 'QASaathi', email: 'owner@x.test' });
   assert.deepEqual(received[0].body.to, [{ email: 'a@x.test' }, { email: 'b@x.test' }]);
   assert.equal(received[0].body.subject, 'Hello');
 });

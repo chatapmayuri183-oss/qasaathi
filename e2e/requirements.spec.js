@@ -10,8 +10,8 @@ test('requirement → link a test → run it → traceability shows Passing', as
   await page.getByRole('navigation').getByRole('link', { name: 'Test Cases', exact: true }).click();
   await page.getByRole('button', { name: 'New test case' }).click();
   await page.getByLabel('Title').fill(caseTitle);
-  await page.getByLabel('Test steps (one per line)').fill('Add item\nCheckout as guest');
-  await page.getByLabel('Expected result').fill('Order placed');
+  await page.getByLabel('Step 1', { exact: true }).fill('Add item');
+  await page.locator('[name=expectedResult]').fill('Order placed');
   await page.getByRole('button', { name: 'Save test case' }).click();
 
   await page.getByRole('navigation').getByRole('link', { name: 'Requirements', exact: true }).click();
@@ -38,14 +38,15 @@ test('requirement → link a test → run it → traceability shows Passing', as
   await expect(page.getByTestId('rtm').getByRole('row', { name: new RegExp(reqTitle) })).toContainText('Passing');
 });
 
-test('"AI tests" on a requirement opens the assistant prefilled and linked', async ({ page }) => {
+test('"Write tests with AI" on a requirement opens the assistant prefilled and linked', async ({ page }) => {
   await page.route('**/api/ai/status', (route) => route.fulfill({ json: { success: true, data: { configured: true, provider: 'groq', label: 'Groq', model: 'm' } } }));
   await login(page);
   await page.getByRole('navigation').getByRole('link', { name: 'Requirements', exact: true }).click();
   await page.getByRole('button', { name: 'New requirement' }).click();
   await page.getByLabel('Title').fill('Password reset by email');
   await page.getByRole('button', { name: 'Save requirement' }).click();
-  await page.getByRole('row', { name: /Password reset by email/ }).first().getByRole('button', { name: /AI tests/ }).click();
+  await page.getByRole('row', { name: /Password reset by email/ }).first().getByRole('button', { name: /More actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Write tests with AI' }).click();
   await expect(page.getByLabel('Message')).toHaveValue(/Requirement DEMO-REQ-\d+: Password reset by email/);
   await expect(page.getByRole('status').filter({ hasText: 'will be linked to' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Generate test cases' })).toHaveAttribute('aria-checked', 'true');

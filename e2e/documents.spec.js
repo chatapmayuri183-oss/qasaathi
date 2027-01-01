@@ -9,10 +9,10 @@ test('upload a spec, search it, and ask about it with citations', async ({ page 
   await page.getByRole('navigation').getByRole('link', { name: 'Documents', exact: true }).click();
   await page.getByLabel('Upload documents').setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from(SPEC) });
   const row = page.getByRole('row', { name: new RegExp(name) });
-  await expect(row).toContainText('Passed'); // status READY
+  await expect(row).toContainText('Ready');
 
   await row.getByRole('button', { name: 'View' }).click();
-  await expect(page.getByText('Chunk 1 · Checkout')).toBeVisible();
+  await expect(page.getByText('Passage 1 · Checkout')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
 
   await page.getByLabel('Search documents').fill('return within days');
@@ -30,7 +30,8 @@ test('upload a spec, search it, and ask about it with citations', async ({ page 
     } } });
   });
   await page.route('**/api/ai/status', (route) => route.fulfill({ json: { success: true, data: { configured: true, provider: 'groq', label: 'Groq', model: 'm' } } }));
-  await row.getByRole('button', { name: 'Ask' }).click();
+  await row.getByRole('button', { name: /More actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Ask about it' }).click();
   await expect(page.getByRole('radio', { name: 'Ask your documents' })).toHaveAttribute('aria-checked', 'true');
   await page.getByLabel('Message').fill('How long do customers have to return items?');
   await page.getByRole('button', { name: 'Send' }).click();

@@ -4,10 +4,12 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { logActivity } from '../middleware/auth.js';
 import { HttpError, ok, parse } from '../utils/http.js';
+import { CLOSED_BUG } from '../utils/results.js';
 
 const router = Router({ mergeParams: true });
 export const REQ_STATUSES = ['DRAFT', 'REVIEW', 'APPROVED', 'IMPLEMENTED', 'OBSOLETE'];
 const PRIORITIES = ['P0', 'P1', 'P2', 'P3'];
+const RISKS = ['HIGH', 'MEDIUM', 'LOW'];
 
 const schema = z.object({
   title: z.string().trim().min(3).max(200),
@@ -15,10 +17,13 @@ const schema = z.object({
   acceptanceCriteria: z.string().max(10_000).optional(),
   module: z.string().max(100).optional(),
   priority: z.enum(PRIORITIES).optional(),
+  risk: z.enum(RISKS).optional(),
   status: z.enum(REQ_STATUSES).optional(),
 });
 
-const caseSelect = { id: true, code: true, title: true, status: true, priority: true };
+const bulkSchema = z.object({ items: z.array(schema).min(1).max(100), documentId: z.string().optional() });
+
+const caseSelect = { id: true, code: true, title: true, status: true, priority: true, recheck: true };
 
 /**
  * Coverage of one requirement, from the latest status of its linked test cases.
@@ -48,7 +53,7 @@ export function rtmSummary(rows) {
 
 export async function loadRtm(projectId) {
   const reqs = await prisma.requirement.findMany({
-    where: { projectId }, orderBy: { code: 'asc' }, include: { testCases: { select: caseSelect, orderBy: { code: 'asc' } } },
+    where: { projectId }, orderBy: { code: 'asc' }, include: { testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } },
   });
   const rows = reqs.map((r) => ({ ...r, coverage: coverageOf(r.testCases) }));
   return { rows, summary: rtmSummary(rows) };
@@ -56,7 +61,7 @@ export async function loadRtm(projectId) {
 
 const find = async (req) => {
   const requirement = await prisma.requirement.findFirst({
-    where: { id: req.params.id, projectId: req.project.id }, include: { testCases: { select: caseSelect, orderBy: { code: 'asc' } } },
+    where: { projectId: req.project.id, OR: [{ id: req.params.id }, { code: req.params.id }] }, include: { document: { select: { id: true, name: true } }, testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } },
   });
   if (!requirement) throw new HttpError(404, 'Requirement not found');
   return { ...requirement, coverage: coverageOf(requirement.testCases) };
@@ -77,27 +82,55 @@ const createRequirements = (req, items) => prisma.$transaction(async (tx) => {
 }, { timeout: 30_000 });
 
 router.get('/', async (req, res) => {
-  const { search, status, priority } = req.query;
+  const { search, status, priority, risk } = req.query;
   const where = {
     projectId: req.project.id,
     ...(REQ_STATUSES.includes(status) && { status }),
     ...(PRIORITIES.includes(priority) && { priority }),
+    ...(RISKS.includes(risk) && { risk }),
     ...(typeof search === 'string' && search && {
       OR: ['title', 'code', 'module', 'description'].map((f) => ({ [f]: { contains: search, mode: 'insensitive' } })),
     }),
   };
-  const items = await prisma.requirement.findMany({ where, orderBy: { code: 'asc' }, include: { testCases: { select: caseSelect, orderBy: { code: 'asc' } } } });
+  const items = await prisma.requirement.findMany({ where, orderBy: { code: 'asc' }, include: { testCases: { where: { archivedAt: null }, select: caseSelect, orderBy: { code: 'asc' } } } });
   ok(res, items.map((r) => ({ ...r, coverage: coverageOf(r.testCases) })));
 });
 
 router.get('/rtm', async (req, res) => ok(res, await loadRtm(req.project.id)));
+
+const RISK_WEIGHT = { HIGH: 3, MEDIUM: 2, LOW: 1 };
+const NEED = { FAILING: 4, UNCOVERED: 4, BLOCKED: 3, NOT_RUN: 3, IN_PROGRESS: 2, PASSING: 0 };
+const WHY = { FAILING: 'a test fails', UNCOVERED: 'no test case yet', BLOCKED: 'a test is blocked', NOT_RUN: 'not tested yet', IN_PROGRESS: 'only partly tested' };
+
+/**
+ * What to test first: the business risk a person chose, times what the results say is still open.
+ * A requirement whose tests all pass is left out, unless it changed or has an open bug.
+ */
+export function testFirst(rows, openBugs) {
+  return rows.filter((r) => r.status !== 'OBSOLETE').map((r) => {
+    const bugs = r.testCases.reduce((n, t) => n + (openBugs[t.id] || 0), 0);
+    const changed = r.testCases.some((t) => t.recheck.split(' ').includes(r.code));
+    const score = RISK_WEIGHT[r.risk] * (NEED[r.coverage] + (bugs ? 1 : 0) + (changed ? 1 : 0));
+    const reasons = [WHY[r.coverage], bugs && `${bugs} open bug${bugs === 1 ? '' : 's'}`, changed && 'the requirement changed'].filter(Boolean);
+    return { id: r.id, code: r.code, title: r.title, risk: r.risk, priority: r.priority, coverage: r.coverage, score, reasons, testCaseIds: r.testCases.map((t) => t.id) };
+  }).filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || RISK_WEIGHT[b.risk] - RISK_WEIGHT[a.risk] || a.priority.localeCompare(b.priority) || a.code.localeCompare(b.code));
+}
+
+router.get('/test-first', async (req, res) => {
+  const [{ rows }, bugs] = await Promise.all([
+    loadRtm(req.project.id),
+    prisma.bug.groupBy({ by: ['testCaseId'], where: { projectId: req.project.id, archivedAt: null, testCaseId: { not: null }, status: { notIn: CLOSED_BUG } }, _count: true }),
+  ]);
+  ok(res, { total: rows.filter((r) => r.status !== 'OBSOLETE').length, items: testFirst(rows, Object.fromEntries(bugs.map((b) => [b.testCaseId, b._count]))) });
+});
 
 const safeCell = (v) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 
 router.get('/rtm/export', async (req, res) => {
   const { rows } = await loadRtm(req.project.id);
   const data = rows.map((r) => ({
-    requirement: r.code, title: safeCell(r.title), priority: r.priority, status: r.status, coverage: r.coverage,
+    requirement: r.code, title: safeCell(r.title), priority: r.priority, risk: r.risk, status: r.status, coverage: r.coverage,
     testCases: r.testCases.map((t) => `${t.code} (${t.status})`).join('; '),
   }));
   res.type('text/csv').attachment(`${req.project.key}-traceability-matrix.csv`).send(`\uFEFF${Papa.unparse(data)}`);
@@ -110,8 +143,9 @@ router.post('/', async (req, res) => {
 
 // Saves several reviewed requirements at once (used by "Extract requirements from a document").
 router.post('/bulk', async (req, res) => {
-  const { items } = parse(z.object({ items: z.array(schema).min(1).max(100) }), req.body);
-  const created = await createRequirements(req, items);
+  const { items, documentId } = parse(bulkSchema, req.body);
+  if (documentId && !(await prisma.document.findFirst({ where: { id: documentId, projectId: req.project.id }, select: { id: true } }))) throw new HttpError(400, 'Document not found in this project');
+  const created = await createRequirements(req, items.map((item) => ({ ...item, ...(documentId && { documentId }) })));
   ok(res, { created: created.length, codes: created.map((r) => r.code) }, `Added ${created.length} requirements`, 201);
 });
 
@@ -120,11 +154,11 @@ router.post('/import', async (req, res) => {
   const parsed = Papa.parse(csv.replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: 'greedy' });
   if (!parsed.data.length) throw new HttpError(400, 'The CSV has no data rows');
   if (parsed.data.length > 500) throw new HttpError(400, 'Import at most 500 rows at a time');
-  const cols = ['title', 'description', 'acceptanceCriteria', 'module', 'priority', 'status'];
+  const cols = ['title', 'description', 'acceptanceCriteria', 'module', 'priority', 'risk', 'status'];
   const errors = [];
   const items = parsed.data.map((row, i) => {
     const clean = Object.fromEntries(cols.filter((c) => row[c]?.trim()).map((c) => [c, row[c].trim()]));
-    for (const k of ['priority', 'status']) if (clean[k]) clean[k] = clean[k].toUpperCase();
+    for (const k of ['priority', 'risk', 'status']) if (clean[k]) clean[k] = clean[k].toUpperCase();
     const result = schema.safeParse(clean);
     if (!result.success) errors.push(`Row ${i + 2}: ${result.error.issues.map((e) => `${e.path.join('.')} ${e.message}`).join(', ')}`);
     return result.data;
@@ -140,8 +174,15 @@ router.patch('/:id', async (req, res) => {
   const requirement = await find(req);
   const data = parse(schema.partial(), req.body);
   await prisma.requirement.update({ where: { id: requirement.id }, data });
-  await logActivity(prisma, req, `Updated requirement ${requirement.code}`);
-  ok(res, await find(req), 'Requirement updated');
+  // New wording can make its test cases wrong, so each one is marked until somebody has looked at it.
+  const reworded = ['title', 'description', 'acceptanceCriteria'].some((k) => data[k] !== undefined && data[k].trim() !== requirement[k].trim());
+  const recheck = reworded ? requirement.testCases : [];
+  for (const t of recheck) {
+    const codes = t.recheck.split(' ').filter(Boolean);
+    if (!codes.includes(requirement.code)) await prisma.testCase.update({ where: { id: t.id }, data: { recheck: [...codes, requirement.code].join(' ') } });
+  }
+  await logActivity(prisma, req, `Updated requirement ${requirement.code}${recheck.length ? `. ${recheck.length} test case${recheck.length === 1 ? '' : 's'} to check again` : ''}`);
+  ok(res, { ...(await find(req)), recheck: recheck.length }, 'Requirement updated');
 });
 
 router.delete('/:id', async (req, res) => {
@@ -156,9 +197,11 @@ router.put('/:id/test-cases', async (req, res) => {
   const requirement = await find(req);
   const { testCaseIds } = parse(z.object({ testCaseIds: z.array(z.string()).max(500) }), req.body);
   const ids = [...new Set(testCaseIds)];
+  // Archived test cases are not on the form, so their links are kept as they are.
+  const archived = await prisma.testCase.findMany({ where: { archivedAt: { not: null }, requirements: { some: { id: requirement.id } } }, select: { id: true } });
   const valid = await prisma.testCase.count({ where: { id: { in: ids }, projectId: req.project.id } });
   if (valid !== ids.length) throw new HttpError(400, 'Some test cases do not belong to this project');
-  await prisma.requirement.update({ where: { id: requirement.id }, data: { testCases: { set: ids.map((id) => ({ id })) } } });
+  await prisma.requirement.update({ where: { id: requirement.id }, data: { testCases: { set: [...ids.map((id) => ({ id })), ...archived] } } });
   await logActivity(prisma, req, `Linked ${ids.length} test case${ids.length === 1 ? '' : 's'} to ${requirement.code}`);
   ok(res, await find(req), 'Links updated');
 });

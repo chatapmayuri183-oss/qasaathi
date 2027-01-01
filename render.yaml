@@ -40,3 +40,24 @@ services:
         sync: false
       - key: BREVO_API_KEY
         sync: false          # email over HTTPS; Render free plan blocks SMTP ports
+      # Optional company sign-in, see backend/.env.example. Leave empty to keep the buttons off.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: MICROSOFT_CLIENT_ID
+        sync: false
+      - key: MICROSOFT_CLIENT_SECRET
+        sync: false
+      - key: MICROSOFT_TENANT
+        sync: false
+      - key: OIDC_NAME
+        sync: false
+      - key: OIDC_ISSUER
+        sync: false
+      - key: OIDC_CLIENT_ID
+        sync: false
+      - key: OIDC_CLIENT_SECRET
+        sync: false
+      - key: SSO_ALLOWED_DOMAINS
+        sync: false

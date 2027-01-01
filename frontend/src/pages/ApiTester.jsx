@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { CasePicker } from '../components/ImportResults.jsx';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../App.jsx';
-import { api, label } from '../lib/api.js';
+import { api, label, dateTime } from '../lib/api.js';
 import { Play, Settings2 } from 'lucide-react';
-import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle } from '../components/ui.jsx';
+import { Async, Badge, Field, Modal, formData, useLoad, useUi, ModuleTitle, PasswordInput } from '../components/ui.jsx';
 import { store } from '../lib/api.js';
 
 const EMPTY = { method: 'GET', url: '', query: [], headers: [], body: '', assertions: [], extract: [] };
@@ -17,6 +19,9 @@ export default function ApiTester() {
   const [tab, setTab] = useState('query');
   const [response, setResponse] = useState(null);
   const [sending, setSending] = useState(false);
+  const [loaded, setLoaded] = useState(null); // the saved request that is open, so it can be updated
+  const [sent, setSent] = useState(null); // the request that produced the response on screen
+  const navigate = useNavigate();
   const saved = useLoad(`${base}/saved`);
   const history = useLoad(`${base}/history`);
   const environments = useLoad(`${base}/environments`);
@@ -26,11 +31,14 @@ export default function ApiTester() {
   const [runResult, setRunResult] = useState(null);
   const [running, setRunning] = useState(null);
   const [stopOnFailure, setStopOnFailure] = useState(false);
+  const [testCase, setTestCase] = useState(null); // the test case this request checks
+  const [testRunId, setTestRunId] = useState('');
+  const openRuns = useLoad(`/projects/${project.id}/runs?state=OPEN`);
   const activeEnv = environments.data?.find((e) => e.id === envId);
   const chooseEnv = (id) => { setEnvId(id); store.set(`api-env-${project.id}`, id); };
   const runCollection = async (collection) => {
     setRunning(collection);
-    try { setRunResult(await api(`${base}/run-collection`, { method: 'POST', body: { collection, stopOnFailure, ...(activeEnv && { environmentId: activeEnv.id }) } })); runs.reload(); history.reload(); }
+    try { setRunResult(await api(`${base}/run-collection`, { method: 'POST', body: { collection, stopOnFailure, ...(testRunId && { testRunId }), ...(activeEnv && { environmentId: activeEnv.id }) } })); runs.reload(); history.reload(); }
     catch (err) { toast(err.message, 'error'); }
     finally { setRunning(null); }
   };
@@ -39,19 +47,34 @@ export default function ApiTester() {
   const dropRow = (field, i) => set({ [field]: req[field].filter((_, n) => n !== i) });
 
   const send = async (e) => {
-    e.preventDefault(); setSending(true); setResponse(null);
+    e.preventDefault(); setSending(true); setResponse(null); setSent(req);
     try { setResponse(await api(`${base}/send`, { method: 'POST', body: { ...req, auth, ...(activeEnv && { environmentId: activeEnv.id }) } })); history.reload(); }
     catch (err) { toast(err.message, 'error'); }
     finally { setSending(false); }
   };
   const save = async (e) => {
     const extra = formData(e); const form = e.currentTarget;
-    try { await api(`${base}/saved`, { method: 'POST', body: { ...req, ...extra } }); form.reset(); saved.reload(); toast('Saved. Credentials are never stored.'); }
+    try { setLoaded(await api(`${base}/saved`, { method: 'POST', body: { ...req, ...extra, testCaseId: testCase?.id } })); form.reset(); saved.reload(); toast('Saved. Credentials are never stored.'); }
     catch (err) { toast(err.message, 'error'); }
+  };
+  const update = async () => {
+    try { setLoaded(await api(`${base}/saved/${loaded.id}`, { method: 'PUT', body: { ...req, name: loaded.name, collection: loaded.collection, testCaseId: testCase?.id } })); saved.reload(); toast(`"${loaded.name}" updated. Credentials are never stored.`); }
+    catch (err) { toast(err.message, 'error'); }
+  };
+  const failedChecks = response?.checks.filter((c) => !c.passed) || [];
+  const reportBug = () => {
+    let path = response.requestUrl;
+    try { path = new URL(response.requestUrl).pathname; } catch { /* keep it as typed */ }
+    navigate('/bugs', { state: { draft: {
+      title: `API check failed: ${sent.method} ${path}`.slice(0, 200), module: 'API', environment: activeEnv?.name || project.environment,
+      steps: `1. Send ${sent.method} ${response.requestUrl}${sent.body ? '\n2. Use the request body saved in API Testing' : ''}`,
+      expectedResult: sent.assertions.map((a) => ({ status: `Status is ${a.expected}`, time: `Answer within ${a.expected} ms`, contains: `Body contains "${a.expected}"`, json: `${a.path} equals ${a.expected}`, schema: 'Body matches the JSON Schema' }[a.type])).join('\n') || 'The request succeeds',
+      actualResult: [response.error || `Status ${response.status} in ${response.durationMs} ms`, ...failedChecks.map((c) => `Failed: ${c.label}${c.detail ? ` (${c.detail})` : ''}`)].join('\n').slice(0, 5000),
+    } } });
   };
   const remove = async (item) => {
     if (!(await confirm(`Delete "${item.name}"?`))) return;
-    try { await api(`${base}/saved/${item.id}`, { method: 'DELETE' }); saved.reload(); } catch (err) { toast(err.message, 'error'); }
+    try { await api(`${base}/saved/${item.id}`, { method: 'DELETE' }); if (loaded?.id === item.id) setLoaded(null); saved.reload(); } catch (err) { toast(err.message, 'error'); }
   };
   const pretty = (body) => { try { return JSON.stringify(JSON.parse(body), null, 2); } catch { return body; } };
 
@@ -69,7 +92,7 @@ export default function ApiTester() {
         </label>
         <button className="btn" onClick={() => setManaging(true)}><Settings2 size={16} />Environments</button>
       </div>
-      {activeEnv && <p className="text-xs text-slate-500">Use <code>{'{{name}}'}</code> anywhere in the URL, params, headers, auth or body. Variables in {activeEnv.name}: {activeEnv.variables.map((v) => v.key).join(', ') || 'none yet'}.</p>}
+      {activeEnv && <p className="text-xs text-2">Use <code>{'{{name}}'}</code> anywhere in the URL, params, headers, auth or body. Variables in {activeEnv.name}: {activeEnv.variables.map((v) => v.key).join(', ') || 'none yet'}.</p>}
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
         <div className="min-w-0 space-y-4">
           <form onSubmit={send} className="card space-y-3">
@@ -80,8 +103,8 @@ export default function ApiTester() {
               <input className="input !w-auto flex-1" aria-label="Request URL" placeholder="https://api.github.com/repos/microsoft/playwright *" required value={req.url} onChange={(e) => set({ url: e.target.value })} />
               <button className="btn-primary" disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
             </div>
-            <div className="flex flex-wrap gap-1" role="tablist">
-              {TABS.map((t) => <button type="button" role="tab" aria-selected={tab === t} key={t} className={tab === t ? 'btn-primary' : 'btn'} onClick={() => setTab(t)}>{label(t)}{req[t]?.length > 0 && Array.isArray(req[t]) ? ` (${req[t].length})` : ''}</button>)}
+            <div className="seg-group" role="tablist">
+              {TABS.map((t) => <button type="button" role="tab" aria-selected={tab === t} key={t} className={tab === t ? 'seg-on' : 'seg'} onClick={() => setTab(t)}>{label(t)}{req[t]?.length > 0 && Array.isArray(req[t]) ? ` (${req[t].length})` : ''}</button>)}
             </div>
             {(tab === 'query' || tab === 'headers') && <>
               {req[tab].map((row, i) => (
@@ -103,7 +126,7 @@ export default function ApiTester() {
             </div>}
             {tab === 'body' && <textarea className="input font-mono" rows={8} aria-label="Request body" placeholder='{"name": "test"}' value={req.body} onChange={(e) => set({ body: e.target.value })} />}
             {tab === 'extract' && <>
-              <p className="text-xs text-slate-500">Save values from this response as variables for the next requests in a collection run, for example a login token: variable <code>authToken</code>, path <code>data.token</code>, then use <code>{'{{authToken}}'}</code> later.</p>
+              <p className="text-xs text-2">Save values from this response as variables for the next requests in a collection run, for example a login token: variable <code>authToken</code>, path <code>data.token</code>, then use <code>{'{{authToken}}'}</code> later.</p>
               {req.extract.map((x, i) => (
                 <div key={i} className="flex gap-2">
                   <input className="input" aria-label="Variable name" placeholder="authToken" value={x.variable} onChange={(e) => setRow('extract', i, { variable: e.target.value })} />
@@ -133,16 +156,17 @@ export default function ApiTester() {
               <div className="flex flex-wrap items-center gap-3">
                 <Badge value={response.passed ? 'PASSED' : 'FAILED'} />
                 {response.status && <b>Status {response.status}</b>}<span>{response.durationMs} ms</span>
-                {response.truncated && <span className="text-amber-600">Body truncated at 1 MB</span>}
+                {response.truncated && <span className="text-warn">Body truncated at 1 MB</span>}
+                {!response.passed && <button className="btn-danger btn-sm ml-auto" onClick={reportBug}>Report bug</button>}
               </div>
-              {response.error && <p role="alert" className="text-red-600">{response.error}</p>}
-              {response.unresolved?.length > 0 && <p className="text-amber-700 dark:text-amber-400">Unknown variables left as typed: {response.unresolved.map((v) => `{{${v}}}`).join(', ')}{activeEnv ? '' : ' (no environment selected)'}.</p>}
-              {Object.keys(response.extracted || {}).length > 0 && <p className="text-slate-500">Extracted: {Object.keys(response.extracted).join(', ')} (used by the next requests in a collection run)</p>}
-              <p className="break-all text-slate-500">{req.method} {response.requestUrl}</p>
-              {response.checks.map((c, i) => <p key={i} className={c.passed ? 'text-emerald-600' : 'text-red-600'}>{c.passed ? '✓' : '✗'} {c.label} {c.detail && `— ${c.detail}`}</p>)}
+              {response.error && <p role="alert" className="text-fail">{response.error}</p>}
+              {response.unresolved?.length > 0 && <p className="text-warn">Unknown variables left as typed: {response.unresolved.map((v) => `{{${v}}}`).join(', ')}{activeEnv ? '' : ' (no environment selected)'}.</p>}
+              {Object.keys(response.extracted || {}).length > 0 && <p className="text-2">Extracted: {Object.keys(response.extracted).join(', ')} (used by the next requests in a collection run)</p>}
+              <p className="break-all text-2">{req.method} {response.requestUrl}</p>
+              {response.checks.map((c, i) => <p key={i} className={c.passed ? 'text-pass' : 'text-fail'}>{c.passed ? '✓' : '✗'} {c.label} {c.detail && `— ${c.detail}`}</p>)}
               {response.headers && <details><summary className="cursor-pointer font-medium">Response headers</summary>
                 <pre className="overflow-auto text-xs">{Object.entries(response.headers).map(([k, v]) => `${k}: ${v}`).join('\n')}</pre></details>}
-              {response.body !== undefined && <pre className="max-h-96 overflow-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-950">{pretty(response.body) || '(empty body)'}</pre>}
+              {response.body !== undefined && <pre className="max-h-96 code-block">{pretty(response.body) || '(empty body)'}</pre>}
             </section>
           )}
           <History state={history} />
@@ -152,7 +176,7 @@ export default function ApiTester() {
               <ul className="space-y-1 text-sm">{items.map((r) => (
                 <li key={r.id}><button className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 text-left hover:bg-[var(--nav-hover)]" onClick={() => setRunResult(r)}>
                   <Badge value={r.passed === r.total ? 'PASSED' : 'FAILED'} /><b>{r.collection}</b><span>{r.passed}/{r.total} passed</span>
-                  <span className="w-full text-xs text-slate-500 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.environment || 'no environment'} · {r.durationMs} ms · {new Date(r.createdAt).toLocaleString()}</span></button></li>
+                  <span className="w-full text-xs text-2 sm:ml-auto sm:w-auto sm:whitespace-nowrap">{r.environment || 'no environment'} · {r.durationMs} ms · {dateTime(r.createdAt)}</span></button></li>
               ))}</ul>
             )}</Async>
           </section>
@@ -163,42 +187,50 @@ export default function ApiTester() {
           <Async state={saved} isEmpty={(d) => !d.length} empty="Nothing saved yet.">{(items) => (
             <div className="space-y-3">
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={stopOnFailure} onChange={(e) => setStopOnFailure(e.target.checked)} />Stop a run at the first failure</label>
+            {openRuns.data?.length > 0 && items.some((i) => i.testCase) && <label className="block text-xs">Put results into a test run<select className="input mt-1" value={testRunId} onChange={(e) => setTestRunId(e.target.value)}><option value="">No, only the test case history</option>{openRuns.data.map((r) => <option key={r.id} value={r.id}>{r.code} {r.name}</option>)}</select></label>}
             {[...new Set(items.map((i) => i.collection))].map((collection) => (
             <div key={collection}>
-            <div className="mb-1 flex items-center justify-between"><span className="text-xs font-semibold uppercase text-slate-500">{collection}</span>
-              <button className="btn !px-2 !py-1 text-xs" disabled={!!running} onClick={() => runCollection(collection)} aria-label={`Run collection ${collection}`}><Play size={12} />{running === collection ? 'Running…' : 'Run'}</button></div>
+            <div className="mb-1 flex items-center justify-between"><span className="text-xs font-semibold uppercase text-2">{collection}</span>
+              <button className="btn btn-sm !px-2" disabled={!!running} onClick={() => runCollection(collection)} aria-label={`Run collection ${collection}`}><Play size={12} />{running === collection ? 'Running…' : 'Run'}</button></div>
             <ul className="space-y-1 text-sm">{items.filter((i) => i.collection === collection).map((item) => (
               <li key={item.id} className="flex items-center gap-1">
-                <button className="flex-1 truncate text-left hover:underline" onClick={() => { setReq({ method: item.method, url: item.url, query: item.query, headers: item.headers, body: item.body, assertions: item.assertions, extract: item.extract || [] }); setResponse(null); }}>
-                  <span className="text-xs text-slate-500">{item.collection} · {item.method}</span><br />{item.name}</button>
-                <button className="btn-danger" aria-label={`Delete ${item.name}`} onClick={() => remove(item)}>✕</button>
+                <button className="flex-1 truncate text-left hover:underline" onClick={() => { setReq({ method: item.method, url: item.url, query: item.query, headers: item.headers, body: item.body, assertions: item.assertions, extract: item.extract || [] }); setLoaded(item); setTestCase(item.testCase && { id: item.testCaseId, ...item.testCase }); setResponse(null); }} aria-current={loaded?.id === item.id || undefined}>
+                  <span className="text-xs text-2">{item.method}</span>{item.testCase && <span className="text-xs text-2"> · {item.testCase.code}</span>}<br />{item.name}</button>
+                <button className="btn-ghost btn-sm !px-2 hover:text-[color:var(--danger)]" aria-label={`Delete ${item.name}`} onClick={() => remove(item)}>✕</button>
               </li>
             ))}</ul>
             </div>
             ))}
             </div>
           )}</Async>
-          <form onSubmit={save} className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <div className="space-y-1 border-t border-theme pt-3 text-sm"><span className="label-text">Counts for test case</span><CasePicker value={testCase} onChange={setTestCase} label="Counts for test case" /><p className="text-xs text-2">Optional. Save the request to keep it. Running its collection then passes or fails this test case.</p></div>
+          {loaded && <div className="space-y-2 border-t border-theme pt-3 text-sm">
+            <p>Open: <b>{loaded.name}</b></p>
+            <div className="flex gap-2"><button className="btn-soft flex-1" disabled={!req.url} onClick={update}>Update “{loaded.name.length > 16 ? `${loaded.name.slice(0, 15)}…` : loaded.name}”</button>
+              <button className="btn" onClick={() => { setLoaded(null); setReq(EMPTY); setTestCase(null); setResponse(null); }}>New</button></div>
+          </div>}
+          <form onSubmit={save} className="space-y-2 border-t border-theme pt-3">
             <input className="input" name="name" aria-label="Request name" placeholder="Request name *" required />
             <input className="input" name="collection" aria-label="Collection" placeholder="Collection (General)" />
-            <button className="btn w-full" disabled={!req.url}>Save current request</button>
+            <button className="btn w-full" disabled={!req.url}>{loaded ? 'Save as a new request' : 'Save current request'}</button>
           </form>
         </aside>
       </div>
       {managing && <Environments base={base} list={environments} onClose={() => setManaging(false)} />}
       {runResult && (
         <Modal title={`Run: ${runResult.collection} — ${runResult.passed}/${runResult.total} passed`} onClose={() => setRunResult(null)}>
-          <p className="mb-2 text-sm text-slate-500">{runResult.environment ? `Environment ${runResult.environment}` : 'No environment'} · {runResult.durationMs} ms · {new Date(runResult.createdAt).toLocaleString()}</p>
+          <p className="mb-2 text-sm text-2">{runResult.environment ? `Environment ${runResult.environment}` : 'No environment'} · {runResult.durationMs} ms · {dateTime(runResult.createdAt)}</p>
+          {runResult.testCases?.length > 0 && <p className="mb-2 text-sm" role="status">Test cases updated: {runResult.testCases.map((t) => `${t.code} ${label(t.status).toLowerCase()}`).join(', ')}{runResult.testRun && ` in ${runResult.testRun.code}`}.</p>}
           <div className="max-h-[60vh] space-y-2 overflow-y-auto" data-testid="run-results">
             {runResult.results.map((r, i) => (
-              <div key={i} className="rounded-lg border border-slate-200 p-2 text-sm dark:border-slate-800">
+              <div key={i} className="tile text-sm">
                 <p className="flex flex-wrap items-center gap-2"><Badge value={r.passed ? 'PASSED' : 'FAILED'} /><b>{i + 1}. {r.name}</b>
-                  <span className="text-slate-500">{r.method} {r.status ?? 'error'} · {r.durationMs} ms</span></p>
-                <p className="break-all text-xs text-slate-500">{r.url}</p>
-                {r.error && <p className="text-red-600">{r.error}</p>}
-                {r.checks.map((c, n) => <p key={n} className={c.passed ? 'text-emerald-600' : 'text-red-600'}>{c.passed ? '✓' : '✗'} {c.label} {c.detail && `— ${c.detail}`}</p>)}
-                {r.extracted?.length > 0 && <p className="text-xs text-slate-500">Saved variables: {r.extracted.join(', ')}</p>}
-                {r.unresolved?.length > 0 && <p className="text-xs text-amber-700">Unknown variables: {r.unresolved.join(', ')}</p>}
+                  <span className="text-2">{r.method} {r.status ?? 'error'} · {r.durationMs} ms</span></p>
+                <p className="break-all text-xs text-2">{r.url}</p>
+                {r.error && <p className="text-fail">{r.error}</p>}
+                {r.checks.map((c, n) => <p key={n} className={c.passed ? 'text-pass' : 'text-fail'}>{c.passed ? '✓' : '✗'} {c.label} {c.detail && `— ${c.detail}`}</p>)}
+                {r.extracted?.length > 0 && <p className="text-xs text-2">Saved variables: {r.extracted.join(', ')}</p>}
+                {r.unresolved?.length > 0 && <p className="text-xs text-warn">Unknown variables: {r.unresolved.join(', ')}</p>}
               </div>
             ))}
           </div>
@@ -226,16 +258,18 @@ function Environments({ base, list, onClose }) {
   return (
     <Modal title="Environments" onClose={onClose}>
       <div className="mb-3 flex flex-wrap gap-1">
-        {list.data?.map((e) => <button key={e.id} className={editing.id === e.id ? 'btn-primary' : 'btn'} onClick={() => setEditing(structuredClone(e))}>{e.name}</button>)}
+        {list.data?.map((e) => <button key={e.id} className={editing.id === e.id ? 'seg-on' : 'seg'} onClick={() => setEditing(structuredClone(e))}>{e.name}</button>)}
         <button className="btn" onClick={() => setEditing({ name: '', variables: [{ key: 'baseUrl', value: '', secret: false }] })}>+ New</button>
       </div>
       <div className="space-y-2 text-sm">
         <Field name="envName" label="Environment name" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="QA, Staging…" />
-        <p className="text-xs text-slate-500">Mark tokens and passwords as <b>Secret</b>: they are encrypted on the server and never shown again. Leave a secret empty to keep its saved value.</p>
+        <p className="text-xs text-2">Mark tokens and passwords as <b>Secret</b>: they are encrypted on the server and never shown again. Leave a secret empty to keep its saved value.</p>
         {editing.variables.map((v, i) => (
           <div key={i} className="flex items-center gap-2">
             <input className="input" aria-label="Variable name" placeholder="name" value={v.key} onChange={(e) => setVar(i, { key: e.target.value })} />
-            <input className="input" aria-label="Variable value" type={v.secret ? 'password' : 'text'} placeholder={v.secret && v.hasValue ? '•••••• (saved)' : 'value'} value={v.value} onChange={(e) => setVar(i, { value: e.target.value })} />
+            {v.secret
+              ? <span className="w-full"><PasswordInput aria-label="Variable value" placeholder={v.hasValue ? '•••••• (saved)' : 'value'} value={v.value} onChange={(e) => setVar(i, { value: e.target.value })} /></span>
+              : <input className="input" aria-label="Variable value" placeholder="value" value={v.value} onChange={(e) => setVar(i, { value: e.target.value })} />}
             <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={v.secret} onChange={(e) => setVar(i, { secret: e.target.checked })} />Secret</label>
             <button className="btn" aria-label="Remove variable" onClick={() => setEditing({ ...editing, variables: editing.variables.filter((_, n) => n !== i) })}>✕</button>
           </div>
@@ -257,7 +291,7 @@ function History({ state }) {
       <Async state={state} isEmpty={(d) => !d.length} empty="No requests sent yet.">{(items) => (
         <ul className="space-y-1 text-sm">{items.map((h) => (
           <li key={h.id} className="flex min-w-0 items-center gap-2"><Badge value={h.passed ? 'PASSED' : 'FAILED'} /><b>{h.method}</b>
-            <span className="min-w-0 truncate">{h.url}</span><span className="ml-auto shrink-0 whitespace-nowrap text-xs text-slate-500">{h.statusCode || 'error'} · {h.durationMs} ms</span></li>
+            <span className="min-w-0 truncate">{h.url}</span><span className="ml-auto shrink-0 whitespace-nowrap text-xs text-2">{h.statusCode || 'error'} · {h.durationMs} ms</span></li>
         ))}</ul>
       )}</Async>
     </section>

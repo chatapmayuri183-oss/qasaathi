@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { login } from './helpers.js';
 
-test('environment variables + a collection run against TestPilot\'s own API', async ({ page }) => {
+test('environment variables + a collection run against QASaathi\'s own API', async ({ page }) => {
   const stamp = Date.now();
   await login(page);
   await page.getByRole('navigation').getByRole('link', { name: 'API Testing', exact: true }).click();
