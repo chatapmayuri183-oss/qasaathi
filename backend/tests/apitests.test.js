@@ -6,7 +6,7 @@ import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { config } from '../src/config.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const qa = request.agent(app);
 let server, target, base;
 

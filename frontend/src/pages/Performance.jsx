@@ -54,7 +54,7 @@ export default function Performance() {
   const save = async () => { try { await api(`${base}/tests`, { method: 'POST', body: body() }); toast('Test saved'); tests.reload(); } catch (err) { toast(err.message, 'error'); } };
   const k6 = async () => {
     try {
-      const res = await fetch(`/api${base}/k6-script`, { method: 'POST', headers: { 'X-Requested-With': 'testpilot', 'Content-Type': 'application/json' }, body: JSON.stringify(body()) });
+      const res = await fetch(`/api${base}/k6-script`, { method: 'POST', headers: { 'X-Requested-With': 'qasaathi', 'Content-Type': 'application/json' }, body: JSON.stringify(body()) });
       if (!res.ok) throw new Error((await res.json()).message);
       download(await res.blob(), `${cfg.name.replace(/[^\w-]+/g, '-').toLowerCase()}.k6.js`);
     } catch (err) { toast(err.message, 'error'); }

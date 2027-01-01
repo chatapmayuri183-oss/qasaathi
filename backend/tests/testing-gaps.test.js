@@ -6,7 +6,7 @@ import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { startFakeAi } from './fakeAi.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const lead = request.agent(app); const outsider = request.agent(app);
 let base; let other; let ai;
 const send = (method, path, body = {}) => lead[method](`${base}${path}`).set(H).send(body);

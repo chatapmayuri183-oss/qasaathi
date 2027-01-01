@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { PASSWORD } from './helpers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 async function start(page) {
   await page.goto('/login');
   const n = Date.now();
   const post = async (url, data) => { const res = await page.request.post(url, { headers: H, data }); const body = await res.json(); expect(res.ok(), body.message).toBeTruthy(); return body.data; };
-  await post('/api/auth/register', { name: 'Pria Lead', email: `e2e-pp-${n}@testpilot.local`, password: PASSWORD });
+  await post('/api/auth/register', { name: 'Pria Lead', email: `e2e-pp-${n}@qasaathi.local`, password: PASSWORD });
   const code = n.toString(36).slice(-5).toUpperCase();
   const make = async (key, name) => ({ key, name, base: `/api/projects/${(await post('/api/projects', { name, key })).id}` });
   return { post, one: await make(`A${code}`, `Shop ${code}`), two: await make(`B${code}`, `Bank ${code}`) };

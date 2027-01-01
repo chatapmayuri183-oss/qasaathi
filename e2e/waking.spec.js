@@ -12,7 +12,7 @@ test('while the server starts, the login form is ready and the login is sent onc
   await sleepFor(page, 3);
   await page.goto('/login');
   await expect(page.getByText('QASaathi is starting up')).toBeVisible();
-  await page.getByLabel('Email').fill('qa@testpilot.local');
+  await page.getByLabel('Email').fill('qa@qasaathi.local');
   await page.getByLabel(/^Password\*?$/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 20_000 });

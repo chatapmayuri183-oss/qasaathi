@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { PASSWORD } from './helpers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 async function start(page, titles = []) {
   await page.goto('/login');
   const n = Date.now();
   const post = async (url, data) => (await (await page.request.post(url, { headers: H, data })).json()).data;
-  await post('/api/auth/register', { name: 'Asha Tester', email: `e2e-${n}@testpilot.local`, password: PASSWORD });
+  await post('/api/auth/register', { name: 'Asha Tester', email: `e2e-${n}@qasaathi.local`, password: PASSWORD });
   if (!titles.length) return { post };
   const key = `W${n.toString(36).slice(-6)}`.toUpperCase();
   const project = await post('/api/projects', { name: `Work ${key}`, key });

@@ -9,7 +9,7 @@ import { prisma } from '../src/db.js';
 import { outbox } from '../src/notify.js';
 import { readJUnit } from '../src/utils/automated.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const TOKEN = 'fake-jira-token-1234';
 const lead = request.agent(app); const second = request.agent(app); const outsider = request.agent(app);
 let base; let ids; let secondId; let server; let host; const issues = {};

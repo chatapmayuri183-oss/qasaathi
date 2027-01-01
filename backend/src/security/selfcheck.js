@@ -12,7 +12,7 @@ export async function selfCheck(app, user) {
   const api = `http://127.0.0.1:${server.address().port}/api`;
   const session = jwt.sign({ sub: user.id, v: user.tokenVersion }, config.jwtSecret, { expiresIn: '5m' });
   const as = (token) => ({ cookie: `tp_token=${token}` });
-  const W = { 'X-Requested-With': 'testpilot', 'content-type': 'application/json' };
+  const W = { 'X-Requested-With': 'qasaathi', 'content-type': 'application/json' };
   const call = async (path, { method = 'GET', headers = {}, body } = {}) => {
     const res = await fetch(`${api}${path}`, { method, headers, body: body && JSON.stringify(body), redirect: 'manual' });
     return { status: res.status, headers: res.headers, json: await res.json().catch(() => null) };

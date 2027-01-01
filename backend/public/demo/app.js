@@ -10,7 +10,7 @@ if ($('login-form')) {
     const password = $('password').value;
     if (!email) { $('login-error').textContent = 'Email is required'; return; }
     if (!password) { $('login-error').textContent = 'Password is required'; return; }
-    if (email.toLowerCase() === 'demo@testpilot.dev' && password === 'Demo@123') {
+    if (['demo@qasaathi.local', 'demo@testpilot.dev'].includes(email.toLowerCase()) && password === 'Demo@123') {
       sessionStorage.setItem('demoUser', 'Demo User');
       location.href = 'dashboard.html';
     } else {

@@ -11,7 +11,7 @@ const ADMIN_PAGES = ['/', '/projects', '/requirements', '/test-cases', '/test-ru
 
 // Regression: Documentation was in the sidebar, the top bar and the account menu; Settings was in two places.
 test('every page has exactly one link in the menus, on desktop and phone', async ({ page }) => {
-  await login(page, 'admin@testpilot.local');
+  await login(page, 'admin@qasaathi.local');
   await page.getByRole('button', { name: /Account menu/ }).click();
   expect((await shellLinks(page)).sort()).toEqual(ADMIN_PAGES);
   await page.keyboard.press('Escape');
@@ -78,7 +78,7 @@ test('a form opened from the dashboard does not open again after a refresh', asy
 });
 
 test('viewers do not see quick actions they cannot use', async ({ page }) => {
-  await login(page, 'viewer@testpilot.local');
+  await login(page, 'viewer@qasaathi.local');
   await expect(page.getByRole('link', { name: /What to test first/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /New project|Add test case|Report a bug|Ask the AI/ })).toHaveCount(0);
 });

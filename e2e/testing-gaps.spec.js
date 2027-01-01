@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { PASSWORD } from './helpers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 async function start(page) {
   await page.goto('/login');
   const n = Date.now();
   const post = async (url, data) => (await (await page.request.post(url, { headers: H, data })).json()).data;
-  await post('/api/auth/register', { name: 'Gita Gap', email: `e2e-gap-${n}@testpilot.local`, password: PASSWORD });
+  await post('/api/auth/register', { name: 'Gita Gap', email: `e2e-gap-${n}@qasaathi.local`, password: PASSWORD });
   const key = `G${n.toString(36).slice(-6)}`.toUpperCase();
   const project = await post('/api/projects', { name: `Gaps ${key}`, key });
   return { key, post, base: `/api/projects/${project.id}` };

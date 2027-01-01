@@ -3,14 +3,14 @@ import { login } from './helpers.js';
 
 test('a new test case is created in the project chosen in the form, and stays out of the others', async ({ page }) => {
   await login(page);
-  const H = { 'X-Requested-With': 'testpilot' };
+  const H = { 'X-Requested-With': 'qasaathi' };
   // Remove projects left behind by an earlier interrupted run.
   for (const p of (await (await page.request.get('/api/projects')).json()).data) {
     if (p.name.startsWith('Scope ')) await page.request.delete(`/api/projects/${p.id}`, { headers: H });
   }
   const stamp = Date.now().toString().slice(-6);
   const key = `P${stamp}`;
-  const res = await page.request.post('/api/projects', { headers: { 'X-Requested-With': 'testpilot' }, data: { name: `Scope ${stamp}`, key } });
+  const res = await page.request.post('/api/projects', { headers: { 'X-Requested-With': 'qasaathi' }, data: { name: `Scope ${stamp}`, key } });
   expect(res.ok()).toBeTruthy();
   const projectId = (await res.json()).data.id;
   try {
@@ -32,6 +32,6 @@ test('a new test case is created in the project chosen in the form, and stays ou
   await expect(page.getByRole('cell', { name: `${key}-TC-001`, exact: true })).toBeVisible();
   } finally {
     // Remove the extra project so other tests keep DEMO as the default project.
-    await page.request.delete(`/api/projects/${projectId}`, { headers: { 'X-Requested-With': 'testpilot' } });
+    await page.request.delete(`/api/projects/${projectId}`, { headers: { 'X-Requested-With': 'qasaathi' } });
   }
 });

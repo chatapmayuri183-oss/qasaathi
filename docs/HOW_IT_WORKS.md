@@ -65,7 +65,7 @@ api(`/projects/${id}/testcases/${tcId}/execute`, { method: 'POST', body: { statu
 
 **Step 2: the API helper (frontend/src/lib/api.js).**
 It sends an HTTP POST with the data as JSON. The browser automatically attaches the login cookie. It also adds
-the header `X-Requested-With: testpilot` (explained in section 5).
+the header `X-Requested-With: qasaathi` (explained in section 5).
 
 **Step 3: Vite forwards it.** In development, the frontend runs on port 5173 and `vite.config.js` forwards every
 `/api/...` call to the backend on port 4000.
@@ -142,7 +142,7 @@ counts — nothing is hard-coded.
 | Broken access control | User A opens User B's project by changing the ID in the URL | `projectAccess` middleware checks membership on every request |
 | Privilege escalation | Registering with `role: ADMIN` | Role is never read from the request |
 | Token theft (XSS) | A script steals the login token | Token lives in an httpOnly cookie |
-| CSRF | Another website submits forms using your cookie | Every write must carry `X-Requested-With: testpilot`, which other sites can't add; cookie is `SameSite=Lax` |
+| CSRF | Another website submits forms using your cookie | Every write must carry `X-Requested-With: qasaathi`, which other sites can't add; cookie is `SameSite=Lax` |
 | Brute force | Guessing passwords | Rate limit on login/register (30 per 15 min) |
 | Secret leakage | Tokens saved in API history | Auth headers and secret-looking query values are removed before saving |
 | CSV injection | Exported file runs formulas in Excel | Dangerous cells are escaped |

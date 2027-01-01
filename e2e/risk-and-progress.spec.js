@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { login } from './helpers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 let key; let id;
 const post = async (page, path, data) => (await (await page.request.post(`/api/projects${path}`, { headers: H, data })).json()).data;
 

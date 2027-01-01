@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { PASSWORD } from './helpers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 async function start(page, titles) {
   await page.goto('/login');
   const n = Date.now();
   const post = async (url, data) => (await (await page.request.post(url, { headers: H, data })).json()).data;
-  await post('/api/auth/register', { name: 'Lena Lead', email: `e2e-${n}@testpilot.local`, password: PASSWORD });
+  await post('/api/auth/register', { name: 'Lena Lead', email: `e2e-${n}@qasaathi.local`, password: PASSWORD });
   const key = `C${n.toString(36).slice(-6)}`.toUpperCase();
   const project = await post('/api/projects', { name: `Connect ${key}`, key });
   const base = `/api/projects/${project.id}`;
@@ -19,14 +19,14 @@ test('invite someone by email: they open the link, create an account, join as a 
   await page.goto('/projects');
   await page.getByRole('button', { name: 'Manage' }).click();
   const team = page.getByRole('region', { name: 'Members' });
-  await team.getByLabel('Email').fill(`e2e-dev-${n}@testpilot.local`);
+  await team.getByLabel('Email').fill(`e2e-dev-${n}@qasaathi.local`);
   await team.locator('[name=role]').selectOption('DEVELOPER');
   await team.getByRole('button', { name: 'Add or invite' }).click();
   const link = new URL(await team.getByLabel('Invitation link').inputValue()).pathname;
   const dev = await (await browser.newContext()).newPage();
   await dev.goto(link);
   await dev.getByRole('button', { name: 'Create your account' }).click();
-  await expect(dev.getByLabel('Email')).toHaveValue(`e2e-dev-${n}@testpilot.local`);
+  await expect(dev.getByLabel('Email')).toHaveValue(`e2e-dev-${n}@qasaathi.local`);
   await dev.getByLabel('Name').fill('Deva Developer');
   await dev.locator('[name=password]').fill(PASSWORD);
   await dev.getByRole('button', { name: 'Register' }).click();

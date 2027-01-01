@@ -2,11 +2,11 @@ import crypto from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { PASSWORD } from './helpers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 async function start(page) {
   await page.goto('/login');
   const n = Date.now();
-  const email = `sec-${n}@testpilot.local`;
+  const email = `sec-${n}@qasaathi.local`;
   const post = async (url, data) => (await (await page.request.post(url, { headers: H, data })).json()).data;
   await post('/api/auth/register', { name: 'Asha Lead', email, password: PASSWORD });
   const key = `Z${n.toString(36).slice(-6)}`.toUpperCase();

@@ -10,7 +10,7 @@ All 24 points of the QA review and all points of the design review are built on 
 The live site still runs `main`. Next: the owner checks `new-design`, then it goes live.
 
 ## Verified
-- 133 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
+- 135 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
 - 87 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
 - Production build succeeds; every page checked by screenshot; Word/Excel exports opened and checked
 

@@ -12,7 +12,7 @@ test('OpenAPI spec is served and every documented path is a real route', async (
   assert.ok(ops.length > 100);
   for (const [method, path] of ops) {
     const url = `/api${path.replace(/\{\w+\}/g, 'x1')}`;
-    const res = await request(app)[method](url).set('X-Requested-With', 'testpilot');
+    const res = await request(app)[method](url).set('X-Requested-With', 'qasaathi');
     assert.doesNotMatch(res.body?.message || '', /^No route for/, `${method.toUpperCase()} ${path} is documented but missing`);
   }
 });

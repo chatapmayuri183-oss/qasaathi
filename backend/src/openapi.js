@@ -4,12 +4,12 @@ const P = '/projects/{projectId}';
 const ENDPOINTS = [
   ['get', '/health', 'System', 'Is the server up'],
   ['post', '/auth/register', 'Auth', 'Create an account (role is always QA Engineer)', { name: 'Asha', email: 'asha@example.com', password: 'Passw0rd!' }],
-  ['post', '/auth/login', 'Auth', 'Log in; sets the httpOnly session cookie', { email: 'qa@testpilot.local', password: 'Demo@12345' }],
+  ['post', '/auth/login', 'Auth', 'Log in; sets the httpOnly session cookie', { email: 'qa@qasaathi.local', password: 'Demo@12345' }],
   ['post', '/auth/logout', 'Auth', 'Log out'],
   ['get', '/auth/me', 'Auth', 'Current user'],
   ['patch', '/auth/me', 'Auth', 'Change your display name', { name: 'New Name' }],
   ['post', '/auth/change-password', 'Auth', 'Change password (signs out other sessions)', { currentPassword: 'Demo@12345', newPassword: 'N3wPassw0rd' }],
-  ['post', '/auth/forgot-password', 'Auth', 'Email a password reset link (same answer for any email)', { email: 'qa@testpilot.local' }],
+  ['post', '/auth/forgot-password', 'Auth', 'Email a password reset link (same answer for any email)', { email: 'qa@qasaathi.local' }],
   ['post', '/auth/reset-password', 'Auth', 'Set a new password with a reset token', { token: '64 hex characters', password: 'N3wPassw0rd' }],
   ['post', '/auth/login/code', 'Auth', 'Second step of the login: a code from the phone app or a recovery code', { code: '123456' }],
   ['get', '/auth/options', 'Auth', 'Which company sign-in buttons are switched on'],
@@ -49,7 +49,7 @@ const ENDPOINTS = [
   ['delete', P, 'Projects', 'Delete a project (creator or admin)'],
   ['get', `${P}/overview`, 'Projects', 'Everything in the project: numbers and the newest of each kind'],
   ['get', `${P}/activity`, 'Projects', 'Who did what and when (search, userId, from, to, page; format=csv)'],
-  ['post', `${P}/members`, 'Projects', 'Add a member by email, or invite someone without an account', { email: 'viewer@testpilot.local', role: 'VIEWER' }],
+  ['post', `${P}/members`, 'Projects', 'Add a member by email, or invite someone without an account', { email: 'viewer@qasaathi.local', role: 'VIEWER' }],
   ['patch', `${P}/members/{userId}`, 'Projects', 'Change a member\'s role in the project (lead)', { role: 'DEVELOPER' }],
   ['delete', `${P}/invites/{inviteId}`, 'Projects', 'Take back an invitation'],
   ['delete', `${P}/members/{userId}`, 'Projects', 'Remove a member'],
@@ -238,7 +238,7 @@ export function openapiSpec() {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'QASaathi API', version: '1.0.0', description: 'REST API of QASaathi. Responses use { success, message, data }. Write requests need the header X-Requested-With: testpilot. Authentication uses the httpOnly cookie set by /auth/login.' },
+    info: { title: 'QASaathi API', version: '1.0.0', description: 'REST API of QASaathi. Responses use { success, message, data }. Write requests need the header X-Requested-With: qasaathi. Authentication uses the httpOnly cookie set by /auth/login.' },
     servers: [{ url: '/api' }],
     components: {
       securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: 'tp_token' }, csrf: { type: 'apiKey', in: 'header', name: 'X-Requested-With' } },

@@ -35,9 +35,9 @@ Open **http://localhost:5173** and log in with one of the demo accounts (passwor
 
 | Email | Role | Can do |
 |---|---|---|
-| admin@testpilot.local | Admin | everything, including User Management |
-| qa@testpilot.local | QA Engineer | create and run tests, report bugs |
-| viewer@testpilot.local | Viewer | read only |
+| admin@qasaathi.local | Admin | everything, including User Management |
+| qa@qasaathi.local | QA Engineer | create and run tests, report bugs |
+| viewer@qasaathi.local | Viewer | read only |
 
 Next time you only need steps 3 and 5.
 
@@ -92,7 +92,7 @@ npm run dev
 ## Tests
 
 ```bash
-npm test               # 133 backend integration tests (uses a separate testpilot_test database)
+npm test               # 135 backend integration tests (uses a separate testpilot_test database)
 npx playwright install chromium   # first time only
 npm run test:e2e       # 87 Playwright end-to-end tests (database must be running: npm run db)
 ```

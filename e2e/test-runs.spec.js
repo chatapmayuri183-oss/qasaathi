@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test';
 import writeExcel from 'write-excel-file/node';
 import { PASSWORD } from './helpers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 /** A new account for each test, so the demo account keeps only the demo project that other tests expect. */
 async function login(page) {
-  const email = `e2e-${Date.now()}@testpilot.local`;
+  const email = `e2e-${Date.now()}@qasaathi.local`;
   await page.goto('/login');
   await page.request.post('/api/auth/register', { headers: H, data: { name: 'E2E Tester', email, password: PASSWORD } });
   await page.goto('/');

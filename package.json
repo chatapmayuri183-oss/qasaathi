@@ -1,5 +1,5 @@
 {
-  "name": "testpilot-ai",
+  "name": "qasaathi",
   "version": "0.1.0",
   "description": "AI-powered QA testing and test management platform",
   "author": "Mayuri Chatap",
@@ -23,7 +23,7 @@
     "test": "npm test -w backend",
     "test:e2e": "playwright test",
     "ai:check": "npm run ai:check -w backend",
-    "update": "npm install --no-audit --no-fund && npm run setup:env && npm exec -w backend -- prisma generate && npm run migrate -w backend"
+    "update": "npm install --no-audit --no-fund && npm run setup:env && npm exec -w backend -- prisma generate && npm run migrate -w backend && npm run demo:rename -w backend"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
