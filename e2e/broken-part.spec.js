@@ -24,7 +24,7 @@ test('one broken card says so and the rest of the dashboard keeps working', asyn
 
 test('a broken page says so, and the menu still opens the other pages', async ({ page }) => {
   await login(page);
-  await answer(page, '/dashboard', () => ({}));
+  await answer(page, '/dashboard*', () => ({}));
   await page.reload();
   await expect(page.getByRole('heading', { name: 'This page could not be shown' })).toBeVisible();
   await page.getByRole('link', { name: 'Projects', exact: true }).first().click();

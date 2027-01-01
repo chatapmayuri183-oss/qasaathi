@@ -2,7 +2,7 @@
 
 Short tracker. The full module-by-module status, walkthrough and roadmap are in [PROJECT_GUIDE.md](PROJECT_GUIDE.md).
 
-_Last updated: 31 Dec 2026_
+_Last updated: 1 Jan 2027_
 
 ## Where we are
 **All 12 modules are built and tested** (26 Dec 2026), plus API docs, CI workflow and deployment files.
@@ -10,8 +10,8 @@ All 24 points of the QA review and all points of the design review are built on 
 The live site still runs `main`. Next: the owner checks `new-design`, then it goes live.
 
 ## Verified
-- 128 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
-- 81 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
+- 133 backend integration tests pass against real PostgreSQL (`npm test`) — including real Playwright worker runs and real k6 runs
+- 86 Playwright end-to-end tests pass in Chromium (`npm run test:e2e`)
 - Production build succeeds; every page checked by screenshot; Word/Excel exports opened and checked
 
 ## Modules
@@ -34,6 +34,7 @@ The live site still runs `main`. Next: the owner checks `new-design`, then it go
 | + | One menu link per page, duplicates removed (e2e/no-duplicates.spec.js) | ✅ |
 | + | Design review points: calm tables, phone cards, signature colours, three text sizes, faster first visit | ✅ |
 | + | Test runs, releases, exploratory sessions, schedules | ✅ |
+| + | Business risk and Test first, release progress, defect leakage, environments | ✅ |
 | + | Shared steps, data rows, versions, reviews, own fields | ✅ |
 | + | Project roles, invitations, My work, activity log | ✅ |
 | + | Automated results (JUnit, build servers), unstable tests, Jira | ✅ |

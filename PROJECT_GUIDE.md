@@ -236,9 +236,12 @@ recovery code). Google, Microsoft or company buttons appear only when the site o
 ### 6.3 Dashboard — `/`
 
 The top answers **Is it safe to ship?** for the project you choose, with four checkpoints: requirements covered, tests passed, serious bugs closed, decision made. It follows the release being tested; without one it uses the latest result of every test case, so projects from before test runs get an answer too (`GET /api/dashboard/ship/:projectId`).
-Six KPI cards, one test case status chart, open-bug severity chart, project table, recent activity: all live counts.
-**New project** and the quick actions open the form or tab they name (add test case, report a bug, ask the AI, check
-coverage). Viewers see only the ones they can use. **My work** lists the tests, bugs and reviews waiting for you, **First steps**
+Under the answer, every check that is not met is written out: what is needed and what it is now.
+**Numbers for …** says which project the numbers belong to. They follow the project chosen at the top; **All my projects** adds
+everything together. A release counts only the tests in its own runs, and the page says so when that number is lower.
+Six number cards (test cases, passed, failed, blocked, not run, open bugs), one test case status chart, open-bug severity chart, recent activity: all live counts.
+**New project** and the quick actions open the form or tab they name (add test case, report a bug, ask the AI, what to
+test first). Viewers see only the ones they can use. **My work** lists the tests, bugs and reviews waiting for you, **First steps**
 is a guide that can be hidden and shown again. **Your projects** shows every project as a card with its results; **Open** goes
 to the project page. Releases being tested show whether they are ready.
 
@@ -248,7 +251,7 @@ your own AI conversations, API collections, scripts, performance tests, sessions
 each with a link to its module. The current project is always at the top of the side menu.
 Create (key becomes the ID prefix: `SHOP-TC-001`, `SHOP-BUG-001`, `SHOP-REQ-001`), edit, archive (read-only), delete;
 **Manage** → members (by email, with a project role; people without an account get an invitation link), suites inside
-suites, own fields for test cases and bugs, and the Jira connection. **Activity log** (`/activity`): who did what and when, with
+suites, own fields for test cases and bugs, the list of environments, and the Jira connection. **Activity log** (`/activity`): who did what and when, with
 filters and CSV, for leads. **Sample project** creates an example to try everything.
 
 ### 6.5 Requirements — `/requirements`
@@ -256,6 +259,9 @@ Coverage cards (total, covered, uncovered, coverage %, passing %). **Requirement
 The "⋯" menu has **Write tests with AI** (opens the assistant pre-filled; saved cases link back), edit and delete. CSV import.
 **Traceability matrix** tab: each requirement, its test cases with latest result, and coverage
 (Uncovered, Not run, In progress, Passing, Failing, Blocked). **Export matrix CSV**.
+**Test first** tab (risk-based testing): each requirement has a business risk, High, Medium or Low. Score = risk (3, 2, 1) × what is
+still open (failing or no test 4, blocked or not run 3, partly tested 2, plus 1 for an open bug and 1 for changed wording).
+**Run the high risk tests** starts a run with them. `GET /api/projects/:id/requirements/test-first`.
 Typing a requirement ID (e.g. `DEMO-REQ-001`) in a test case links it automatically.
 
 ### 6.6 Test Cases — `/test-cases`
@@ -268,6 +274,8 @@ the test once per row. **History** compares versions and goes back; a **review**
 **Test Runs** (`/test-runs`): one round of testing for a build or release. Its results and its copy of the steps never change
 later. Choose tests by filter or from the failures of an earlier run, assign them, record with the keys P, F, B and S, and compare
 two runs. **Releases** (`/releases`) have readiness rules, a go or no-go decision and a read-only link (`/share/releases/…`).
+**Progress day by day** on the release page counts each test once per day, in the same way as the readiness check, and says how
+many tests a day are needed to finish by the planned date.
 **Import automated results** takes a JUnit report, or a build server sends it to `POST /api/ci/junit` with an access key.
 **Exploratory sessions** (`/sessions`): a goal, a clock with pause, and notes that become bugs or test cases.
 **Schedules** (`/schedules`): start an API collection, a script or a new test run on chosen days and times. The server checks once
@@ -324,7 +332,8 @@ an isolated frame), **Rate limits** (finds where 429 starts), **Payload library*
 ### 6.15 Reports & Analytics — `/reports`
 Period (7/30/90 days, all time) → KPIs, execution trend, status, by module, most-failing tests, runs by tester, defect
 charts, oldest open bugs, defect density, API endpoints, requirement coverage. **Print / Save as PDF**,
-**Excel (all tables)**, CSV for executions, defects and API. **Unstable automated tests** lists tests that keep
+**Defect leakage** is the share of real bugs that a customer found first (duplicates and "not a bug" are left out).
+**By environment** compares the results of QA, Staging and the others. **Excel (all tables)**, CSV for executions, defects and API. **Unstable automated tests** lists tests that keep
 changing between passed and failed (at least 5 automated results). Coverage as CSV is **Export matrix CSV** on Requirements.
 
 ### 6.15b Testing Gaps — `/testing-gaps`
@@ -445,7 +454,7 @@ The person who created the project is always a Lead. Everyone else archives inst
 
 ## 10. Data model
 
-47 tables, defined in `backend/prisma/schema.prisma`, created by 17 migrations. Simplified:
+47 tables, defined in `backend/prisma/schema.prisma`, created by 18 migrations. Simplified:
 
 ```mermaid
 erDiagram
@@ -515,7 +524,7 @@ testpilot-ai/
 ├── .github/workflows/ci.yml     GitHub Actions
 ├── scripts/                     local-db.js, setup-env.js
 ├── backend/
-│   ├── prisma/                  schema.prisma, 17 migrations, seed.js
+│   ├── prisma/                  schema.prisma, 18 migrations, seed.js
 │   ├── public/demo/             Demo Shop (practice site)
 │   ├── src/
 │   │   ├── app.js · server.js · scheduler.js · config.js · db.js · notify.js · openapi.js · constants.js
@@ -528,7 +537,7 @@ testpilot-ai/
 │   │   ├── security/            headers.js, selfcheck.js, sandbox.js
 │   │   ├── testdata/            generators.js
 │   │   └── utils/               http.js, safeRequest.js, assertions.js, secrets.js, files.js, readiness.js, twoFactor.js, audit.js and others
-│   └── tests/                   25 integration test files + fake AI server
+│   └── tests/                   26 integration test files + fake AI server
 ├── frontend/
 │   ├── vercel.json              frontend deployment + API proxy rewrites
 │   └── src/
@@ -571,8 +580,8 @@ testpilot-ai/
 
 | Level | Tool | Files | Tests | Result |
 |---|---|---|---|---|
-| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (25) | 128 | ✅ all pass |
-| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (27) | 81 | ✅ all pass |
+| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (26) | 133 | ✅ all pass |
+| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (28) | 86 | ✅ all pass |
 | Real tools inside tests | Playwright worker runs, k6 v2.4 runs, PDF/Word parsing, Excel/Word files opened and checked | | | ✅ |
 | CI | GitHub Actions | `.github/workflows/ci.yml` | all of the above | ready |
 
@@ -650,7 +659,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 > performance lab on k6 or a built-in engine, a security lab with SQL-injection and XSS sandboxes plus a
 > self-assessment of the app's own API, and reports. The AI assistant generates test cases straight into the
 > repository, writes test documents, answers questions from uploaded documents with citations (RAG with BM25 or
-> hybrid search), and writes Playwright scripts. It has 128 integration tests against a real database and 81
+> hybrid search), and writes Playwright scripts. It has 133 integration tests against a real database and 86
 > Playwright end-to-end tests in CI, and the security choices — SSRF protection, role checks on the server, encrypted
 > secrets, sandboxing — are tested by attacking the app itself."
 
@@ -687,4 +696,5 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 31 Dec 2026 | Projects really open: a grid of all projects on the dashboard, and a project page with everything that belongs to the project. The current project is always in the side menu; Releases, Exploratory Sessions and Schedules have their own menu entries. Fixed: Open only marked the project as chosen. A broken card or page now shows a message instead of an empty window. |
 | 31 Dec 2026 | Every point of both reviews checked again in the running app. The dashboard banner now answers "Is it safe to ship?" with real results, also for a project without a release. The first visit to Test Runs shows the four ways to test. Fixed: the test case count beside Suites stayed old after adding one, the module table in Reports was cut off, and advice after saving looked like an error. |
 | 31 Dec 2026 | The ideas after the 24 points built too: Testing Gaps, Check again after a requirement changes, bugs found by customers, what was not tested and known risks on the release page, and links between documents and requirements. |
-| 01 Jan 2027 | Renamed from Plimsure to **QASaathi** (saathi is Hindi for companion), a name that Indian users understand at once. New Lifecycle Ring logo in the app, browser tab and phone icons, new login headline "Plan. Test. Track. Release." and dashboard banner. The ship and waterline pictures are gone. Addresses, repository, database names, the `X-Requested-With: testpilot` header and the demo logins keep their old internal name. |
+| 1 Jan 2027 | Risk and progress: business risk on requirements with a Test first list, progress of a release day by day, defect leakage, results by environment, a list of environments for each project, and a Specialised testing group in the side menu. The dashboard now says which project its numbers belong to and what exactly keeps a release back. Fixed: the numbers below the banner were for all projects while the banner was for one, so they seemed to disagree. Left out on purpose: booking and server tracking of environments. |
+| 1 Jan 2027 | Renamed from Plimsure to **QASaathi** (saathi is Hindi for companion), a name that Indian users understand at once. New Lifecycle Ring logo in the app, browser tab and phone icons, new login headline "Plan. Test. Track. Release." and dashboard banner. The ship and waterline pictures are gone. Addresses, repository, database names, the `X-Requested-With: testpilot` header and the demo logins keep their old internal name. |
