@@ -6,7 +6,7 @@ import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { checkScript } from '../src/automation/guard.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const eng = request.agent(app);
 let server, base;
 

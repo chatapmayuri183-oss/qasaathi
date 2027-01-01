@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "migrate": "prisma migrate deploy",
     "seed": "node prisma/seed.js",
+    "demo:rename": "node prisma/rename-demo.js",
     "test": "node tests/run.js",
     "postinstall": "prisma generate",
     "ai:check": "node src/ai/check.js"

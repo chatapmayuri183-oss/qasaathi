@@ -5,7 +5,7 @@ import request from 'supertest';
 import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const DAY = 86_400_000;
 const lead = request.agent(app); const outsider = request.agent(app);
 let id; let base;

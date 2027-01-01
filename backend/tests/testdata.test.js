@@ -5,7 +5,7 @@ import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { TYPES, boundaries, generateRows } from '../src/testdata/generators.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const qa = request.agent(app);
 after(() => prisma.$disconnect());
 

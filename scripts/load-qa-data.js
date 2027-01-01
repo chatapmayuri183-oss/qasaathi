@@ -27,7 +27,7 @@ for (const f of files) {
 
 const env = {
   ...process.env,
-  QA_EMAIL: process.env.QA_EMAIL || 'admin@testpilot.local',
+  QA_EMAIL: process.env.QA_EMAIL || 'admin@qasaathi.local',
   QA_PASSWORD: process.env.QA_PASSWORD || 'Demo@12345', // the local demo account from the seed, not a real password
 };
 const base = process.argv[2] || 'http://localhost:5173';

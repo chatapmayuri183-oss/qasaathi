@@ -97,16 +97,18 @@ export function Modal({ title, children, onClose, draft, dirty = false, wide = f
 export function useLoad(path) {
   const [state, setState] = useState({ loading: true, data: null, error: null });
   const latest = useRef(0);
+  // reload always asks for the address on screen now, also when it is called after a slow save started on an older one.
+  const current = useRef(path);
   const reload = useCallback(async () => {
     const id = ++latest.current;
     try {
-      const data = await api(path);
+      const data = await api(current.current);
       if (id === latest.current) setState({ loading: false, data, error: null });
     } catch (e) {
       if (id === latest.current) setState({ loading: false, data: null, error: e.message });
     }
-  }, [path]);
-  useEffect(() => { setState((s) => ({ ...s, loading: true })); reload(); }, [reload]);
+  }, []);
+  useEffect(() => { current.current = path; setState((s) => ({ ...s, loading: true })); reload(); }, [path, reload]);
   return { ...state, reload };
 }
 

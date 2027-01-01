@@ -8,7 +8,7 @@ import { chunkPages } from '../src/rag/chunk.js';
 import { bm25, tokenize } from '../src/rag/search.js';
 import { makePdf, startFakeAi } from './fakeAi.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const qa = request.agent(app);
 let fake, base, root;
 const SPEC = `# Login\n\nUsers log in with email and password. After 5 failed attempts the account is locked for 15 minutes.\n\n# Payments\n\nCheckout supports UPI and credit cards. Refunds are processed within 7 working days.`;

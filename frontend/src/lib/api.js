@@ -5,7 +5,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: { 'X-Requested-With': 'testpilot', ...(body && { 'Content-Type': 'application/json' }) },
+      headers: { 'X-Requested-With': 'qasaathi', ...(body && { 'Content-Type': 'application/json' }) },
       body: body && JSON.stringify(body),
     });
   } catch {
@@ -61,7 +61,7 @@ export async function upload(path, file, name = file.name) {
   try {
     res = await fetch(`/api${path}`, {
       method: 'POST',
-      headers: { 'X-Requested-With': 'testpilot', 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(name) },
+      headers: { 'X-Requested-With': 'qasaathi', 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(name) },
       body: file,
     });
   } catch { throw new Error('Cannot reach the server. Check your internet connection and try again.'); }

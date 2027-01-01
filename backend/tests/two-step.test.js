@@ -10,7 +10,7 @@ import { config } from '../src/config.js';
 import { prisma } from '../src/db.js';
 import { codeFor, stepAt, toBase32 } from '../src/utils/twoFactor.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const PASSWORD = 'Passw0rd!';
 const post = (a, path, body = {}) => a.post(`/api${path}`).set(H).send(body);
 const register = (a, name, email) => post(a, '/auth/register', { name, email, password: PASSWORD });

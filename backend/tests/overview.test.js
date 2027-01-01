@@ -5,7 +5,7 @@ import request from 'supertest';
 import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const lead = request.agent(app); const mate = request.agent(app); const outsider = request.agent(app);
 let ours; let other; let leadId;
 const post = async (a, path, body) => { const res = await a.post(`/api/projects${path}`).set(H).send(body); assert.ok(res.status < 300, res.body.message); return res.body.data; };

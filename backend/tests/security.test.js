@@ -7,7 +7,7 @@ import { prisma } from '../src/db.js';
 import { config } from '../src/config.js';
 import { analyzeHeaders } from '../src/security/headers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const qa = request.agent(app);
 let site;
 before(async () => {

@@ -12,7 +12,7 @@ async function login(page, email) {
 
 test('wrong password shows an error', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill('qa@testpilot.local');
+  await page.getByLabel('Email').fill('qa@qasaathi.local');
   await page.getByLabel(/^Password\*?$/).fill('not-the-password1');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Invalid email or password');
@@ -20,7 +20,7 @@ test('wrong password shows an error', async ({ page }) => {
 
 test('create a test case, fail it, and report a bug from the failure', async ({ page }) => {
   const title = `Checkout total ${Date.now()}`;
-  await login(page, 'qa@testpilot.local');
+  await login(page, 'qa@qasaathi.local');
   await page.getByRole('navigation').getByRole('link', { name: 'Test Cases', exact: true }).click();
   await page.getByRole('button', { name: 'New test case' }).click();
   await page.getByLabel('Title').fill(title);
@@ -39,7 +39,7 @@ test('create a test case, fail it, and report a bug from the failure', async ({ 
 });
 
 test('API tester sends a request and checks the status', async ({ page }) => {
-  await login(page, 'qa@testpilot.local');
+  await login(page, 'qa@qasaathi.local');
   await page.getByRole('navigation').getByRole('link', { name: 'API Testing', exact: true }).click();
   await page.getByLabel('Request URL').fill('http://localhost:4000/api/health');
   await page.getByRole('tab', { name: 'Assertions' }).click();
@@ -49,7 +49,7 @@ test('API tester sends a request and checks the status', async ({ page }) => {
 });
 
 test('viewer cannot create test cases', async ({ page }) => {
-  await login(page, 'viewer@testpilot.local');
+  await login(page, 'viewer@qasaathi.local');
   await expect(page.getByRole('navigation').getByRole('link', { name: 'User Management', exact: true })).toHaveCount(0);
   await page.getByRole('navigation').getByRole('link', { name: 'Test Cases', exact: true }).click();
   await page.getByLabel('Search').fill('DEMO-TC-001');

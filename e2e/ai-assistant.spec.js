@@ -25,7 +25,7 @@ test('generate test cases, untick one, save the rest', async ({ page }) => {
   });
 
   await page.goto('/login');
-  await page.getByLabel('Email').fill('qa@testpilot.local');
+  await page.getByLabel('Email').fill('qa@qasaathi.local');
   await page.getByLabel(/^Password\*?$/).fill(process.env.SEED_PASSWORD || 'Demo@12345');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await page.getByRole('navigation').getByRole('link', { name: 'AI QA Assistant', exact: true }).click();
@@ -62,7 +62,7 @@ test('generate test cases, untick one, save the rest', async ({ page }) => {
 test('without an AI provider, a normal user reads a plain message and no setup steps', async ({ page }) => {
   await page.route('**/api/ai/status', (route) => route.fulfill({ json: { success: true, data: { configured: false, reason: 'AI_PROVIDER is not set in backend/.env' } } }));
   await page.goto('/login');
-  await page.getByLabel('Email').fill('qa@testpilot.local');
+  await page.getByLabel('Email').fill('qa@qasaathi.local');
   await page.getByLabel(/^Password\*?$/).fill(process.env.SEED_PASSWORD || 'Demo@12345');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await page.getByRole('navigation').getByRole('link', { name: 'AI QA Assistant', exact: true }).click();

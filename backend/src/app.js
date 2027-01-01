@@ -59,7 +59,8 @@ app.use('/api/ci', ci); // has its own token and never reads the login cookie
 
 // CSRF defence: browsers cannot add a custom header cross-site without a CORS preflight, which we never allow.
 app.use('/api', (req, _res, next) => {
-  if (req.method !== 'GET' && req.get('x-requested-with') !== 'testpilot') throw new HttpError(403, 'Missing X-Requested-With header');
+  // 'testpilot' is the value from before the rename; pages and scripts that still send it keep working.
+  if (req.method !== 'GET' && !['qasaathi', 'testpilot'].includes(req.get('x-requested-with'))) throw new HttpError(403, 'Missing X-Requested-With header');
   next();
 });
 

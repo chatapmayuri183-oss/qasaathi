@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 
 export const PASSWORD = process.env.SEED_PASSWORD || 'Demo@12345';
 
-export async function login(page, email = 'qa@testpilot.local') {
+export async function login(page, email = 'qa@qasaathi.local') {
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/^Password\*?$/).fill(PASSWORD);

@@ -1,7 +1,7 @@
 # Render Blueprint for the backend API (check current Render docs and free-tier limits before deploying).
 services:
   - type: web
-    name: testpilot-api
+    name: qasaathi-api
     runtime: node
     plan: free
     buildCommand: npm ci --include=dev && npm run migrate -w backend
@@ -15,9 +15,9 @@ services:
       - key: DATABASE_URL
         sync: false          # paste the Neon connection string in the Render dashboard
       - key: JWT_SECRET
-        generateValue: true
+        sync: false          # a long random text. Keep it: a new one logs everybody out and makes saved secrets unreadable
       - key: CLIENT_ORIGIN
-        value: https://testpilot-ai-seven.vercel.app
+        value: https://qasaathi.vercel.app
       - key: OWNER_EMAILS
         value: chatapmayuri183@gmail.com,mayurichatap04@gmail.com
       - key: AUTOMATION_ENABLED

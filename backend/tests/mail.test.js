@@ -7,7 +7,7 @@ import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { parseSender, sendMail } from '../src/notify.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 let server; let received = []; let slow = false;
 
 before(async () => {

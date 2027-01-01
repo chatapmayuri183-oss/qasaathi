@@ -7,7 +7,7 @@ import { prisma } from '../src/db.js';
 import { config } from '../src/config.js';
 import { isPublicIp } from '../src/utils/safeRequest.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const agent = () => request.agent(app);
 const qa = agent();
 const outsider = agent();

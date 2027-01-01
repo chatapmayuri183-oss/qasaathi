@@ -9,7 +9,7 @@ import { normalizeCase } from '../src/routes/ai.js';
 // A fake LLM server that speaks both the Groq (OpenAI-style) and Gemini formats.
 const fake = { replies: [], status: 200, calls: [] };
 let server, base;
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const owner = request.agent(app);
 const stranger = request.agent(app);
 let projectId, root;

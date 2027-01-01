@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { PASSWORD } from './helpers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 async function start(page, titles = []) {
   await page.goto('/login');
   const n = Date.now();
   const post = async (url, data) => (await (await page.request.post(url, { headers: H, data })).json()).data;
-  await post('/api/auth/register', { name: 'Asha Tester', email: `e2e-${n}@testpilot.local`, password: PASSWORD });
+  await post('/api/auth/register', { name: 'Asha Tester', email: `e2e-${n}@qasaathi.local`, password: PASSWORD });
   if (!titles.length) return { post };
   const key = `W${n.toString(36).slice(-6)}`.toUpperCase();
   const project = await post('/api/projects', { name: `Work ${key}`, key });
@@ -51,6 +51,24 @@ test('suites and bulk actions: make a suite, move test cases, and start a run fr
   await page.getByLabel('Select all on this page').check();
   await page.getByLabel('Run…').selectOption('new');
   await expect(page.getByText('2 test cases will be in this run')).toBeVisible();
+});
+
+test('a filter chosen while a bulk action is still saving stays on the list', async ({ page }) => {
+  await start(page, ['Login', 'Search', 'Pay']);
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/testcases/bulk', async (r) => { await held; await r.continue(); });
+  await page.goto('/test-cases');
+  await page.getByRole('row', { name: /Login/ }).getByRole('checkbox').check();
+  await page.getByLabel('Priority…').selectOption({ index: 1 });
+  await page.getByLabel('Search', { exact: true }).fill('Pay');
+  await expect(page.getByRole('row')).toHaveCount(2); // header and one
+  const saved = page.waitForResponse('**/testcases/bulk');
+  const reloaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/testcases\?.*sort=/.test(r.url()));
+  release();
+  await saved;
+  expect(new URL((await reloaded).url()).searchParams.get('search')).toBe('Pay');
+  await expect(page.getByRole('row')).toHaveCount(2);
 });
 
 test('the first steps guide stays when every step is done', async ({ page }) => {

@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { PASSWORD } from './helpers.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 async function start(page) {
   await page.goto('/login');
   const n = Date.now();
   const post = async (url, data) => (await (await page.request.post(url, { headers: H, data })).json()).data;
-  await post('/api/auth/register', { name: 'Asha Lead', email: `design-${n}@testpilot.local`, password: PASSWORD });
+  await post('/api/auth/register', { name: 'Asha Lead', email: `design-${n}@qasaathi.local`, password: PASSWORD });
   const key = `D${n.toString(36).slice(-6)}`.toUpperCase();
   const project = await post('/api/projects', { name: `Design ${key}`, key });
   return { post, key, base: `/api/projects/${project.id}`, n };
@@ -80,8 +80,8 @@ test('own fields, versions and a review by a second person', async ({ page, brow
 
   const other = await (await browser.newContext()).newPage();
   await other.goto('/login');
-  await other.request.post('/api/auth/register', { headers: H, data: { name: 'Ravi Reviewer', email: `ravi-${n}@testpilot.local`, password: PASSWORD } });
-  await post(`${base}/members`, { email: `ravi-${n}@testpilot.local`, role: 'TESTER' });
+  await other.request.post('/api/auth/register', { headers: H, data: { name: 'Ravi Reviewer', email: `ravi-${n}@qasaathi.local`, password: PASSWORD } });
+  await post(`${base}/members`, { email: `ravi-${n}@qasaathi.local`, role: 'TESTER' });
   await page.goto(`/test-cases/${key}-TC-001`);
   await page.getByRole('button', { name: 'Version 2' }).click();
   await expect(page.getByTestId('version')).toContainText('Removed: Open the shop');

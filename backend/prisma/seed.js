@@ -1,14 +1,16 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../src/db.js';
+import { renameDemoUsers } from './rename-demo.js';
 
 if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed demo accounts in production');
 const passwordHash = await bcrypt.hash(process.env.SEED_PASSWORD || 'Demo@12345', 12);
 
+await renameDemoUsers(prisma);
 const user = (email, name, role) => prisma.user.upsert({ where: { email }, update: {}, create: { email, name, role, passwordHash } });
-const admin = await user('admin@testpilot.local', 'Demo Admin', 'ADMIN');
-const qa = await user('qa@testpilot.local', 'Demo QA', 'QA_ENGINEER');
-const viewer = await user('viewer@testpilot.local', 'Demo Viewer', 'VIEWER');
+const admin = await user('admin@qasaathi.local', 'Demo Admin', 'ADMIN');
+const qa = await user('qa@qasaathi.local', 'Demo QA', 'QA_ENGINEER');
+const viewer = await user('viewer@qasaathi.local', 'Demo Viewer', 'VIEWER');
 
 if (!(await prisma.project.findUnique({ where: { key: 'DEMO' } }))) {
   const project = await prisma.project.create({ data: {
@@ -57,5 +59,5 @@ if (!(await prisma.requirement.count({ where: { projectId: demo.id } }))) {
     } });
   }
 }
-console.log('Seed complete: admin@ / qa@ / viewer@testpilot.local');
+console.log('Seed complete: admin@ / qa@ / viewer@qasaathi.local');
 await prisma.$disconnect();

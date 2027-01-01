@@ -13,15 +13,15 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: testpilot
-          POSTGRES_PASSWORD: testpilot
-          POSTGRES_DB: testpilot
+          POSTGRES_USER: qasaathi
+          POSTGRES_PASSWORD: qasaathi
+          POSTGRES_DB: qasaathi
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U testpilot"
+          --health-cmd "pg_isready -U qasaathi"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      DATABASE_URL: postgresql://testpilot:testpilot@localhost:5432/testpilot
+      DATABASE_URL: postgresql://qasaathi:qasaathi@localhost:5432/qasaathi
       JWT_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
       CLIENT_ORIGIN: http://localhost:5173
       API_ALLOWED_PRIVATE_HOSTS: localhost:4000

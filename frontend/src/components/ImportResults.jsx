@@ -5,7 +5,7 @@ import { api, dateTime } from '../lib/api.js';
 import { Badge, Field, Modal, formData, useLoad, useUi } from './ui.jsx';
 
 const post = async (path, xml) => {
-  const res = await fetch(`/api${path}`, { method: 'POST', headers: { 'Content-Type': 'application/xml', 'X-Requested-With': 'testpilot' }, body: xml });
+  const res = await fetch(`/api${path}`, { method: 'POST', headers: { 'Content-Type': 'application/xml', 'X-Requested-With': 'qasaathi' }, body: xml });
   const body = await res.json().catch(() => ({ message: `The server answered with status ${res.status}` }));
   if (!res.ok) throw new Error(body.message);
   return body.data;

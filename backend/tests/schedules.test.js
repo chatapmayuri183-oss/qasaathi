@@ -8,7 +8,7 @@ import { config } from '../src/config.js';
 import { prisma } from '../src/db.js';
 import { nextRun, runDue } from '../src/scheduler.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const lead = request.agent(app); const tester = request.agent(app); const outsider = request.agent(app);
 let base; let projectId; let testerId; let server; let host; let healthy = true;
 const send = (a, method, path, body = {}) => a[method](`${base}${path}`).set(H).send(body);

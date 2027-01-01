@@ -7,7 +7,7 @@ import { prisma } from '../src/db.js';
 import { evaluate, summarize, vusAt } from '../src/performance/stats.js';
 import { k6Binary, k6Script } from '../src/performance/k6.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const qa = request.agent(app);
 let server, base, demo;
 

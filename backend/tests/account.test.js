@@ -5,7 +5,7 @@ import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { outbox } from '../src/notify.js';
 
-const H = { 'X-Requested-With': 'testpilot' };
+const H = { 'X-Requested-With': 'qasaathi' };
 const ana = request.agent(app);
 const ben = request.agent(app);
 const reg = (agent, name, email) => agent.post('/api/auth/register').set(H).send({ name, email, password: 'Passw0rd!' });

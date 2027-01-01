@@ -3,7 +3,7 @@ import { login } from './helpers.js';
 
 test('automation lab: add examples, run a script in the worker, see results and screenshots', async ({ page }) => {
   test.setTimeout(90_000);
-  await login(page, 'admin@testpilot.local'); // admins can run scripts
+  await login(page, 'admin@qasaathi.local'); // admins can run scripts
   await page.getByRole('navigation').getByRole('link', { name: 'Automation Lab', exact: true }).click();
   await page.getByRole('button', { name: 'Add example scripts' }).click();
   await page.getByRole('button', { name: /^Product search/ }).click();
@@ -16,7 +16,7 @@ test('automation lab: add examples, run a script in the worker, see results and 
 });
 
 test('unsafe code is refused before it runs', async ({ page }) => {
-  await login(page, 'admin@testpilot.local');
+  await login(page, 'admin@qasaathi.local');
   await page.getByRole('navigation').getByRole('link', { name: 'Automation Lab', exact: true }).click();
   await page.getByRole('button', { name: 'New script' }).click();
   await page.getByLabel('Script name').fill(`Unsafe ${Date.now()}`);

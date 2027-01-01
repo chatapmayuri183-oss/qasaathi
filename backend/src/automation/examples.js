@@ -4,7 +4,7 @@ const header = "import { test, expect } from '@playwright/test';\n\n";
 export const EXAMPLES = [
   ['Login – valid credentials', `${header}test('user can log in with valid credentials', async ({ page }) => {
   await page.goto('login.html');
-  await page.getByLabel('Email').fill('demo@testpilot.dev');
+  await page.getByLabel('Email').fill('demo@qasaathi.local');
   await page.getByLabel('Password').fill('Demo@123');
   await page.getByRole('button', { name: 'Log in' }).click();
 
@@ -14,9 +14,9 @@ export const EXAMPLES = [
 `],
   ['Login – negative cases (data-driven)', `${header}const cases = [
   { email: '', password: 'anything', message: 'Email is required' },
-  { email: 'demo@testpilot.dev', password: '', message: 'Password is required' },
-  { email: 'demo@testpilot.dev', password: 'wrong-password', message: 'Invalid email or password' },
-  { email: 'unknown@testpilot.dev', password: 'Demo@123', message: 'Invalid email or password' },
+  { email: 'demo@qasaathi.local', password: '', message: 'Password is required' },
+  { email: 'demo@qasaathi.local', password: 'wrong-password', message: 'Invalid email or password' },
+  { email: 'unknown@qasaathi.local', password: 'Demo@123', message: 'Invalid email or password' },
 ];
 
 for (const { email, password, message } of cases) {
@@ -99,7 +99,7 @@ for (const [link, title] of pages) {
 `],
   ['Example – a failing test (see screenshots and traces)', `${header}test('this test fails on purpose to show failure reports', async ({ page }) => {
   await page.goto('login.html');
-  await page.getByLabel('Email').fill('demo@testpilot.dev');
+  await page.getByLabel('Email').fill('demo@qasaathi.local');
   await page.getByLabel('Password').fill('Demo@123');
   await page.getByRole('button', { name: 'Log in' }).click();
   // The real heading is "Welcome, Demo User", so this assertion fails.
@@ -109,7 +109,7 @@ for (const [link, title] of pages) {
 ];
 
 export const DEMO_MAP = `The Demo Shop (baseURL already points at it, use relative paths like page.goto('login.html')):
-- login.html: inputs labelled "Email", "Password", checkbox "Remember me", button "Log in". Errors in role=alert: "Email is required", "Password is required", "Invalid email or password". Valid login demo@testpilot.dev / Demo@123 goes to dashboard.html with heading "Welcome, Demo User" and button "Log out".
+- login.html: inputs labelled "Email", "Password", checkbox "Remember me", button "Log in". Errors in role=alert: "Email is required", "Password is required", "Invalid email or password". Valid login demo@qasaathi.local / Demo@123 goes to dashboard.html with heading "Welcome, Demo User" and button "Log out".
 - register.html: "Full name", "Email", "Password", "Confirm password", checkbox "I accept the terms", button "Register"; errors as list items in #register-errors (role=alert); success role=status "Account created successfully". Rules: name ≥ 2 chars, valid email, password ≥ 8 chars with a number, passwords match, terms accepted.
 - products.html: search box labelled "Search products"; items have data-testid="product" (6 products: Blue mug, Red mug, Notebook, Desk lamp, Laptop stand, Water bottle); role=status shows "N products found" or "No products found".
 - contact.html: "Your email", "Message (20–500 characters)", button "Send message"; role=alert errors, role=status success "Thanks! We will reply within 2 working days."

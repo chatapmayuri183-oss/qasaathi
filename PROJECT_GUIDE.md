@@ -54,8 +54,8 @@ It is a real full-stack application (React, Node.js/Express, PostgreSQL), not a 
 | Item | Location |
 |---|---|
 | Source code (local) | `C:\playwright javascript\testpilot-ai` |
-| GitHub repository | https://github.com/chatapmayuri183-oss/testpilot-ai (public; code pushed 26 Dec 2026) |
-| Live website | **https://testpilot-ai-seven.vercel.app** (frontend live on Vercel since 26 Dec 2026). Backend API: https://testpilot-api-wzj2.onrender.com (Render, free plan: sleeps after ~15 min idle, first request can take ~1 min). Database: Neon project `testpilot` (Singapore) |
+| GitHub repository | https://github.com/chatapmayuri183-oss/qasaathi (public; code pushed 26 Dec 2026; called `testpilot-ai` until 1 Jan 2027) |
+| Live website | **https://qasaathi.vercel.app** (frontend live on Vercel since 26 Dec 2026). Backend API: https://qasaathi-api.onrender.com (Render, free plan: sleeps after ~15 min idle, first request can take ~1 min). Database: Neon project `qasaathi` (Singapore) |
 | Local app | http://localhost:5173 (app) · http://localhost:4000 (API) · http://localhost:5173/demo/ (Demo Shop) |
 | In-app API docs | http://localhost:5173/api-docs |
 | Other guides | `README.md` (setup), `DEVELOPMENT_STATUS.md` (short tracker), `docs/HOW_IT_WORKS.md` (code tour), `docs/DEPLOYMENT.md` |
@@ -87,11 +87,11 @@ Stop `npm run dev` (Ctrl+C) → `npm install` → `npm run setup:env` → `npm r
 
 | Email | Role | Can do |
 |---|---|---|
-| `admin@testpilot.local` | Admin | Everything: user management, reset links, run automation |
-| `qa@testpilot.local` | QA Engineer | Projects, requirements, test cases, bugs, API/performance/security tests, AI |
-| `viewer@testpilot.local` | Viewer | Read-only |
+| `admin@qasaathi.local` | Admin | Everything: user management, reset links, run automation |
+| `qa@qasaathi.local` | QA Engineer | Projects, requirements, test cases, bugs, API/performance/security tests, AI |
+| `viewer@qasaathi.local` | Viewer | Read-only |
 
-The Demo Shop (practice site for automation and load tests) has its own login: `demo@testpilot.dev` / `Demo@123`.
+The Demo Shop (practice site for automation and load tests) has its own login: `demo@qasaathi.local` / `Demo@123`.
 
 > The seed script refuses to run in production, so the public site never has these accounts.
 
@@ -375,7 +375,7 @@ flowchart LR
 
 | # | Page | Action | Shows |
 |---|---|---|---|
-| 1 | Login | Log in as `qa@testpilot.local` | Auth |
+| 1 | Login | Log in as `qa@qasaathi.local` | Auth |
 | 2 | Documents | Upload a requirements document (PDF/Word/MD) | Text extraction, chunking |
 | 3 | Documents → Requirements | Extract, review, add | AI + human review |
 | 4 | Requirements → ⋯ → Write tests with AI | Generate cases for one requirement, untick, save | AI test design, traceability |
@@ -507,7 +507,7 @@ erDiagram
 
 216 endpoints. Open **API Docs** in the app (try any endpoint as yourself) or download
 `/api/docs/openapi.json` and import it into Postman. A test checks that every documented endpoint exists.
-Conventions: JSON `{ success, message, data }`; writes need `X-Requested-With: testpilot`; login cookie `tp_token`
+Conventions: JSON `{ success, message, data }`; writes need `X-Requested-With: qasaathi`; login cookie `tp_token`
 (httpOnly). Groups: System, Auth, Users, Notifications, Dashboard, Projects, Requirements, Test cases, Test runs, Exploratory testing, Schedules, Automated results,
 Bugs, Jira, Search, API testing, AI assistant, Documents, Reports, Test data, Automation, Performance, Security.
 
@@ -580,8 +580,8 @@ testpilot-ai/
 
 | Level | Tool | Files | Tests | Result |
 |---|---|---|---|---|
-| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (26) | 133 | ✅ all pass |
-| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (28) | 87 | ✅ all pass |
+| Integration (API + real PostgreSQL) | node:test + supertest | `backend/tests/*.test.js` (27) | 135 | ✅ all pass |
+| End-to-end (real browser) | Playwright, Chromium | `e2e/*.spec.js` (28) | 88 | ✅ all pass |
 | Real tools inside tests | Playwright worker runs, k6 v2.4 runs, PDF/Word parsing, Excel/Word files opened and checked | | | ✅ |
 | CI | GitHub Actions | `.github/workflows/ci.yml` | all of the above | ready |
 
@@ -617,7 +617,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 
 ## 16. GitHub, deployment and ownership
 
-- **GitHub:** public repository `testpilot-ai`; `.gitignore` excludes `.env`, `.pgdata`, `node_modules`, run folders and
+- **GitHub:** public repository `qasaathi`; `.gitignore` excludes `.env`, `.pgdata`, `node_modules`, run folders and
   reports, so no secrets or local data are uploaded. CI runs on every push.
 - **Deployment:** step-by-step in `docs/DEPLOYMENT.md` (Neon → Render via `render.yaml` → Vercel via
   `frontend/vercel.json`, which proxies `/api` so the login cookie works). On the public site: no demo accounts,
@@ -659,7 +659,7 @@ All in `backend/.env` (template: `backend/.env.example`; `npm run setup:env` add
 > performance lab on k6 or a built-in engine, a security lab with SQL-injection and XSS sandboxes plus a
 > self-assessment of the app's own API, and reports. The AI assistant generates test cases straight into the
 > repository, writes test documents, answers questions from uploaded documents with citations (RAG with BM25 or
-> hybrid search), and writes Playwright scripts. It has 133 integration tests against a real database and 87
+> hybrid search), and writes Playwright scripts. It has 135 integration tests against a real database and 88
 > Playwright end-to-end tests in CI, and the security choices — SSRF protection, role checks on the server, encrypted
 > secrets, sandboxing — are tested by attacking the app itself."
 
@@ -691,11 +691,12 @@ computed · how you tested AI without a key (fake provider) · p95 vs average ·
 | 29 Dec 2026 | Login page simplified: one gradient over the whole page instead of two panels, no illustration, larger headline, shorter form titles. Password reset uses the same background. |
 | 29 Dec 2026 | Duplicates removed: one link each for Documentation and Settings, one theme switch, one AI status, one test status chart, one coverage CSV, no breadcrumb. Dashboard quick actions open the form they name. Fixed: page search and notifications were cut off on phones; the AI assistant said the Automation, Performance and Security labs were not built. 43 e2e tests, including one that fails if a page gets a second menu link. |
 | 31 Dec 2026 | Design review points built: calmer tables with a "⋯" menu, one Filters button and cards on phones, red only for problems, navy and mint as signature colours, a quieter sidebar, plain words instead of developer terms, three text sizes, and a login form that works while the free server is starting. Pages now load when they are opened, so the first download fell from 303 KB to about 99 KB. 70 integration and 49 e2e tests passing. |
-| 31 Dec 2026 | Renamed from TestPilot AI to **Plimsure** (Plimsoll line + sure: the mark that shows if a ship is safe to sail). New ring-and-waterline logo in the app, browser tab and phone icons, new login headline, dashboard picture, email, AI assistant and export wording. The design system is now called Waterline. Addresses, repository, database names, the `X-Requested-With: testpilot` header and the demo logins keep the old name. |
+| 31 Dec 2026 | Renamed from TestPilot AI to **Plimsure** (Plimsoll line + sure: the mark that shows if a ship is safe to sail). New ring-and-waterline logo in the app, browser tab and phone icons, new login headline, dashboard picture, email, AI assistant and export wording. The design system is now called Waterline. Addresses, repository, database names, the `X-Requested-With: qasaathi` header and the demo logins keep the old name. |
 | 31 Dec 2026 | All 24 points of the QA review built. Testing: test runs and releases with readiness rules, a decision and a page to share; step results with screenshots; exploratory sessions; shared steps, data rows, versions and reviews; bulk changes; archive instead of delete. Teamwork: project roles, invitations, My work, @names, bug history, own fields, Jira issues, activity log. Automation: results from JUnit reports and build servers, schedules, unstable tests. Safety: two-step login, company sign-in, account events. Report totals now come from the database: a report over 10,000 test cases and 30,000 results took under 0.2 seconds on a test computer. Only additions to the database; existing data stays. 118 integration and 72 e2e tests passing. |
 | 31 Dec 2026 | Projects really open: a grid of all projects on the dashboard, and a project page with everything that belongs to the project. The current project is always in the side menu; Releases, Exploratory Sessions and Schedules have their own menu entries. Fixed: Open only marked the project as chosen. A broken card or page now shows a message instead of an empty window. |
 | 31 Dec 2026 | Every point of both reviews checked again in the running app. The dashboard banner now answers "Is it safe to ship?" with real results, also for a project without a release. The first visit to Test Runs shows the four ways to test. Fixed: the test case count beside Suites stayed old after adding one, the module table in Reports was cut off, and advice after saving looked like an error. |
 | 31 Dec 2026 | The ideas after the 24 points built too: Testing Gaps, Check again after a requirement changes, bugs found by customers, what was not tested and known risks on the release page, and links between documents and requirements. |
 | 1 Jan 2027 | Risk and progress: business risk on requirements with a Test first list, progress of a release day by day, defect leakage, results by environment, a list of environments for each project, and a Specialised testing group in the side menu. The dashboard now says which project its numbers belong to and what exactly keeps a release back. Fixed: the numbers below the banner were for all projects while the banner was for one, so they seemed to disagree. Left out on purpose: booking and server tracking of environments. |
-| 1 Jan 2027 | Renamed from Plimsure to **QASaathi** (saathi is Hindi for companion), a name that Indian users understand at once. New Lifecycle Ring logo in the app, browser tab and phone icons, new login headline "Plan. Test. Track. Release." and dashboard banner. The ship and waterline pictures are gone. Addresses, repository, database names, the `X-Requested-With: testpilot` header and the demo logins keep their old internal name. |
+| 1 Jan 2027 | Renamed from Plimsure to **QASaathi** (saathi is Hindi for companion), a name that Indian users understand at once. New Lifecycle Ring logo in the app, browser tab and phone icons, new login headline "Plan. Test. Track. Release." and dashboard banner. The ship and waterline pictures are gone. Addresses, repository and demo logins followed the same day, see below. |
 | 1 Jan 2027 | One sea green (#18A581) for the S and the tick of the logo, in every icon size and both themes. It is the deeper shade of the green on the login page. Page icons and the line beside the open page use it too, so the logo matches the whole app. |
+| 1 Jan 2027 | The new name everywhere: website https://qasaathi.vercel.app, backend service `qasaathi-api`, GitHub repository `qasaathi`, demo logins `...@qasaathi.local` (same accounts and passwords) and the request header `X-Requested-With: qasaathi` (the old value still works). Kept on purpose: the local database name, and the word inside the key for saved secrets, because changing it would make saved secrets unreadable. |
